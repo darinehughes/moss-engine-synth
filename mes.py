@@ -50,6 +50,7 @@ def main():
                           'windows_playback_available': importlib.util.find_spec('winsound') is not None,
                           'factory_presets': 4, 'art_files_verified': 3,
                           'live_midi_backend': 'Windows WinMM; devices not opened',
+                          'live_audio_backends': ['Windows WASAPI shared (default)', 'Windows WinMM compatibility'],
                           'arpeggiator': True, 'deep_sea_effects': True,
                           'gui_opened': False, 'audio_played': False}, indent=2))
         return

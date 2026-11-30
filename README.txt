@@ -1,4 +1,4 @@
-MOSS ENGINE SYNTH (MES) · 0.2.0
+MOSS ENGINE SYNTH (MES) · 0.2.1
 Powered by MOSS!
 Make a little musical mess.
 
@@ -13,7 +13,9 @@ On the current Windows workstation, double-click Launch MES.cmd, or run:
 
     python mes.py
 
-Nothing plays at startup. Choose an instrument, then click a piano key or
+MIDI connects automatically to your remembered device (or first available
+input and Windows default output). No notes are generated automatically.
+Choose an instrument, then use your controller or click a piano key or
 Play selection. STOP and Escape stop playback and invalidate pending renders.
 Clicking another key replaces the current preview rather than layering windows
 or players. Parameter, instrument, and preview changes stop the old preview.
@@ -47,9 +49,15 @@ THE FRONT PANEL
 
 USB MIDI / LIVE SOUND
 
-Restart MES to load this update. Scroll to USB MIDI / LIVE SOUND and click
-Refresh to list ports. Choose your USB MIDI input and an audio output, then
-Connect MIDI. Device discovery and connections are explicit; startup opens none.
+Restart MES to load this update. Normal GUI launches reconnect to your last-used
+MIDI input and sound output. With no saved device, the first available MIDI
+input and Windows default output are used. Auto connect can be turned Off.
+Live audio defaults to WASAPI (shared); WinMM (compatibility) is available as a
+fallback. Backend and device choices are saved. A saved connection from an older
+version uses WASAPI initially; its previous WinMM buffer choice is retained.
+To change devices, scroll to USB MIDI / LIVE SOUND, click Stop, then Refresh, choose your
+USB input and sound output, then Connect MIDI. Device names are remembered even
+if their enumerated position changes. Silent mode never auto-connects.
 If your unit is a USB-to-MIDI interface, connect a keyboard/controller to its input.
 Play C2-C7 notes (MIDI 36-96) with velocity and sustain (CC64). Select All or a
 specific MIDI channel.
@@ -60,7 +68,8 @@ messages cannot be assigned. Cancel learn and Clear mapping are provided.
 The live synth renders short blocks with bounded polyphony and continuous voice
 state. Room/output change smoothly on held notes; other tone edits affect new
 notes. Stop/Escape disconnects devices and clears voices, sustain, arp latch,
-pending notes, and effect tails. Reconnect explicitly to resume MIDI.
+pending notes, and effect tails. Reconnect explicitly to resume MIDI; Stop
+suppresses any scheduled auto-connect for the current session.
 
 ARPEGGIATOR
 
@@ -112,11 +121,32 @@ PLAYBACK AND MOTU
 All synthesis and exports use 48,000 sample frames per second. Ordinary preview uses
 Windows' default playback output through the standard-library winsound API,
 with a temporary stereo 16-bit PCM WAV for broad Windows playback compatibility.
-Export stays 24-bit. Live MIDI/arp use Windows WinMM with reusable 16-bit stereo
-buffers: 32 ms queued audio plus driver/system latency. You can choose any
-Windows-visible output, including MOTU endpoints provided by its driver, without
-altering the system default or device settings. This is not native ASIO. Actual
-device routing, latency, and listening have not yet been checked.
+Export stays 24-bit. Live MIDI/arp default to event-driven Windows WASAPI shared
+mode with stereo float32 audio at 48 kHz. Windows chooses the endpoint buffer
+capacity, which is reported in the interface. MES fills the initial buffer before
+starting and renders only the frames that the endpoint has made available.
+Other applications can share the output. The WinMM buffer selector is disabled
+while WASAPI is selected. There is no exclusive-mode connection or change to
+the system default device, device sample-rate setting, or system volume.
+
+WinMM (compatibility) retains reusable stereo 16-bit buffers: Stable queues about
+85 ms, Responsive 32 ms, and Extra buffer about 171 ms, plus driver/system latency.
+The entire queue is primed while paused before playback begins. Output selection
+includes the endpoints exposed by the selected backend, including MOTU outputs
+provided by its driver. Neither backend is native ASIO.
+
+The owner reports clean sound with Stable WinMM but noticeable playing delay;
+Responsive (32 ms) feels quicker but brings the crackling back (2026-11-29).
+WASAPI was added for the next hardware test. Restart and use WASAPI (shared).
+If it cannot open or crackles, select WinMM (compatibility), Stable (85 ms), then
+Connect MIDI. Extra buffer (171 ms) is also available if needed. Choices are
+remembered across launches. Buffer capacity is not measured key-to-speaker
+latency; the MIDI device, driver, output path, and instrument attack add delay.
+
+The stream status shows buffer information, signal peak, empty-queue observations,
+and late renders. Save audio report exports these counters, output-guard counts,
+and settings without recording sound or MIDI performances. An empty-queue
+observation is not a measured audible dropout.
 
 PCM sample counts are always calculated in complete frames. The original
 pcm_timeline.py is copied intact and its alignment checks are applied to WAV
@@ -160,11 +190,14 @@ Stop, realtime DSP, and Deep Sea effects. The 24-bit dry reference is within one
 quantization step; room is within three.
 The approved raw marimba is sample-exact to the copied original DSP.
 
-No visible GUI was opened. No sound was played. No audio-device settings were
-queried or changed. Actual layout, Windows playback, MOTU routing, and artistic
-listening checks remain pending the owner's explicit desktop handback.
+The development agent opened no visible GUI, played no sound, and queried or
+changed no audio-device settings. The owner tried USB MIDI independently and
+reported clean sound at Stable WinMM buffering but returning crackles at Responsive
+on 2026-11-29. WASAPI has headless checks only; listening acceptance, measured
+latency, and extended hardware checks remain open.
 VERIFICATION.json retains the original 0.1.0 snapshot; VERIFICATION-0.2.0.json
-records the new feature checks and their limits.
+records the initial feature checks; VERIFICATION-0.2.1.json records the streaming
+fix, automatic connection, and their remaining hardware-validation limits.
 
 See ROADMAP.txt for ME / MES / MEE and the future VST direction.
 See PROVENANCE.json and art/pantheon-branding-provenance.json for source lineage.

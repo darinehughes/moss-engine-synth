@@ -14,6 +14,7 @@ https://learn.microsoft.com/windows/win32/multimedia/using-an-callback-to-proces
 https://learn.microsoft.com/windows/win32/multimedia/mim-close
 """
 from dataclasses import dataclass
+from collections import deque
 import ctypes as ct
 import os
 from queue import Empty, Full, Queue
@@ -90,6 +91,7 @@ class _NativeAPI:
             'waveOutWrite': [HANDLE, ct.POINTER(WAVEHDR), UINT],
             'waveOutUnprepareHeader': [HANDLE, ct.POINTER(WAVEHDR), UINT],
             'waveOutReset': [HANDLE], 'waveOutClose': [HANDLE],
+            'waveOutPause': [HANDLE], 'waveOutRestart': [HANDLE],
             'midiInGetErrorTextW': [UINT, ct.c_wchar_p, UINT],
             'waveOutGetErrorTextW': [UINT, ct.c_wchar_p, UINT],
         }.items():
@@ -182,6 +184,12 @@ class _NativeAPI:
 
     def wave_reset(self, handle):
         self._check(self.winmm.waveOutReset(handle), 'Stop audio output')
+
+    def wave_pause(self, handle):
+        self._check(self.winmm.waveOutPause(handle), 'Pause audio output for buffering')
+
+    def wave_restart(self, handle):
+        self._check(self.winmm.waveOutRestart(handle), 'Start buffered audio output')
 
     def wave_unprepare(self, handle, header):
         self._check(self.winmm.waveOutUnprepareHeader(handle, ct.byref(header), ct.sizeof(header)), 'Release audio buffer')
@@ -331,7 +339,7 @@ class StreamingOutput:
 The renderer runs on a single worker, not a driver callback. on_error runs on
 that worker and should enqueue a UI notification rather than touching Tk.
 """
-    def __init__(self, render, device_id=-1, block_frames=512, buffers=3, on_error=None, *, api=None):
+    def __init__(self, render, device_id=-1, block_frames=1024, buffers=4, on_error=None, *, api=None):
         if not callable(render):
             raise TypeError('Audio renderer must be callable.')
         if type(device_id) is not int or device_id < -1:
@@ -347,6 +355,14 @@ that worker and should enqueue a UI notification rather than touching Tk.
         self._stop, self._ready = threading.Event(), threading.Event()
         self._error = None
         self._running = False
+        self._queued = deque()
+        self._stats_lock = threading.Lock()
+        self._reset_stats()
+
+    def _reset_stats(self):
+        with self._stats_lock:
+            self._stats = dict(rendered_blocks=0, render_max_ms=0.0, render_overruns=0,
+                               queue_starvations=0, input_peak_dbfs=-240.0, peak_guard_samples=0)
 
     @property
     def running(self):
@@ -356,6 +372,19 @@ that worker and should enqueue a UI notification rather than touching Tk.
     def buffer_latency_ms(self):
         return self.block_frames*self.buffer_count/SR*1000
 
+    @property
+    def diagnostics(self):
+        """Thread-safe session evidence; empty-queue counts are possible gaps.
+
+        WinMM cannot measure the physical output's gap duration here. A starvation
+        means every queued header had completed before its replacement was ready.
+        """
+        with self._stats_lock:
+            result = dict(self._stats)
+        return dict(result, sample_rate=SR, channels=2, pcm_bits=16,
+                    block_frames=self.block_frames, buffers=self.buffer_count,
+                    buffer_latency_ms=self.buffer_latency_ms, last_error=self._error)
+
     def start(self):
         if self.running:
             return
@@ -364,6 +393,7 @@ that worker and should enqueue a UI notification rather than touching Tk.
         self._stop.clear()
         self._ready.clear()
         self._error = None
+        self._reset_stats()
         self._thread = threading.Thread(target=self._run, name='mes-audio-stream', daemon=True)
         self._thread.start()
         if not self._ready.wait(timeout=2):
@@ -373,12 +403,62 @@ that worker and should enqueue a UI notification rather than touching Tk.
             raise DeviceError(self._error)
 
     def _fill(self, buffer):
+        began = time.perf_counter()
         audio = np.asarray(self.render(self.block_frames))
         if audio.shape != (self.block_frames, 2) or not np.isfinite(audio).all():
             raise DeviceError('Live renderer returned invalid stereo sample frames.')
+        absolute = np.abs(audio)
+        peak = float(np.max(absolute))
+        clipped = int(np.count_nonzero(absolute > PEAK_CEILING))
         # Reuse native storage; keep the conservative limit even for a faulty renderer.
         scaled = np.rint(np.clip(audio, -PEAK_CEILING, PEAK_CEILING)*32767)
         buffer.samples[:] = scaled.astype(np.int16)
+        elapsed = (time.perf_counter()-began)*1000
+        with self._stats_lock:
+            self._stats['rendered_blocks'] += 1
+            self._stats['render_max_ms'] = max(self._stats['render_max_ms'], elapsed)
+            self._stats['render_overruns'] += elapsed > self.block_frames/SR*1000
+            self._stats['input_peak_dbfs'] = max(self._stats['input_peak_dbfs'], 20*float(np.log10(max(peak, 1e-12))))
+            self._stats['peak_guard_samples'] += clipped
+
+    def _completed(self):
+        """Reclaim returned headers in submission order, not their storage index."""
+        completed = []
+        while self._queued and self._queued[0].header.dwFlags & WHDR_DONE:
+            completed.append(self._queued.popleft())
+        return completed
+
+    def _refill(self, available, *, priming=False):
+        available = deque(available)
+        paused = priming
+        if priming or not self._queued:
+            self._api.wave_pause(self._handle)
+            paused = True
+            if not priming:
+                with self._stats_lock:
+                    self._stats['queue_starvations'] += 1
+        while available and not self._stop.is_set():
+            buffer = available.popleft()
+            if buffer.submitted and not buffer.header.dwFlags & WHDR_DONE:
+                raise DeviceError('Audio buffer is still owned by the driver.')
+            self._fill(buffer)
+            if self._stop.is_set():
+                break
+            if not paused:
+                # Rendering itself can consume the remaining queued time. If it
+                # did, refill the full ring while paused instead of repeatedly
+                # starting a single buffer that will run dry again.
+                available.extend(self._completed())
+                if not self._queued:
+                    with self._stats_lock:
+                        self._stats['queue_starvations'] += 1
+                    self._api.wave_pause(self._handle)
+                    paused = True
+            self._api.wave_write(self._handle, buffer.header)
+            buffer.submitted = True
+            self._queued.append(buffer)
+        if paused and not self._stop.is_set():
+            self._api.wave_restart(self._handle)
 
     def _run(self):
         try:
@@ -390,25 +470,21 @@ that worker and should enqueue a UI notification rather than touching Tk.
             for buffer in self._buffers:
                 self._api.wave_prepare(self._handle, buffer.header)
                 buffer.prepared = True
+            self._queued.clear()
+            # waveOutWrite otherwise starts the first buffer immediately, while
+            # the rest of the ring is still being rendered. Start only once full.
+            self._api.event_reset(self._event)
+            self._refill(self._buffers, priming=True)
             self._running = True
+            self._ready.set()
             last_completion = time.monotonic()
             while not self._stop.is_set():
                 # Reset before checking flags, so a completion during the scan is not lost.
                 self._api.event_reset(self._event)
-                submitted = False
-                for buffer in self._buffers:
-                    if self._stop.is_set():
-                        break
-                    if not buffer.submitted or buffer.header.dwFlags & WHDR_DONE:
-                        self._fill(buffer)
-                        if self._stop.is_set():
-                            break
-                        self._api.wave_write(self._handle, buffer.header)
-                        buffer.submitted = True
-                        submitted = True
-                if submitted:
+                completed = self._completed()
+                if completed:
+                    self._refill(completed)
                     last_completion = time.monotonic()
-                    self._ready.set()
                 if time.monotonic()-last_completion > 2:
                     raise DeviceError('Audio output stopped returning buffers. Reconnect the device to resume.')
                 # Native event wait gives the CPU back; timeout also handles disconnects.
@@ -453,6 +529,7 @@ that worker and should enqueue a UI notification rather than touching Tk.
             except Exception as error:
                 errors.append(str(error))
         self._handle, self._event, self._buffers = None, None, []
+        self._queued.clear()
         return '; '.join(errors)
 
     def close(self):

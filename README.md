@@ -33,15 +33,18 @@ See [requirements.txt](requirements.txt) and the [full guide](README.txt).
 python mes.py
 ```
 
-You can also run `Launch MES.cmd`. Nothing plays until you click a key or Play.
+You can also run `Launch MES.cmd`. MIDI reconnects automatically; sound requires
+incoming MIDI notes or an explicit key/Play action.
 Ordinary previews use the Windows default output. Live MIDI and arpeggios can
 use an explicitly selected Windows output, including a MOTU output exposed by
 its driver. MES does not change system audio settings.
 
 ## Play with USB MIDI
 
-1. Restart MES to load this version. Scroll to **USB MIDI / LIVE SOUND**.
-2. Click **Refresh**, choose your MIDI input and sound output, then **Connect MIDI**.
+1. Restart MES to load this version. It reconnects to the last-used MIDI input
+   and output, or the first available input and Windows default output.
+2. To change devices, scroll to **USB MIDI / LIVE SOUND**, Stop, then Refresh, choose the
+   input/output, then Connect MIDI. Auto connect can be turned Off there.
 3. Play notes. Velocity and sustain (CC64) work; the channel selector defaults to All.
 4. For a knob, select a parameter under **MIDI LEARN**, click **Learn**, and move it.
 
@@ -50,15 +53,48 @@ channel-mode controls are reserved. The supported note range is C2-C7 (MIDI
 36-96). Timbre edits apply to new notes; room and
 output level change smoothly during held notes. Stop / Escape disconnects MIDI,
 closes the audio stream, and clears voices, sustain, arp latch, and effects tails.
-Click Connect MIDI to resume. No devices are opened automatically on startup.
+Click Connect MIDI to resume. Stop stays stopped for the rest of that session;
+it does not trigger an automatic reconnect. Silent mode never auto-connects.
 
-The dependency-free Windows WinMM backend queues 32 ms of audio at 48 kHz;
-driver/system latency is additional. It is a compatibility backend, not native
-ASIO. Hardware performance and the owner's particular USB interface still need
-an explicit listening/device check.
+Live audio now defaults to **WASAPI (shared)** at 48 kHz, using Windows audio
+events and the endpoint's native buffer size. It shares the output with other
+applications and does not change the default device, sample-rate settings, or
+system volume. MIDI input still uses WinMM. No additional package is required.
+
+**WinMM (compatibility)** remains available with Stable (85 ms), Responsive
+(32 ms), and Extra buffer (171 ms) queues. These buffer choices apply only to
+WinMM. Both backends fill their initial buffers before starting playback.
+Neither is native ASIO.
+
+### If keys feel delayed
+
+Use **WASAPI (shared)** and reconnect MIDI. The stream status reports its actual
+buffer capacity; the audio engine chooses this size, so the WinMM buffer selector
+is disabled. The backend and device choice are remembered on future launches.
+Buffer duration is not measured key-to-speaker latency: the MIDI device, driver,
+output path, and instrument attack also contribute to the response you hear.
+
+### If connecting MIDI causes crackling
+
+Restart MES after updating to test WASAPI. If it is unavailable or crackles,
+select **WinMM (compatibility)** with **Stable (85 ms)** and reconnect. Extra
+buffer (171 ms) is available if needed, with more playing delay. The stream status
+shows signal peak, empty-queue observations, and late renders. **Save audio
+report** writes these counters, output-guard counts, and settings locally, without
+recording audio. An empty-queue observation is not a measured audible dropout.
+
+Version 0.2.1 fixes a reproduced startup/queue-starvation weakness and a separate
+expired-room-buffer issue. Quiet generated samples were below clipping in tests;
+the owner reported clean sound with Stable, but noticeable playing delay.
+Responsive (32 ms) felt quicker and brought the crackling back, including mouse
+notes while the live stream was connected. Disconnected mouse previews were clean.
+WASAPI was added in response; its hardware compatibility and listening result
+still need checking.
 
 Implementation references: Microsoft's [MIDI input API](https://learn.microsoft.com/windows/win32/api/mmeapi/nf-mmeapi-midiinopen)
-and [audio buffer format](https://learn.microsoft.com/windows/win32/api/mmeapi/ns-mmeapi-wavehdr).
+and [audio buffer format](https://learn.microsoft.com/windows/win32/api/mmeapi/ns-mmeapi-wavehdr),
+plus [WASAPI event-driven initialization](https://learn.microsoft.com/windows/win32/api/audioclient/nf-audioclient-iaudioclient-initialize)
+and [buffer padding](https://learn.microsoft.com/windows/win32/api/audioclient/nf-audioclient-iaudioclient-getcurrentpadding).
 
 ## Arpeggiator and Deep Sea
 
@@ -92,13 +128,16 @@ python mes.py --arp --phrase --deep-sea-fx --export-wav deep-sea.wav --export-mi
 
 ## Status
 
-Version 0.2.0 adds a buffered live synth, MIDI input, arpeggiation, and Deep Sea
-effects. All device tests use simulated drivers; no hardware was opened during
-development. New UI layout, actual playback, MOTU routing/latency, and listening
-acceptance remain pending. This is not yet a self-contained installer or VST.
+Version 0.2 adds a buffered live synth, MIDI input, arpeggiation, and Deep Sea
+effects. All automated device tests use simulated drivers; the development agent
+did not open hardware. The owner has tried USB MIDI and reports that the 0.2.1
+crackling issue appears fixed with Stable WinMM buffering, but returns at 32 ms.
+WASAPI listening acceptance, measured latency, broader controller compatibility,
+and extended listening checks remain pending. This is not yet a self-contained
+installer or VST.
 The original factory/offline renderer remains unchanged. The original 0.1.0
 checks are retained in [VERIFICATION.json](VERIFICATION.json).
-The latest run is recorded in [VERIFICATION-0.2.0.json](VERIFICATION-0.2.0.json).
+The latest fix is recorded in [VERIFICATION-0.2.1.json](VERIFICATION-0.2.1.json).
 
 ## Moss Engine family
 
@@ -109,7 +148,7 @@ The latest run is recorded in [VERIFICATION-0.2.0.json](VERIFICATION-0.2.0.json)
 The [roadmap](ROADMAP.txt) captures player distribution, a future VST instrument,
 and MEE pedals. DSP, presets, MIDI routing, native I/O, effects, and UI remain
 separate. Live rendering uses bounded blocks and voices; Python/NumPy and the
-WinMM adapter are not a hard realtime VST callback implementation.
+native audio adapters are not a hard realtime VST callback implementation.
 
 ## Sources and recovery
 

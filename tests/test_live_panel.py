@@ -10,6 +10,7 @@ from synth_workshop import live_panel as panel_module
 from synth_workshop.engine import NoteEvent
 from synth_workshop.presets import factory
 from synth_workshop.windows_io import Device
+from synth_workshop.wasapi_io import Device as SharedDevice
 
 
 def message(status, first=0, second=0):
@@ -42,9 +43,17 @@ class Root:
 
 
 class FakeOutput:
-    def __init__(self, owner, render, **kwargs):
+    def __init__(self, owner, render, *, backend='WASAPI shared', **kwargs):
         self.owner, self.render, self.kwargs = owner, render, kwargs
         self.started = self.closed = False
+        self.backend = backend
+        self.diagnostics = ({'backend': backend, 'sample_rate': 48000, 'channels': 2,
+                             'pcm_bits': 32, 'sample_format': 'float32', 'buffer_frames': 480,
+                             'buffer_latency_ms': 10.0, 'stream_latency_ms': 12.0}
+                            if backend == 'WASAPI shared' else
+                            {'backend': backend, 'sample_rate': 48000, 'channels': 2,
+                             'pcm_bits': 16, 'sample_format': 'int16',
+                             'buffer_latency_ms': kwargs['block_frames']*kwargs['buffers']/48})
         owner.calls.append('output_construct')
 
     def start(self):
@@ -89,9 +98,12 @@ class PanelFixture:
         self.stack = ExitStack()
         self.stack.enter_context(patch.object(panel_module.tk, 'StringVar', Variable))
         self.stack.enter_context(patch.object(panel_module.windows_io, '_NativeAPI', side_effect=AssertionError('No hardware')))
+        self.stack.enter_context(patch.object(panel_module.wasapi_io, '_NativeAPI', side_effect=AssertionError('No hardware'), create=True))
         self.list_midi = self.stack.enter_context(patch.object(panel_module.windows_io, 'list_midi_inputs', return_value=[Device(2, 'USB keys')]))
-        self.list_audio = self.stack.enter_context(patch.object(panel_module.windows_io, 'list_audio_outputs', return_value=[Device(-1, 'Windows default output'), Device(3, 'MOTU test')]))
-        self.create_output = self.stack.enter_context(patch.object(panel_module.windows_io, 'StreamingOutput', side_effect=lambda render, **kwargs: FakeOutput(self, render, **kwargs)))
+        self.list_audio = self.stack.enter_context(patch.object(panel_module.wasapi_io, 'list_audio_outputs', return_value=[SharedDevice(None, 'Windows default output'), SharedDevice('motu-endpoint', 'MOTU test')]))
+        self.list_winmm_audio = self.stack.enter_context(patch.object(panel_module.windows_io, 'list_audio_outputs', return_value=[Device(-1, 'Windows default output'), Device(3, 'MOTU test')]))
+        self.create_output = self.stack.enter_context(patch.object(panel_module.wasapi_io, 'StreamingOutput', side_effect=lambda render, **kwargs: FakeOutput(self, render, **kwargs)))
+        self.create_winmm_output = self.stack.enter_context(patch.object(panel_module.windows_io, 'StreamingOutput', side_effect=lambda render, **kwargs: FakeOutput(self, render, backend='WinMM', **kwargs)))
         self.create_input = self.stack.enter_context(patch.object(panel_module.windows_io, 'MidiInput', side_effect=lambda device, callback, **kwargs: FakeInput(self, device, callback, **kwargs)))
         self.panel = panel_module.LivePanel(self.root, factory(), Variable(value='96'), self.path,
                                           silent=silent, on_parameter=lambda p, v: self.parameters.append((p, v)),
@@ -100,6 +112,8 @@ class PanelFixture:
         self.panel.input_combo = MagicMock()
         self.panel.output_combo = MagicMock()
         self.panel.connect_button = MagicMock()
+        self.panel.buffer_combo = MagicMock()
+        self.panel._update_backend_controls()
 
     def connect(self):
         self.panel.refresh_devices()
@@ -128,22 +142,344 @@ class LivePanelTests(unittest.TestCase):
         self.fixture.list_audio.assert_not_called()
         self.fixture.create_input.assert_not_called()
         self.fixture.create_output.assert_not_called()
+        self.fixture.list_winmm_audio.assert_not_called()
+        self.fixture.create_winmm_output.assert_not_called()
+        self.assertEqual(self.panel.audio_backend.get(), panel_module.WASAPI_BACKEND)
+        self.panel.buffer_combo.configure.assert_called_with(state='disabled')
         self.assertFalse(self.panel.active)
         self.assertIsNone(self.panel.input)
+
+    def test_explicit_winmm_stable_profile_uses_1024_frames_and_four_buffers(self):
+        self.assertEqual(self.panel.buffer_profile.get(), 'Stable (85 ms)')
+        self.panel.audio_backend.set(panel_module.WINMM_BACKEND)
+        self.fixture.connect()
+        self.assertEqual(self.panel.output.kwargs['block_frames'], 1024)
+        self.assertEqual(self.panel.output.kwargs['buffers'], 4)
+        self.assertEqual(self.panel.audio_report()['session']['sample_rate'], 48000)
+
+    def test_buffer_change_disconnects_then_manual_reconnect_uses_new_profile(self):
+        self.panel.audio_backend.set(panel_module.WINMM_BACKEND)
+        self.fixture.connect()
+        previous_input, previous_output = self.panel.input, self.panel.output
+        self.panel.buffer_profile.set('Responsive (32 ms)')
+        self.panel.buffer_changed()
+        self.assertTrue(previous_input.closed)
+        self.assertTrue(previous_output.closed)
+        self.assertFalse(self.panel.active)
+        self.assertIsNone(self.panel.input)
+        self.fixture.create_winmm_output.assert_called_once()
+        stored = json.loads(self.panel.device_path.read_text())
+        self.assertEqual(stored['buffer_profile'], 'Responsive (32 ms)')
+        self.panel.toggle_midi()
+        self.assertTrue(self.panel.active)
+        self.assertEqual(self.panel.output.kwargs['block_frames'], 512)
+        self.assertEqual(self.panel.output.kwargs['buffers'], 3)
+        self.assertEqual(self.fixture.create_winmm_output.call_count, 2)
+
+    def test_backend_switch_stops_refreshes_by_name_and_never_reopens(self):
+        self.panel.refresh_devices()
+        self.panel.output_name.set('1: MOTU test')
+        self.panel.toggle_midi()
+        previous_input, previous_output = self.panel.input, self.panel.output
+        self.panel.audio_backend.set(panel_module.WINMM_BACKEND)
+        self.panel.backend_changed()
+        self.assertTrue(previous_input.closed)
+        self.assertTrue(previous_output.closed)
+        self.assertFalse(self.panel.active)
+        self.assertIsNone(self.panel.input)
+        self.assertEqual(self.panel.output_name.get(), '4: MOTU test')
+        self.assertEqual(self.panel.outputs['Windows default output'], -1)
+        self.panel.buffer_combo.configure.assert_called_with(state='readonly')
+        self.fixture.create_winmm_output.assert_not_called()
+        self.panel.auto_start()
+        self.fixture.create_winmm_output.assert_not_called()
+        self.panel.toggle_midi()
+        self.assertEqual(self.panel.output.kwargs['device_id'], 3)
+        self.assertEqual(self.panel.output.kwargs['block_frames'], 1024)
+        self.assertEqual(self.panel.output.kwargs['buffers'], 4)
+        self.panel.audio_backend.set(panel_module.WASAPI_BACKEND)
+        self.panel.backend_changed()
+        self.assertFalse(self.panel.active)
+        self.assertEqual(self.panel.output_name.get(), '1: MOTU test')
+        self.assertIsNone(self.panel.outputs['Windows default output'])
+        self.panel.buffer_combo.configure.assert_called_with(state='disabled')
+        self.fixture.create_output.assert_called_once()
+
+    def test_wasapi_buffer_control_cannot_change_or_restart_native_stream(self):
+        self.fixture.connect()
+        previous_output = self.panel.output
+        self.panel.buffer_profile.set('Responsive (32 ms)')
+        self.panel.buffer_changed()
+        self.assertIs(self.panel.output, previous_output)
+        self.assertFalse(previous_output.closed)
+        self.assertNotIn('block_frames', previous_output.kwargs)
+        self.assertNotIn('buffers', previous_output.kwargs)
+        self.fixture.create_output.assert_called_once()
+        self.fixture.create_winmm_output.assert_not_called()
+        self.assertNotIn('Fast (16 ms)', panel_module.BUFFER_PROFILES)
+
+    def test_missing_or_invalid_backend_migrates_to_wasapi_with_other_preferences(self):
+        self.fixture.close()
+        legacy = {'schema_version': 1, 'auto_connect': False, 'midi_input': 'USB keys',
+                  'audio_output': 'MOTU test', 'buffer_profile': 'Responsive (32 ms)'}
+        for backend in (None, 'Unknown engine', [], {'invalid': True}, 42):
+            with self.subTest(backend=backend):
+                data = dict(legacy)
+                if backend is not None:
+                    data['audio_backend'] = backend
+                (Path(self.directory.name)/'devices.json').write_text(json.dumps(data))
+                reloaded = PanelFixture(self.directory.name)
+                try:
+                    self.assertEqual(reloaded.panel.audio_backend.get(), panel_module.WASAPI_BACKEND)
+                    self.assertEqual(reloaded.panel.buffer_profile.get(), 'Responsive (32 ms)')
+                    self.assertEqual(reloaded.panel.auto_connect_enabled.get(), 'Off')
+                    self.assertEqual(reloaded.panel._preferred_output, 'MOTU test')
+                    reloaded.panel.auto_start()
+                    reloaded.list_midi.assert_not_called()
+                    reloaded.list_audio.assert_not_called()
+                    reloaded.list_winmm_audio.assert_not_called()
+                    reloaded.create_output.assert_not_called()
+                    reloaded.create_winmm_output.assert_not_called()
+                finally:
+                    reloaded.close()
+
+    def test_explicit_winmm_choice_and_buffer_survive_reload(self):
+        self.panel.audio_backend.set(panel_module.WINMM_BACKEND)
+        self.panel.buffer_profile.set('Extra buffer (171 ms)')
+        self.panel.backend_changed()
+        self.panel.output_name.set('4: MOTU test')
+        self.panel.toggle_midi()
+        stored = json.loads(self.panel.device_path.read_text())
+        self.assertEqual(stored['schema_version'], 1)
+        self.assertEqual(stored['audio_backend'], panel_module.WINMM_BACKEND)
+        self.fixture.close()
+        reloaded = PanelFixture(self.directory.name)
+        try:
+            self.assertEqual(reloaded.panel.audio_backend.get(), panel_module.WINMM_BACKEND)
+            self.assertEqual(reloaded.panel.outputs['Windows default output'], -1)
+            reloaded.panel.auto_start()
+            self.assertEqual(reloaded.panel.output.kwargs['device_id'], 3)
+            self.assertEqual(reloaded.panel.output.kwargs['block_frames'], 2048)
+            self.assertEqual(reloaded.panel.output.kwargs['buffers'], 4)
+            reloaded.create_output.assert_not_called()
+            reloaded.list_audio.assert_not_called()
+            reloaded.create_winmm_output.assert_called_once()
+        finally:
+            reloaded.close()
+
+    def test_wasapi_failure_requires_explicit_winmm_and_stable_selection(self):
+        self.panel.buffer_profile.set('Responsive (32 ms)')
+        self.fixture.fail_output_start = True
+        self.panel.auto_start()
+        self.assertFalse(self.panel.active)
+        self.assertIsNone(self.panel.input)
+        self.assertIn('WinMM (compatibility)', self.fixture.status[-1])
+        self.assertIn('Stable (85 ms)', self.fixture.status[-1])
+        self.fixture.create_winmm_output.assert_not_called()
+        self.fixture.list_winmm_audio.assert_not_called()
+        self.fixture.fail_output_start = False
+        self.panel.audio_backend.set(panel_module.WINMM_BACKEND)
+        self.panel.backend_changed()
+        self.assertEqual(self.panel.buffer_profile.get(), 'Responsive (32 ms)')
+        self.fixture.create_winmm_output.assert_not_called()
+        self.panel.buffer_profile.set('Stable (85 ms)')
+        self.panel.buffer_changed()
+        self.panel.toggle_midi()
+        self.assertTrue(self.panel.active)
+        self.assertEqual(self.panel.output.kwargs['block_frames'], 1024)
+        self.assertEqual(self.panel.output.kwargs['buffers'], 4)
+
+    def test_silent_backend_switch_preserves_name_without_device_access(self):
+        self.panel.silent = True
+        self.panel._preferred_output = 'MOTU test'
+        self.panel._output_names['1: MOTU test'] = 'MOTU test'
+        self.panel.output_name.set('1: MOTU test')
+        self.panel.audio_backend.set(panel_module.WINMM_BACKEND)
+        self.panel.backend_changed()
+        self.panel.refresh_devices()
+        self.panel.auto_start()
+        self.fixture.list_midi.assert_not_called()
+        self.fixture.list_audio.assert_not_called()
+        self.fixture.list_winmm_audio.assert_not_called()
+        self.fixture.create_input.assert_not_called()
+        self.fixture.create_output.assert_not_called()
+        self.fixture.create_winmm_output.assert_not_called()
+        stored = json.loads(self.panel.device_path.read_text())
+        self.assertEqual(stored['audio_backend'], panel_module.WINMM_BACKEND)
+        self.assertEqual(stored['audio_output'], 'MOTU test')
+
+    def test_wasapi_diagnostics_show_actual_float_buffer_without_total_latency_claim(self):
+        self.fixture.connect()
+        self.assertIn('480 frames / 10.0 ms', self.panel.stream_status.get())
+        self.assertIn('device latency additional', self.panel.stream_status.get())
+        self.assertIn('empty queue 0', self.panel.stream_status.get())
+        report = self.panel.audio_report()
+        self.assertEqual(report['session']['audio_backend'], panel_module.WASAPI_BACKEND)
+        self.assertEqual(report['session']['sample_rate'], 48000)
+        self.assertEqual(report['session']['pcm_bits'], 32)
+        self.assertEqual(report['session']['sample_format'], 'float32')
+        self.assertEqual(report['session']['buffer_frames'], 480)
+        self.assertEqual(report['session']['buffer_latency_ms'], 10.0)
+        self.assertEqual(report['session']['stream_latency_ms'], 12.0)
+        self.assertNotIn('block_frames', report['session'])
+        self.assertNotIn('buffers', report['session'])
+        self.panel.stop()
+        self.assertEqual(self.panel.audio_report(), report)
+
+    def test_auto_start_chooses_first_input_and_windows_default_output(self):
+        self.panel.auto_start()
+        self.fixture.list_midi.assert_called_once()
+        self.fixture.list_audio.assert_called_once()
+        self.assertTrue(self.panel.active)
+        self.assertEqual(self.panel.input.device_id, 2)
+        self.assertIsNone(self.panel.output.kwargs['device_id'])
+        self.assertNotIn('block_frames', self.panel.output.kwargs)
+        self.assertNotIn('buffers', self.panel.output.kwargs)
+        self.fixture.list_winmm_audio.assert_not_called()
+        self.fixture.create_winmm_output.assert_not_called()
+        self.panel.auto_start()
+        self.fixture.list_midi.assert_called_once()
+        self.fixture.list_audio.assert_called_once()
+        self.fixture.create_input.assert_called_once()
+        self.fixture.create_output.assert_called_once()
+
+    def test_auto_off_does_not_enumerate_or_open_any_device(self):
+        self.panel.auto_connect_enabled.set('Off')
+        self.panel.auto_start()
+        self.fixture.list_midi.assert_not_called()
+        self.fixture.list_audio.assert_not_called()
+        self.fixture.create_input.assert_not_called()
+        self.fixture.create_output.assert_not_called()
+
+    def test_silent_auto_start_does_not_enumerate_or_open_any_device(self):
+        self.panel.silent = True
+        self.panel.auto_start()
+        self.fixture.list_midi.assert_not_called()
+        self.fixture.list_audio.assert_not_called()
+        self.fixture.create_input.assert_not_called()
+        self.fixture.create_output.assert_not_called()
+
+    def test_stop_before_auto_start_suppresses_devices_but_manual_connect_works(self):
+        self.panel.stop()
+        self.panel.auto_start()
+        self.fixture.list_midi.assert_not_called()
+        self.fixture.list_audio.assert_not_called()
+        self.fixture.create_input.assert_not_called()
+        self.fixture.create_output.assert_not_called()
+        self.panel.refresh_devices()
+        self.panel.toggle_midi()
+        self.assertTrue(self.panel.active)
+        self.assertTrue(self.panel.input.started)
+        self.assertTrue(self.panel.output.started)
+
+    def test_saved_device_names_survive_reenumerated_device_indices(self):
+        self.panel.refresh_devices()
+        self.panel.output_name.set('1: MOTU test')
+        self.panel.toggle_midi()
+        stored = json.loads(self.panel.device_path.read_text())
+        self.assertEqual(stored['midi_input'], 'USB keys')
+        self.assertEqual(stored['audio_output'], 'MOTU test')
+        self.fixture.close()
+        reloaded = PanelFixture(self.directory.name)
+        try:
+            reloaded.list_midi.assert_not_called()
+            reloaded.list_audio.assert_not_called()
+            reloaded.list_midi.return_value = [Device(0, 'Other MIDI'), Device(5, 'USB keys')]
+            reloaded.list_audio.return_value = [SharedDevice(None, 'Windows default output'),
+                                                SharedDevice('other', 'Other output'), SharedDevice('new-motu-id', 'MOTU test')]
+            reloaded.panel.auto_start()
+            self.assertEqual(reloaded.panel.input.device_id, 5)
+            self.assertEqual(reloaded.panel.output.kwargs['device_id'], 'new-motu-id')
+            self.assertNotIn('block_frames', reloaded.panel.output.kwargs)
+            self.assertNotIn('buffers', reloaded.panel.output.kwargs)
+        finally:
+            reloaded.close()
+
+    def test_persisted_auto_off_suppresses_startup_hardware(self):
+        self.panel.auto_connect_enabled.set('Off')
+        self.panel._save_device_preferences()
+        self.fixture.close()
+        reloaded = PanelFixture(self.directory.name)
+        try:
+            self.assertEqual(reloaded.panel.auto_connect_enabled.get(), 'Off')
+            reloaded.panel.auto_start()
+            reloaded.list_midi.assert_not_called()
+            reloaded.list_audio.assert_not_called()
+            reloaded.create_input.assert_not_called()
+            reloaded.create_output.assert_not_called()
+        finally:
+            reloaded.close()
+
+    def test_malformed_device_preferences_fall_back_without_hardware(self):
+        self.fixture.close()
+        valid = {'schema_version': 1, 'auto_connect': True, 'midi_input': 'USB keys',
+                 'audio_output': 'MOTU test', 'buffer_profile': 'Stable (85 ms)'}
+        for field, value in (('buffer_profile', []), ('buffer_profile', {'bad': 'profile'}),
+                             ('buffer_profile', 123), ('auto_connect', []), ('midi_input', [])):
+            with self.subTest(field=field, value=value):
+                data = dict(valid, **{field: value})
+                (Path(self.directory.name)/'devices.json').write_text(json.dumps(data))
+                reloaded = PanelFixture(self.directory.name)
+                try:
+                    self.assertEqual(reloaded.panel.buffer_profile.get(), 'Stable (85 ms)')
+                    self.assertIn('could not be read', reloaded.panel.midi_status.get())
+                    reloaded.list_midi.assert_not_called()
+                    reloaded.list_audio.assert_not_called()
+                    reloaded.create_input.assert_not_called()
+                    reloaded.create_output.assert_not_called()
+                finally:
+                    reloaded.close()
+
+    def test_audio_report_keeps_diagnostics_after_stop_without_performance_data(self):
+        midi = self.fixture.connect()
+        output = self.panel.output
+        output.diagnostics = {'rendered_blocks': 15, 'render_overruns': 2,
+                              'queue_starvations': 1, 'peak_guard_samples': 0,
+                              'input_peak_dbfs': -21.5}
+        midi.send(message(0x90, 60, 99))
+        self.panel.runtime.render(512)
+        self.panel._next_diagnostics = 0
+        self.panel.poll()
+        self.assertIn('Peak -21.5 dBFS', self.panel.stream_status.get())
+        connected_report = self.panel.audio_report()
+        self.assertEqual(connected_report['stream'], output.diagnostics)
+        self.panel.stop()
+        # A saved report owns a copy of counters, rather than retaining the device.
+        output.diagnostics['rendered_blocks'] = 999
+        stopped_report = self.panel.audio_report()
+        self.assertEqual(stopped_report['stream']['rendered_blocks'], 15)
+        self.assertEqual(stopped_report['session'], connected_report['session'])
+        self.assertIsNone(self.panel.input)
+        self.assertIsNone(self.panel.output)
+        self.assertEqual(set(stopped_report), {'application', 'version', 'session', 'stream',
+                                             'instrument', 'effects_enabled', 'scope'})
+        self.assertIn('No audio recording or MIDI performance captured', stopped_report['scope'])
+        path = Path(self.directory.name)/'audio-report.json'
+        with patch.object(panel_module.filedialog, 'asksaveasfilename', return_value=str(path)):
+            self.panel.save_audio_report()
+        self.assertEqual(json.loads(path.read_text()), stopped_report)
+        forbidden = {'samples', 'audio', 'notes', 'midi_messages', 'midi_events', 'recording'}
+        def all_keys(value):
+            if isinstance(value, dict):
+                return set(value).union(*(all_keys(v) for v in value.values()))
+            if isinstance(value, list):
+                return set().union(*(all_keys(v) for v in value))
+            return set()
+        self.assertFalse(all_keys(stopped_report) & forbidden)
 
     def test_refresh_lists_choices_without_opening_and_connect_is_explicit(self):
         self.panel.refresh_devices()
         self.fixture.list_midi.assert_called_once()
         self.fixture.list_audio.assert_called_once()
         self.assertEqual(self.panel.input_name.get(), '3: USB keys')
-        self.assertEqual(self.panel.outputs['4: MOTU test'], 3)
+        self.assertEqual(self.panel.outputs['1: MOTU test'], 'motu-endpoint')
         self.fixture.create_input.assert_not_called()
         self.fixture.create_output.assert_not_called()
-        self.panel.output_name.set('4: MOTU test')
+        self.panel.output_name.set('1: MOTU test')
         self.panel.toggle_midi()
         self.assertTrue(self.panel.active)
         self.assertEqual(self.panel.input.device_id, 2)
-        self.assertEqual(self.panel.output.kwargs['device_id'], 3)
+        self.assertEqual(self.panel.output.kwargs['device_id'], 'motu-endpoint')
         self.assertEqual(self.fixture.calls[:5], ['before_start', 'output_construct', 'output_start', 'input_construct', 'input_start'])
         self.panel.refresh_devices()
         self.fixture.list_midi.assert_called_once()

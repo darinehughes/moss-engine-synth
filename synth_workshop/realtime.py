@@ -300,6 +300,11 @@ class RealtimeSynth:
             else:
                 history[indices] = 0
             self._room_remaining[channel, family] = max(0, self._room_remaining[channel, family]-frames)
+            if not self._room_remaining[channel, family]:
+                # Wood taps finish sooner than the shared ring's longest delay.
+                # Inactive buses stop advancing their storage, so clear the whole
+                # ring once: otherwise a later note can read an old, wrapped tap.
+                history.fill(0)
         self._room_position = (self._room_position+frames) % _ROOM_FRAMES
         output += wet*self._smooth('wet', frames)
         output *= self._smooth('gain', frames)*_CENTER

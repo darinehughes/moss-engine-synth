@@ -1,5 +1,6 @@
-"""MIDI/arp tests use a fake synth: no native APIs, device queries, or sound."""
+"""MIDI/arp tests use fake or pure DSP synths: no devices, native APIs, or sound."""
 import unittest
+from unittest.mock import patch
 import numpy as np
 from synth_workshop.midi_runtime import MidiRuntime, ArpSettings, arp_pattern, make_arp_events
 from synth_workshop.presets import factory
@@ -261,6 +262,36 @@ class MappingTests(unittest.TestCase):
         parameter = next(n for n in runtime.poll_notifications() if n['type'] == 'parameter')
         self.assertEqual(parameter['value'], 120)
         self.assertEqual(parameter['revision'], runtime.preset_revision)
+
+
+class MidiPreviewParityTests(unittest.TestCase):
+    def test_controller_notes_match_preview_despite_irrelevant_midi_traffic(self):
+        from synth_workshop.effects import StereoEffects, FXSettings, deep_sea
+        # Guard the Windows native-loader boundary even if a future runtime
+        # refactor accidentally tries to initialize a live backend here.
+        with patch('ctypes.WinDLL', side_effect=AssertionError('Native devices are forbidden in this test'), create=True):
+            for enabled in (False, True):
+                with self.subTest(deep_sea=enabled):
+                    controller, preview = MidiRuntime(factory()), MidiRuntime(factory())
+                    setting = deep_sea() if enabled else FXSettings()
+                    controller_fx, preview_fx = StereoEffects(setting), StereoEffects(setting)
+                    controller.submit_message(message(0x90, 60, 72))
+                    preview.set_preview_notes([60], 72)
+                    # At 512 frames per block, these eight packets model 750
+                    # irrelevant messages/s, well above ordinary clock traffic.
+                    ignored = (0xf8, 0xfe, 0xfa, 0xfb, 0xfc, message(0xe0, 0, 64),
+                               message(0xd0, 80), message(0xa0, 60, 80))
+                    for block in range(100):
+                        if block == 50:
+                            controller.submit_message(message(0x90, 60, 0))
+                            preview.clear_preview_notes()
+                        for packet in ignored:
+                            self.assertTrue(controller.submit_message(packet))
+                        actual = controller_fx.process(controller.render(512))
+                        expected = preview_fx.process(preview.render(512))
+                        np.testing.assert_array_equal(actual, expected)
+                    self.assertEqual(controller.active_voice_count, 0)
+                    self.assertFalse(any(n['type'] == 'overflow' for n in controller.poll_notifications()))
 
 
 class ArpeggiatorTests(unittest.TestCase):

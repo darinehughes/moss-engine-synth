@@ -85,6 +85,10 @@ class Workshop:
         if silent:
             self.status.set('Silent mode. Keys and Play render a waveform only; audio playback is disabled.')
         self.root.after(50, self.poll)
+        # User preference: normal GUI launches reconnect automatically. The
+        # silent/headless paths never enumerate or open native MIDI/audio devices.
+        if not silent:
+            self.root.after(300, self.live.auto_start)
 
     def _build(self):
         self.root.columnconfigure(0, weight=1)

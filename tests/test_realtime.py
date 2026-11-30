@@ -95,6 +95,24 @@ class RealtimeTests(unittest.TestCase):
         render_length(synth, SR)
         self.assertEqual(synth.active_voice_count, 0)
 
+    def test_finished_wood_room_does_not_replay_old_note_after_ring_wrap(self):
+        synth = RealtimeSynth(factory())
+        synth.note_on(60, 127)
+        synth.render(1024)
+        synth.note_off(60)
+        render_length(synth, SR-1024)
+        self.assertEqual(synth.active_voice_count, 0)
+        # The shared room ring spans the longest non-wood tap (1.413 s).
+        # Start the next note where its first wood tap would encounter the old
+        # C4's attack if the now-inactive bus retained its expired samples.
+        gap = round(1.413*SR)+1-SR+round(.071*SR)
+        render_length(synth, gap)
+        synth.note_on(72, 30)
+        actual = synth.render(512)
+        fresh = RealtimeSynth(factory())
+        fresh.note_on(72, 30)
+        np.testing.assert_array_equal(actual, fresh.render(512))
+
     def test_channel_all_sound_off_preserves_other_channel(self):
         synth = RealtimeSynth(factory('pad'))
         synth.note_on(60, 100, 0)

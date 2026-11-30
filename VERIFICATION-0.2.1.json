@@ -1,0 +1,157 @@
+{
+  "application": "Moss Engine Synth",
+  "version": "0.2.1",
+  "verification_date": "2026-11-29",
+  "headless_tests": {
+    "passed": 136,
+    "failed": 0,
+    "seconds": 3.511,
+    "command": "python -m unittest discover -s tests -v",
+    "coverage": [
+      "Original factory fidelity and complete-frame WAV/MIDI exports",
+      "Live voices, sustain, controller routing, arp and effects continuity",
+      "WinMM paused priming, FIFO ownership and queue-starvation recovery",
+      "Virtual-clock scheduling stalls and first-sample queue latency",
+      "Expired room history does not replay stale samples",
+      "Remembered MIDI connection, backend choice and Stop/silent suppression",
+      "WASAPI fake-driver startup, available-frame rendering and cleanup"
+    ]
+  },
+  "compilation": "all application/test Python files passed compile()",
+  "dependency_check": {
+    "application": "Moss Engine Synth",
+    "version": "0.2.1",
+    "python": "3.12.10",
+    "numpy": "2.4.3",
+    "soundfile": "0.13.1",
+    "tk": 8.6,
+    "windows_playback_available": true,
+    "factory_presets": 4,
+    "art_files_verified": 3,
+    "live_midi_backend": "Windows WinMM; devices not opened",
+    "live_audio_backends": [
+      "Windows WASAPI shared (default)",
+      "Windows WinMM compatibility"
+    ],
+    "arpeggiator": true,
+    "deep_sea_effects": true,
+    "gui_opened": false,
+    "audio_played": false
+  },
+  "source_preservation": [
+    {
+      "source": "C:\\dev\\Pantheon\\tools\\tutorial\\compose_coastal_score.py",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\tools\\tutorial\\compose_coastal_score_v4.py",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\tools\\tutorial\\pcm_timeline.py",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\assets\\audio\\sources\\wood_marimba_v1\\preset.json",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\assets\\audio\\sources\\wood_marimba_v1\\README.md",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\assets\\audio\\sources\\wood_marimba_v1\\wood_marimba_v1_C4_dry.wav",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\assets\\audio\\sources\\wood_marimba_v1\\wood_marimba_v1_C4_room.wav",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\assets\\branding\\pantheon-title.png",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\assets\\branding\\PROVENANCE.json",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\artifacts\\first-steps-tutorial\\polish\\stills\\moss.jpg",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\artifacts\\first-steps-tutorial\\polish\\stills\\midnight.jpg",
+      "matches_read_only_snapshot": true
+    }
+  ],
+  "buffering": {
+    "default_backend": "WASAPI shared, event driven",
+    "wasapi_buffer": "Selected by the Windows endpoint; reported after connecting",
+    "winmm_fallback": {
+      "Stable": [
+        1024,
+        4
+      ],
+      "Responsive": [
+        512,
+        3
+      ],
+      "Extra buffer": [
+        2048,
+        4
+      ]
+    },
+    "scope": "Buffer duration is not measured key-to-speaker latency. No hardware latency claim."
+  },
+  "bounded_dsp_spot_check": {
+    "scenario": "16 held pad voices plus Deep Sea FX, one numerical thread",
+    "blocks": 168,
+    "cpu_seconds": 0.406,
+    "results": [
+      {
+        "frames": 240,
+        "budget_ms": 5,
+        "median_ms": 1.67,
+        "p95_ms": 1.73,
+        "max_ms": 2.22
+      },
+      {
+        "frames": 480,
+        "budget_ms": 10,
+        "median_ms": 2.17,
+        "p95_ms": 2.25,
+        "max_ms": 2.52
+      },
+      {
+        "frames": 960,
+        "budget_ms": 20,
+        "median_ms": 3.33,
+        "p95_ms": 3.5,
+        "max_ms": 8.55
+      }
+    ],
+    "missed_render_deadlines": 0,
+    "scope": "Unloaded headless render timing, not end-to-end hardware evidence"
+  },
+  "owner_feedback": {
+    "date": "2026-11-29",
+    "stable_winmm": "Issue seems to be fixed, but key-to-sound latency is noticeable.",
+    "responsive_winmm": "Quicker, but crackling returns.",
+    "mouse_previews": "Disconnected previews are clean; with MIDI connected at Responsive, on-screen keys also crackle while the controller is untouched.",
+    "scope": "Owner-reported observations isolate the symptom to the live output path; WASAPI retest is pending."
+  },
+  "agent_hardware_access": {
+    "devices_opened": false,
+    "device_enumeration_performed": false,
+    "audio_played": false,
+    "visible_windows_opened": false,
+    "audio_settings_changed": false,
+    "packages_installed": false
+  },
+  "pending": [
+    "Owner WASAPI compatibility and listening check",
+    "Measured key-to-speaker latency and driver-dependent behavior",
+    "Extended controller/arp/effects testing",
+    "Installer and VST packaging"
+  ]
+}

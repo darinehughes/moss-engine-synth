@@ -1,5 +1,6 @@
 """Native I/O tests use fake drivers only. No enumeration, sound, or device open."""
 import ctypes as ct
+from collections import deque
 import threading
 import time
 import unittest
@@ -93,6 +94,12 @@ class FakeAPI:
         header.dwFlags = (header.dwFlags | 16) & ~io.WHDR_DONE
         self.writes.append((header.dwUser, ct.string_at(header.lpData, header.dwBufferLength)))
 
+    def wave_pause(self, handle):
+        self.calls.append('wave_pause')
+
+    def wave_restart(self, handle):
+        self.calls.append('wave_restart')
+
     def complete(self, index):
         self.headers[index].dwFlags = (self.headers[index].dwFlags | io.WHDR_DONE) & ~16
         self.event.set()
@@ -112,6 +119,114 @@ class FakeAPI:
         self.calls.append('wave_close')
         if self.fail_close:
             raise io.DeviceError('Driver refused to close')
+
+
+class TimedFakeAPI(FakeAPI):
+    """Virtual sample clock consumes owned buffers while rendering/scheduling waits.
+
+No realtime clock, native driver, or sound is involved. Completed notifications
+may be coalesced exactly as they can be by a delayed Windows worker.
+"""
+    def __init__(self, wake_delays=()):
+        super().__init__()
+        self.clock = 0
+        self.paused = False
+        self.started = False
+        self.queue = deque()
+        self.wake_delays = deque(wake_delays)
+        self.gap_frames = 0
+        self.consumed = []
+        self.restart_depths = []
+
+    def advance(self, frames):
+        self.clock += frames
+        if not self.started or self.paused:
+            return
+        while frames:
+            if not self.queue:
+                self.gap_frames += frames
+                return
+            item = self.queue[0]
+            taken = min(frames, item[1])
+            item[1] -= taken
+            frames -= taken
+            if item[1] == 0:
+                header, _, snapshot = self.queue.popleft()
+                if ct.string_at(header.lpData, header.dwBufferLength) != snapshot:
+                    raise AssertionError('A buffer changed while the driver owned it')
+                self.consumed.append(snapshot)
+                header.dwFlags = (header.dwFlags | io.WHDR_DONE) & ~16
+                self.event.set()
+
+    def wave_write(self, handle, header):
+        if any(item[0] is header for item in self.queue):
+            raise AssertionError('Driver-owned buffer was submitted again')
+        super().wave_write(handle, header)
+        self.queue.append([header, header.dwBufferLength//4, self.writes[-1][1]])
+        self.started = True
+
+    def wave_pause(self, handle):
+        super().wave_pause(handle)
+        self.paused = True
+
+    def wave_restart(self, handle):
+        super().wave_restart(handle)
+        self.restart_depths.append(len(self.queue))
+        self.paused = False
+
+    def event_wait(self, event, timeout_ms):
+        if self.wake_delays:
+            self.advance(self.wake_delays.popleft())
+            return event.is_set()
+        return super().event_wait(event, timeout_ms)
+
+    def wave_reset(self, handle):
+        super().wave_reset(handle)
+        self.queue.clear()
+
+
+class NoteLatencyFakeAPI(TimedFakeAPI):
+    """Measure queue-only first-sample latency with ideal completion notifications.
+
+The note arrives after the initial silent ring is primed. This deliberately
+excludes USB/MIDI transport, OS mixing, driver latency, and instrument attack;
+none can be measured without the owner's actual hardware.
+"""
+    def __init__(self, block_frames, buffers, arrival_phase, on_note):
+        super().__init__()
+        self.block_frames, self.buffers = block_frames, buffers
+        self.arrival_phase, self.on_note = arrival_phase, on_note
+        self.note_frame = self.first_sound_frame = None
+        self.waits = 0
+
+    def advance(self, frames):
+        if self.started and not self.paused and self.first_sound_frame is None:
+            elapsed = 0
+            for header, remaining, snapshot in self.queue:
+                count = min(frames-elapsed, remaining)
+                if count <= 0:
+                    break
+                pcm = np.frombuffer(snapshot, dtype='<i2').reshape(-1, 2)
+                offset = len(pcm)-remaining
+                nonzero = np.flatnonzero(np.any(pcm[offset:offset+count] != 0, axis=1))
+                if len(nonzero):
+                    self.first_sound_frame = self.clock+elapsed+int(nonzero[0])
+                    break
+                elapsed += count
+        super().advance(frames)
+
+    def event_wait(self, event, timeout_ms):
+        if self.waits == 0:
+            self.advance(self.arrival_phase)
+            self.note_frame = self.clock
+            self.on_note()
+            self.advance(self.block_frames-self.arrival_phase)
+        elif self.waits <= self.buffers:
+            self.advance(self.block_frames)
+        else:
+            return super().event_wait(event, timeout_ms)
+        self.waits += 1
+        return event.is_set()
 
 
 class LayoutTests(unittest.TestCase):
@@ -249,6 +364,111 @@ class MidiTests(unittest.TestCase):
 
 
 class StreamingTests(unittest.TestCase):
+    def test_note_on_first_sample_latency_matches_each_profile_queue_bound(self):
+        profiles = ((256, 3), (512, 3), (1024, 4), (2048, 4))
+        for block_frames, buffers in profiles:
+            for phase in (0, block_frames//2, block_frames-1):
+                with self.subTest(block_frames=block_frames, buffers=buffers, arrival_phase=phase):
+                    pending_note = threading.Event()
+                    api = NoteLatencyFakeAPI(block_frames, buffers, phase, pending_note.set)
+                    def render(frames):
+                        # An instantaneous test voice isolates queue latency. Its
+                        # state changes only at a render boundary, like MIDI commands.
+                        return np.full((frames, 2), .125 if pending_note.is_set() else 0, np.float32)
+                    errors = []
+                    output = io.StreamingOutput(render, block_frames=block_frames, buffers=buffers,
+                                                on_error=errors.append, api=api)
+                    output.start()
+                    try:
+                        self.assertTrue(wait_for(lambda: api.first_sound_frame is not None))
+                        latency = api.first_sound_frame-api.note_frame
+                        self.assertEqual(latency, block_frames*buffers-phase)
+                        self.assertGreaterEqual(latency, block_frames*(buffers-1)+1)
+                        self.assertLessEqual(latency, block_frames*buffers)
+                        self.assertEqual(api.restart_depths, [buffers])
+                        self.assertEqual(api.gap_frames, 0)
+                        self.assertEqual(output.diagnostics['queue_starvations'], 0)
+                        self.assertEqual(output.diagnostics['peak_guard_samples'], 0)
+                    finally:
+                        output.close()
+                    self.assertEqual(errors, [])
+
+    def test_start_primes_full_queue_before_playback(self):
+        api = TimedFakeAPI()
+        def render(frames):
+            api.advance(768)  # Cold render takes 16 ms, longer than one 512-frame buffer.
+            return np.zeros((frames, 2), np.float32)
+        output = io.StreamingOutput(render, block_frames=512, buffers=3, api=api)
+        output.start()
+        output.close()
+        self.assertEqual(api.gap_frames, 0, 'The device ran dry while initial buffers were being rendered')
+        self.assertEqual(api.restart_depths[0], 3)
+
+    def test_scheduled_driver_delay_distinguishes_32ms_and_stable_buffering(self):
+        results = []
+        for frames, buffers in ((512, 3), (1024, 4)):
+            api = TimedFakeAPI(wake_delays=[2400])  # A 50 ms scheduler stall.
+            def render(count):
+                api.advance(40)  # Under 1 ms processing; starvation is scheduling, not volume.
+                return np.zeros((count, 2), np.float32)
+            output = io.StreamingOutput(render, block_frames=frames, buffers=buffers, api=api)
+            output.start()
+            try:
+                self.assertTrue(wait_for(lambda: len(api.writes) >= 6))
+                results.append((api.gap_frames, output.diagnostics))
+            finally:
+                output.close()
+        self.assertGreater(results[0][0], 0)
+        self.assertGreater(results[0][1]['queue_starvations'], 0)
+        self.assertEqual(results[0][1]['peak_guard_samples'], 0)
+        self.assertEqual(results[1][0], 0)
+        self.assertEqual(results[1][1]['queue_starvations'], 0)
+
+    def test_coalesced_completions_preserve_fifo_data_and_driver_ownership(self):
+        api = TimedFakeAPI(wake_delays=[1400, 1400, 1400])
+        counter = 0
+        def render(frames):
+            nonlocal counter
+            counter += 1
+            api.advance(40)
+            return np.full((frames, 2), counter/10000, np.float32)
+        errors = []
+        output = io.StreamingOutput(render, block_frames=512, buffers=3, api=api, on_error=errors.append)
+        output.start()
+        try:
+            self.assertTrue(wait_for(lambda: len(api.writes) >= 10))
+            self.assertEqual(api.consumed, [payload for _, payload in api.writes[:len(api.consumed)]])
+            self.assertTrue(all(depth == 3 for depth in api.restart_depths))
+            self.assertGreater(output.diagnostics['queue_starvations'], 0)
+        finally:
+            output.close()
+        self.assertEqual(errors, [])
+
+    def test_diagnostics_record_render_budget_peak_and_guard_separately(self):
+        api = TimedFakeAPI()
+        def render(frames):
+            api.advance(768)
+            return np.ones((frames, 2), np.float32)
+        output = io.StreamingOutput(render, block_frames=512, buffers=3, api=api)
+        with patch.object(io.time, 'perf_counter', side_effect=lambda: api.clock/io.SR):
+            output.start()
+            output.close()
+        diagnostics = output.diagnostics
+        self.assertEqual(diagnostics['rendered_blocks'], 3)
+        self.assertAlmostEqual(diagnostics['render_max_ms'], 16.0)
+        self.assertEqual(diagnostics['render_overruns'], 3)
+        self.assertEqual(diagnostics['peak_guard_samples'], 3*512*2)
+        self.assertEqual(diagnostics['input_peak_dbfs'], 0)
+        self.assertEqual(diagnostics['queue_starvations'], 0)
+        self.assertEqual(diagnostics['buffer_latency_ms'], 32)
+        self.assertIsNone(diagnostics['last_error'])
+
+    def test_default_stream_uses_stable_headroom(self):
+        output = io.StreamingOutput(lambda frames: np.zeros((frames, 2), np.float32))
+        self.assertEqual((output.block_frames, output.buffer_count), (1024, 4))
+        self.assertAlmostEqual(output.buffer_latency_ms, 85.333333333)
+        self.assertEqual(output.diagnostics['rendered_blocks'], 0)
+
     def test_stream_frames_reuse_pcm_clamp_and_orderly_shutdown(self):
         api, calls = FakeAPI(), []
         def render(frames):

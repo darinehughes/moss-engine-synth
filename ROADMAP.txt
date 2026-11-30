@@ -16,14 +16,21 @@ sample-clock arpeggiation, and a separate Deep Sea reverb/delay/filter rack.
 
 NEXT: DESKTOP HANDOFF
 
+The owner has tried USB MIDI and reports that the 0.2.1 crackling fix appears to
+work (2026-11-29). This does not replace the remaining checks below.
+The owner reports noticeable playing latency with Stable buffering; Responsive
+(32 ms) feels quicker but crackles. Event-driven WASAPI shared output is the next
+listening test. WinMM Stable remains a recoverable fallback.
+
 After explicit permission to use the desktop, open the editor and check all three
 themes, font scaling, scrolling, keyboard hit areas, preset dialogs, and errors.
 Then, at the owner's chosen listening level, check user-initiated playback,
 Stop, repeated notes, the approved wooden tone, and MOTU output routing. Do not
 change audio-device settings as part of this check without an explicit request.
 Check the new MIDI input, controller learning, sustain, latch, device failure
-recovery, arp export, and Deep Sea bypass/tails. Windows WinMM's 32 ms queue and
-driver latency need listening/playing acceptance; native ASIO remains future work.
+recovery, arp export, and Deep Sea bypass/tails. WASAPI's endpoint-selected buffer
+size and actual latency need listening/playing acceptance; native ASIO remains
+future work. Keep the WinMM fallback's 85 ms stability/latency tradeoff documented.
 
 PLAYER COMPANION
 
@@ -45,6 +52,7 @@ The current boundary is intentional:
   realtime.py   Bounded voices and persistent DSP state for live blocks.
   midi_runtime.py MIDI routing, MIDI Learn, and the sample-clock arpeggiator.
   windows_io.py Explicit WinMM device sessions and reusable audio buffers.
+  wasapi_io.py  Event-driven WASAPI shared output with endpoint-owned buffers.
   effects.py    Independent Deep Sea stereo effects and bypass.
   performance.py Offline captures of the live arp and effect chain.
   ui.py         Front panel and application interactions.
@@ -53,7 +61,7 @@ A VST instrument still needs host sample-rate support, complete host state
 restore, automation, and host-specific validation. The new live engine already
 has persistent voices, note-on/note-off, sustain, voice limits, and smoothed
 room/output. Its Python/NumPy worker allocates arrays and uses locks; it is not
-a hard realtime VST callback implementation. Keep the standalone WinMM driver
+a hard realtime VST callback implementation. Keep the standalone audio drivers
 outside any future host-managed audio path.
 Use the existing frozen references as audible and numerical regression targets
 when adapting or porting it. Keep preset version 1 readable through an explicit
