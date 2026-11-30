@@ -21,6 +21,7 @@ from .awesome_blend import scale_awesome
 from .generative_panel import GenerativePanel
 from .pipeline import Pipeline, load_pipeline, save_pipeline
 from .sound_library import SoundLibrary
+from .factory_sounds import factory_sounds, DEFAULT_SOUND_HINT
 from .branding import set_app_user_model_id, apply_window_icon
 from .paths import app_root, resolve_data_dir
 
@@ -86,7 +87,8 @@ class Workshop:
         self.instrument = tk.StringVar(root, INSTRUMENTS['marimba'])
         self.preset_choice = tk.StringVar(root, 'Factory · Approved wooden marimba')
         self.preset_name = tk.StringVar(root, 'My wooden marimba')
-        self.sound_choice = tk.StringVar(root, 'Save a sound to keep it here')
+        self.sound_choice = tk.StringVar(root, 'Factory: Approved Wood')
+        self.sound_hint = tk.StringVar(root, factory_sounds()[0].hint)
         self.shape = tk.StringVar(root, SHAPES[0])
         self.octave = tk.StringVar(root, 'C4-C5')
         self.bpm = tk.StringVar(root, '96')
@@ -192,7 +194,7 @@ class Workshop:
         voice = ttk.Combobox(selectors, textvariable=self.instrument, values=tuple(INSTRUMENTS.values()), state='readonly', width=17)
         voice.grid(row=0, column=1, sticky='w')
         voice.bind('<<ComboboxSelected>>', self.select_instrument)
-        ttk.Label(selectors, text='SAVED SOUND', style='CardHeading.TLabel').grid(row=0, column=2, padx=(16, 8))
+        ttk.Label(selectors, text='SOUND LIBRARY', style='CardHeading.TLabel').grid(row=0, column=2, padx=(16, 8))
         self.sounds_combo = ttk.Combobox(selectors, textvariable=self.sound_choice, state='readonly', width=29)
         self.sounds_combo.grid(row=0, column=3, sticky='ew')
         self.sounds_combo.bind('<<ComboboxSelected>>', self.select_sound)
@@ -258,8 +260,9 @@ class Workshop:
         ttk.Button(recall, text='Atmosphere...', command=self.show_atmosphere).pack(side='left')
         ttk.Button(recall, text='Load sound...', command=self.load_pipeline).pack(side='right')
         ttk.Button(recall, text='Save sound...', command=self.save_pipeline).pack(side='right', padx=6)
-        ttk.Label(self.pedal_content, text='Drag a dial · arrow keys fine-tune · click Awesome again for another space',
-                  style='Hint.TLabel').grid(row=6, column=0, pady=(4, 2))
+        self.sound_hint_label = ttk.Label(self.pedal_content, textvariable=self.sound_hint, wraplength=740,
+                                          style='Hint.TLabel')
+        self.sound_hint_label.grid(row=6, column=0, sticky='w', padx=32, pady=(4, 2))
 
         self.editor_page = ttk.Frame(self.root, padding=(14, 4))
         self.editor_page.grid(row=1, column=0, sticky='nsew')
@@ -561,6 +564,9 @@ class Workshop:
         choice = getattr(self, 'sound_choice', None)
         if choice is not None:
             choice.set('Unsaved sound')
+        hint = getattr(self, 'sound_hint', None)
+        if hint is not None:
+            hint.set(DEFAULT_SOUND_HINT)
 
     def update_controls(self):
         instrument = self.base_preset.instrument
@@ -788,7 +794,7 @@ class Workshop:
                 try:
                     self.sound_library.save(pipeline)
                     self.refresh_sounds()
-                    self.sound_choice.set(pipeline.name)
+                    self.sound_choice.set('Saved: ' + pipeline.name)
                     self.status.set(f'Saved {pipeline.name} and added it to Saved Sounds. The complete sound and learned model are included.')
                 except (OSError, ValueError) as error:
                     self.status.set(f'Saved {pipeline.name} to your chosen file. The quick-recall copy could not be kept: {error}')
@@ -836,17 +842,26 @@ class Workshop:
 
     def refresh_sounds(self):
         sounds, warnings = self.sound_library.list()
-        self.sound_options = {pipeline.name: pipeline for path, pipeline in sounds}
+        builtins = factory_sounds()
+        self.sound_options = {entry.label: entry.pipeline for entry in builtins}
+        self.sound_hints = {entry.label: entry.hint for entry in builtins}
+        for path, pipeline in sounds:
+            self.sound_options['Saved: ' + pipeline.name] = pipeline
         self.sounds_combo.configure(values=tuple(self.sound_options))
         if warnings:
             self.status.set(f'{len(warnings)} saved-sound file issue(s) skipped. Other saved sounds are ready.')
 
     def select_sound(self, event=None):
-        pipeline = self.sound_options.get(self.sound_choice.get())
+        label = self.sound_choice.get()
+        pipeline = self.sound_options.get(label)
         if pipeline is None:
             return
         try:
             self.apply_pipeline(pipeline)
+            self.sound_choice.set(label)
+            hint = self.sound_hints.get(label, 'Your saved complete sound. Play notes, or open Sequence to start its pattern.')
+            self.sound_hint.set(hint)
+            self.status.set(f'Loaded {label}. ' + hint)
         except (OSError, ValueError, RuntimeError, tk.TclError) as error:
             self.show_error(error)
 

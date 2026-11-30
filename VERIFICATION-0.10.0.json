@@ -1,0 +1,200 @@
+{
+  "version": "0.10.0",
+  "native_launcher_check": {
+    "application": "Moss Engine Synth",
+    "version": "0.10.0",
+    "python": "3.12.10",
+    "numpy": "2.4.3",
+    "distribution_mode": "portable",
+    "python_isolated": true,
+    "soundfile": "0.13.1",
+    "tk": 8.6,
+    "windows_playback_available": true,
+    "factory_presets": 7,
+    "factory_sounds": 14,
+    "art_files_verified": 5,
+    "custom_app_icon": true,
+    "live_midi_backend": "Windows WinMM; devices not opened",
+    "live_audio_backends": [
+      "Windows WASAPI shared (default)",
+      "Windows WinMM compatibility"
+    ],
+    "arpeggiator": true,
+    "sequencer": true,
+    "deep_sea_effects": true,
+    "generative_panel": true,
+    "adaptive_effects": true,
+    "predictive_arp": true,
+    "pipeline_presets": true,
+    "gui_opened": false,
+    "audio_played": false
+  },
+  "runtime_isolation": {
+    "isolated": true,
+    "user_site_disabled": true,
+    "external_paths_rejected": true,
+    "all_dependency_modules_bundled": true,
+    "private_tcl_loaded_without_tk": true,
+    "presets_outside_app": true,
+    "no_bytecode_writes": true
+  },
+  "offline_export": {
+    "rate": 48000,
+    "channels": 2,
+    "frames": 239448,
+    "subtype": "PCM_24",
+    "peak_dbfs": -23.46750259399414,
+    "midi_header_valid": true
+  },
+  "bundled_runtime_tests": {
+    "run": 376,
+    "passed": 374,
+    "skipped": 2,
+    "seconds": 12.189,
+    "failures": 0
+  },
+  "personal_data_excluded": true,
+  "owner_profile_paths_excluded": true,
+  "unchanged_manifest_files": 2165,
+  "gui_opened": false,
+  "devices_accessed": false,
+  "audio_played": false,
+  "limits": "Same workstation, isolated private runtime and poisoned Python environment; not a clean-machine or native GUI/listening test.",
+  "factory_selector_and_hints_passed": true,
+  "factory_sound_renders": {
+    "sample_rate": 48000,
+    "sounds": [
+      {
+        "name": "Approved Wood",
+        "instrument": "marimba",
+        "frames": 141168,
+        "peak_dbfs": -22.34,
+        "first_4s_rms_dbfs": -37.63,
+        "ceiling_samples": 0,
+        "render_seconds": 0.027
+      },
+      {
+        "name": "Lantern Keys",
+        "instrument": "key",
+        "frames": 400217,
+        "peak_dbfs": -20.67,
+        "first_4s_rms_dbfs": -34.21,
+        "ceiling_samples": 0,
+        "render_seconds": 0.342
+      },
+      {
+        "name": "Tidal Glass",
+        "instrument": "glass",
+        "frames": 553189,
+        "peak_dbfs": -20.91,
+        "first_4s_rms_dbfs": -34.55,
+        "ceiling_samples": 0,
+        "render_seconds": 0.459
+      },
+      {
+        "name": "Moss Cathedral",
+        "instrument": "pad",
+        "frames": 667344,
+        "peak_dbfs": -29.3,
+        "first_4s_rms_dbfs": -43.49,
+        "ceiling_samples": 0,
+        "render_seconds": 0.92
+      },
+      {
+        "name": "Fuzzwood Strings",
+        "instrument": "pluck",
+        "frames": 317904,
+        "peak_dbfs": -22.85,
+        "first_4s_rms_dbfs": -35.75,
+        "ceiling_samples": 0,
+        "render_seconds": 0.252
+      },
+      {
+        "name": "Root Circuit",
+        "instrument": "bass",
+        "frames": 177120,
+        "peak_dbfs": -23.86,
+        "first_4s_rms_dbfs": -34.54,
+        "ceiling_samples": 0,
+        "render_seconds": 0.129
+      },
+      {
+        "name": "Breathing Current",
+        "instrument": "reed",
+        "frames": 532944,
+        "peak_dbfs": -26.99,
+        "first_4s_rms_dbfs": -37.32,
+        "ceiling_samples": 0,
+        "render_seconds": 0.575
+      },
+      {
+        "name": "Firefly Tremolo",
+        "instrument": "key",
+        "frames": 432144,
+        "peak_dbfs": -20.42,
+        "first_4s_rms_dbfs": -36.7,
+        "ceiling_samples": 0,
+        "render_seconds": 0.284
+      },
+      {
+        "name": "Dub Undertow",
+        "instrument": "marimba",
+        "frames": 986687,
+        "peak_dbfs": -26.08,
+        "first_4s_rms_dbfs": -41.99,
+        "ceiling_samples": 0,
+        "render_seconds": 0.864
+      },
+      {
+        "name": "Mycelium Arp",
+        "instrument": "pluck",
+        "frames": 571200,
+        "peak_dbfs": -29.05,
+        "first_4s_rms_dbfs": -43.21,
+        "ceiling_samples": 0,
+        "render_seconds": 0.53
+      },
+      {
+        "name": "Oracle Garden",
+        "instrument": "glass",
+        "frames": 631165,
+        "peak_dbfs": -27.21,
+        "first_4s_rms_dbfs": -38.3,
+        "ceiling_samples": 0,
+        "render_seconds": 0.593
+      },
+      {
+        "name": "Living Tide",
+        "instrument": "reed",
+        "frames": 566544,
+        "peak_dbfs": -26.83,
+        "first_4s_rms_dbfs": -37.9,
+        "ceiling_samples": 0,
+        "render_seconds": 0.654
+      },
+      {
+        "name": "Moss Motor",
+        "instrument": "bass",
+        "frames": 451569,
+        "peak_dbfs": -28.82,
+        "first_4s_rms_dbfs": -39.54,
+        "ceiling_samples": 0,
+        "render_seconds": 0.345
+      },
+      {
+        "name": "Glass Constellation",
+        "instrument": "glass",
+        "frames": 867393,
+        "peak_dbfs": -26.57,
+        "first_4s_rms_dbfs": -37.93,
+        "ceiling_samples": 0,
+        "render_seconds": 1.376
+      }
+    ],
+    "audio_played": false,
+    "devices_accessed": false,
+    "limits": "Offline chord, arp or sequence renders; subjective listening still pending."
+  },
+  "visible_window_opened": false,
+  "subjective_listening_done": false
+}

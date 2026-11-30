@@ -85,6 +85,7 @@ class WorkshopFixture:
         app.sound_library = SoundLibrary(Path(directory) / 'sounds')
         app.sound_options = {}
         app.sound_choice = Variable(value='Save a sound to keep it here')
+        app.sound_hint = Variable(value='')
         app.sounds_combo = MagicMock()
         app.pedal_values = {name: Variable(value=0.) for name in ('tone', 'space', 'echo', 'level')}
         app.loading = False

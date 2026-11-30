@@ -44,6 +44,7 @@ def main():
         for instrument in ('marimba', 'key', 'glass', 'pad', 'pluck', 'bass', 'reed'):
             factory(instrument)
         from synth_workshop import __version__
+        from synth_workshop.factory_sounds import factory_sounds
         from synth_workshop.paths import portable_root, resolve_data_dir
         portable = portable_root()
         resolve_data_dir(args.data_dir, check_writable=False)
@@ -53,7 +54,8 @@ def main():
                           'python_isolated': bool(sys.flags.isolated),
                           'soundfile': soundfile.__version__, 'tk': tkinter.TkVersion,
                           'windows_playback_available': importlib.util.find_spec('winsound') is not None,
-                          'factory_presets': 7, 'art_files_verified': 5, 'custom_app_icon': True,
+                          'factory_presets': 7, 'factory_sounds': len(factory_sounds()),
+                          'art_files_verified': 5, 'custom_app_icon': True,
                           'live_midi_backend': 'Windows WinMM; devices not opened',
                           'live_audio_backends': ['Windows WASAPI shared (default)', 'Windows WinMM compatibility'],
                           'arpeggiator': True, 'sequencer': True, 'deep_sea_effects': True,
