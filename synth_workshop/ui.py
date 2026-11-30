@@ -16,8 +16,9 @@ from .generative import GenerativeSettings, make_awesome
 from .generative_panel import GenerativePanel
 from .pipeline import Pipeline, load_pipeline, save_pipeline
 from .branding import set_app_user_model_id, apply_window_icon
+from .paths import app_root, resolve_data_dir
 
-APP_ROOT = Path(__file__).resolve().parents[1]
+APP_ROOT = app_root()
 THEMES = {
     'Deep Sea': dict(bg='#071925', panel='#102e3b', inset='#04111e', text='#dfedf0', muted='#9abec6',
                     accent='#8ce1de', hover='#214554', border='#366070', art='deep-sea.jpg'),
@@ -45,7 +46,7 @@ def note_name(note):
 class Workshop:
     def __init__(self, root, silent=False, data_dir=None):
         self.root, self.silent = root, silent
-        self.store = PresetStore((Path(data_dir) if data_dir else APP_ROOT / 'user_presets'))
+        self.store = PresetStore(resolve_data_dir(data_dir))
         self.controller = RenderController(render_performance)
         self.player = WindowsPlayer()
         self.base_preset = factory()
@@ -738,5 +739,11 @@ def main(silent=False, data_dir=None):
     set_app_user_model_id()
     root = tk.Tk()
     apply_window_icon(root)
-    Workshop(root, silent=silent, data_dir=data_dir)
+    try:
+        Workshop(root, silent=silent, data_dir=data_dir)
+    except (OSError, ValueError) as error:
+        messagebox.showerror('MES could not start', str(error), parent=root)
+        root.destroy()
+        return 1
     root.mainloop()
+    return 0

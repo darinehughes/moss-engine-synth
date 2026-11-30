@@ -1,4 +1,4 @@
-MOSS ENGINE SYNTH (MES) - 0.3.1
+MOSS ENGINE SYNTH (MES) - 0.4.0
 Powered by MOSS!
 Make a little musical mess.
 
@@ -8,6 +8,13 @@ assets, or the tutorial. No account, network connection, music service, or
 credentials are used.
 
 START WHEN YOU ARE READY
+
+A separate Windows x64 portable preview now includes Moss Engine Synth.exe,
+app/, runtime/, and a clean user_presets/ folder. Extract the whole portable ZIP
+and launch the EXE. It includes Python dependencies, requires no installation,
+and contains none of the owner's presets or remembered devices. This is a
+headless-validated development preview; native GUI, hardware and clean-machine
+acceptance remain pending. It is not a VST plugin or installer.
 
 On the current Windows workstation, double-click Launch MES.cmd, or run:
 
@@ -290,4 +297,8 @@ audio checks measure differences and conservative peaks; listening quality
 and the native taskbar/shortcut appearance still need the owner's acceptance.
 
 See ROADMAP.txt for ME / MES / MEE and the future VST direction.
+See packaging/README.md for the private runtime/native launcher and safe data paths.
+See native/README.md for the compiled C++ marimba foundation and its limitations.
+VERIFICATION-0.4.0.json records portable/native checks; the current Python player
+still supplies the full MES sound, FX and generative features.
 See PROVENANCE.json and art/pantheon-branding-provenance.json for source lineage.

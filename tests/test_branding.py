@@ -20,6 +20,19 @@ APP_ROOT = Path(__file__).resolve().parents[1]
 
 
 class WindowBrandingTests(unittest.TestCase):
+    def test_unwritable_data_error_is_explained_and_window_is_closed(self):
+        from synth_workshop import ui
+        root = SimpleNamespace(mainloop=Mock(), destroy=Mock())
+        with patch.object(ui, 'set_app_user_model_id'), patch.object(ui.tk, 'Tk', return_value=root), \
+                patch.object(ui, 'apply_window_icon'), \
+                patch.object(ui, 'Workshop', side_effect=OSError('Choose a writable --data-dir')), \
+                patch.object(ui.messagebox, 'showerror') as error:
+            result = ui.main()
+        self.assertEqual(result, 1)
+        error.assert_called_once_with('MES could not start', 'Choose a writable --data-dir', parent=root)
+        root.mainloop.assert_not_called()
+        root.destroy.assert_called_once_with()
+
     def test_main_sets_identity_before_tk_then_applies_icon_before_workshop(self):
         from synth_workshop import ui
         order = []

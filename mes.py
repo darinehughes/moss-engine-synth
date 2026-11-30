@@ -44,8 +44,13 @@ def main():
         for instrument in ('marimba', 'key', 'glass', 'pad'):
             factory(instrument)
         from synth_workshop import __version__
+        from synth_workshop.paths import portable_root, resolve_data_dir
+        portable = portable_root()
+        resolve_data_dir(args.data_dir, check_writable=False)
         print(json.dumps({'application': 'Moss Engine Synth', 'version': __version__,
                           'python': sys.version.split()[0], 'numpy': numpy.__version__,
+                          'distribution_mode': 'portable' if portable else 'source',
+                          'python_isolated': bool(sys.flags.isolated),
                           'soundfile': soundfile.__version__, 'tk': tkinter.TkVersion,
                           'windows_playback_available': importlib.util.find_spec('winsound') is not None,
                           'factory_presets': 4, 'art_files_verified': 5, 'custom_app_icon': True,
@@ -79,8 +84,8 @@ def main():
             print(f'Saved MIDI: {args.export_midi}')
         return
     from synth_workshop.ui import main as gui_main
-    gui_main(silent=args.silent, data_dir=args.data_dir)
+    return gui_main(silent=args.silent, data_dir=args.data_dir)
 
 
 if __name__ == '__main__':
-    main()
+    raise SystemExit(main())

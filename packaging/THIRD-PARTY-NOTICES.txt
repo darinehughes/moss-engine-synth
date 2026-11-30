@@ -1,0 +1,25 @@
+MES PORTABLE PREVIEW - BUNDLED THIRD-PARTY COMPONENTS
+
+The installed, unmodified runtime components are copied with their supplied
+licenses. Version details are recorded in BUNDLED-RUNTIME.json.
+
+CPython and accompanying standard-library/native notices:
+    runtime/LICENSE.txt
+Tcl/Tk scripts and libraries:
+    runtime/tcl/tk8.6/license.terms
+    runtime/LICENSE.txt (additional bundled-runtime notices)
+NumPy, including OpenBLAS and bundled native dependency notices:
+    runtime/Lib/site-packages/numpy-*.dist-info/licenses/
+Pillow, including bundled image-library notices:
+    runtime/Lib/site-packages/pillow-*.dist-info/licenses/
+SoundFile:
+    runtime/Lib/site-packages/soundfile-*.dist-info/LICENSE
+libsndfile (the library remains a separately replaceable DLL):
+    runtime/Lib/site-packages/_soundfile_data/COPYING
+CFFI and pycparser:
+    runtime/Lib/site-packages/cffi-*.dist-info/
+    runtime/Lib/site-packages/pycparser-*.dist-info/
+
+MES synthesis and bundled Pantheon references retain their provenance under
+app/PROVENANCE.json, app/reference and app/art. This development preview does
+not grant new public distribution rights for the original application/artwork.

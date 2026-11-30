@@ -1,0 +1,37 @@
+MOSS ENGINE SYNTH - WINDOWS x64 PORTABLE PREVIEW
+Powered by MOSS!
+
+1. Extract the whole ZIP to a writable folder. Keep app and runtime beside the EXE.
+2. Double-click Moss Engine Synth.exe. Python is included; no separate install is needed.
+3. Play MIDI notes or click the keyboard. Stop / Escape clears notes and effects.
+4. Try Make Awesome, compare with Hear original, then Save Pipeline to keep a sound.
+
+Your instruments and MIDI preferences are stored in user_presets beside the EXE.
+They are separate from app and runtime. Keep that folder when updating. Complete
+pipeline files go wherever you choose in the save dialog. No personal presets or
+device preferences from the developer's workstation are included.
+
+The first launch uses the default audio output and first available MIDI input.
+No notes are played automatically. The app does not change system audio settings.
+In USB MIDI / LIVE SOUND you can select a different input or sound output.
+
+To check this package without a window, audio or devices, run from PowerShell:
+    & '.\Moss Engine Synth.exe' --check
+
+For a console diagnostic if a normal launch cannot start:
+    & '.\runtime\python.exe' -I -B '.\app\mes.py' --check
+
+This is an unsigned development preview for Windows x64, not an installer and
+not a VST plugin. It has headless package tests; another computer and actual GUI,
+MIDI/audio compatibility still need checking. The current source and original
+Pantheon artwork have no public distribution terms selected yet.
+
+All sound synthesis/export is 48 kHz. Existing hardware/driver latency still
+applies. No paid service, account, network connection or package download is needed.
+
+Remove this preview by deleting its extracted folder after backing up your saved
+patches. No Start menu, registry or system audio changes are made by the package.
+The runtime is private to this folder and is not a general Python installation.
+
+Third-party runtime notices and license locations: THIRD-PARTY-NOTICES.txt.
+Package file hashes: FILES-SHA256.json. Runtime versions: BUNDLED-RUNTIME.json.

@@ -19,6 +19,9 @@ save/load including the learned model. No external model or service is used.
 Version 0.3.1 adds four pronounced tempo-aware Make Awesome treatments, immediate
 original/awesome comparison, keyboard-side patch controls, a custom app icon and
 local shortcut. Delay-time changes crossfade stationary taps to avoid pitch sweeps.
+Version 0.4.0 builds a private Windows x64 portable preview with a native icon
+launcher, bundled runtime and separate user data. A separate C++ marimba core
+now handles host buffers, sample-offset events, sample rates and parameter state.
 
 NEXT: DESKTOP HANDOFF
 
@@ -42,10 +45,10 @@ Make Awesome/Undo, Freeze learning, and pipeline recall with the owner's playing
 
 PLAYER COMPANION
 
-Prepare a self-contained Windows build only after the first usable version has
-passed those checks. Include factory recovery, user presets stored separately
-from the installed program, bundled art attribution, and a simple uninstall
-story. A player-facing package needs clean-machine testing and a decision on
+The private portable preview now includes Python dependencies, factory recovery,
+user presets separate from program files, and bundled art/runtime attribution.
+It installs no system components. A player-facing release still needs the GUI/
+listening checks above, clean-machine testing and a decision on
 distribution terms for the original code and Pantheon artwork. No installer,
 public release, publishing, or signing has been performed in this build.
 
@@ -91,9 +94,13 @@ The current boundary is intentional:
   pipeline.py   Versioned full sound/control/model snapshots, independent of devices.
   generative_panel.py Adaptive/predictive controls and recovery actions.
   ui.py         Front panel and application interactions.
+  native/       Separate C++ marimba core and console regression harness.
+  packaging/    Private-runtime builder and native Windows launcher.
 
-A VST instrument still needs host sample-rate support, complete host state
-restore, automation, and host-specific validation. The new live engine already
+A VST instrument still needs an SDK adapter, complete engine/pipeline state,
+host automation, and host-specific validation. The separate native marimba core
+now supports host sample rates and six-parameter state, but does not yet port
+the other instruments, effects, arp or generative model. The Python live engine already
 has persistent voices, note-on/note-off, sustain, voice limits, and smoothed
 room/output. Its Python/NumPy worker allocates arrays and uses locks; it is not
 a hard realtime VST callback implementation. Keep the standalone audio drivers

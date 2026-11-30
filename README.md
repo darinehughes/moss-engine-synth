@@ -28,6 +28,15 @@ tested notes. The workshop adds a conservative master level.
 
 ## Run
 
+Version 0.4.0 also has a **Windows x64 portable preview** with a native MES EXE
+and its own Python dependencies. Extract the entire portable ZIP and launch
+`Moss Engine Synth.exe`; keep `app/` and `runtime/` beside it. The recipient's
+presets live in `user_presets/` beside the EXE, and no owner presets/device
+preferences are included. This is a development preview with headless checks,
+not a VST or installer. See [portable packaging](packaging/README.md).
+
+For the source workshop:
+
 Use Windows Python with NumPy, SoundFile, Pillow, Tkinter, and winsound available.
 See [requirements.txt](requirements.txt) and the [full guide](README.txt).
 
@@ -233,6 +242,11 @@ own icon and local shortcut. Latest headless validation is recorded in
 [VERIFICATION-0.3.1.json](VERIFICATION-0.3.1.json); the new panel and sound changes
 still need the owner's GUI and listening checks.
 
+Version 0.4.0 adds the isolated portable runtime/native launcher and a separate
+C++ marimba foundation with host buffers, sample-offset events, sample-rate
+preparation and validated parameter state. The desktop sound engine is unchanged.
+The latest checks are in [VERIFICATION-0.4.0.json](VERIFICATION-0.4.0.json).
+
 ## Moss Engine family
 
 - **ME — Moss Engine:** shared engine and identity.
@@ -243,6 +257,9 @@ The [roadmap](ROADMAP.txt) captures player distribution, a future VST instrument
 and MEE pedals. DSP, presets, MIDI routing, native I/O, effects, and UI remain
 separate. Live rendering uses bounded blocks and voices; Python/NumPy and the
 native audio adapters are not a hard realtime VST callback implementation.
+The [native foundation](native/README.md) now ports the approved wooden voice
+and tests it numerically against Python. It is not yet a VST3 adapter and does
+not yet include the other instruments, FX, arp or generative model.
 
 ## Sources and recovery
 
