@@ -4,6 +4,7 @@ Every call constructs fresh validated pipelines, including detached model data.
 Saving an edited copy can never overwrite these recoverable factory definitions.
 """
 from dataclasses import dataclass
+from collections import Counter
 
 from .effects import FXSettings
 from .generative import GenerativeSettings
@@ -47,9 +48,9 @@ def _pattern(notes, *, division='1/16', swing=0., gate=.65):
 
 
 def _sound(name, instrument, description, tip, *, voice=None, fx=None, arp=None,
-           generative=None, sequence=None, demo_model=False):
+           generative=None, sequence=None, demo_model=False, model=None):
     preset = factory(instrument).changed(**(voice or {}))
-    model = _demo_model() if demo_model else {
+    model = model if model is not None else _demo_model() if demo_model else {
         'version': 2, 'notes_seen': 0, 'counts': [], 'motifs': [], 'context': None}
     return FactorySound(Pipeline(name, preset, fx or FXSettings(), arp or ArpSettings(),
                         generative or GenerativeSettings(), model, sequence or SequencePattern()),
@@ -159,4 +160,105 @@ def factory_sounds():
                arp=ArpSettings(bpm=96),
                sequence=_pattern((60,None,67,72,None,75,70,None,63,None,67,74,None,72,67,None),
                                  division='1/8',gate=.72)),
+    ) + improvisation_sounds()
+
+
+def _contour_model(contour):
+    """Original cyclic interval/rhythm sketches with modest, replaceable evidence."""
+    counts = Counter(contour)
+    pairs = Counter((*a, *b) for a,b in zip(contour, contour[1:]+contour[:1]))
+    return {'version': 2, 'notes_seen': 4*len(contour)+1,
+            'counts': [{'interval': key[0], 'rhythm': key[1], 'count': 4*value}
+                       for key,value in counts.items()],
+            'motifs': [[*key, 4*value] for key,value in pairs.items()],
+            'context': list(contour[-1])}
+
+
+def improvisation_sounds():
+    """Eight starting personalities; real human notes keep steering the learner.
+
+The arp remains constrained to supplied notes/octaves. Latch is explicit in the
+two presets that continue after release; no preset starts itself on loading.
+"""
+    return (
+        _sound('Moss Co-Pilot', 'marimba',
+               'Conversational marimba: melodic turns and changing rhythmic lengths.',
+               'Hold 3-4 notes, then change the chord or play a short phrase to steer the next variations.',
+               voice=dict(decay=.8, brightness=.85, room=.2, output_db=-22),
+               fx=FXSettings(enabled=True,reverb=.32,delay=.24,delay_ms=450,feedback=.4,
+                             stereo_spread=.7,echo_pattern='cascade',delay_duck=.55,bloom=.2),
+               arp=ArpSettings(enabled=True,bpm=100,division='1/8',octaves=2,gate=.58),
+               generative=GenerativeSettings(adaptive=True,predictive=True,predictive_fx=True,
+                                             arp_influence=1.,surprise=.22,fx_influence=.85,seed=1101),
+               model=_contour_model(((4,1.),(3,.5),(-2,.5),(2,1.),(-7,2.)))),
+        _sound('Afterglow Reply', 'key',
+               'Long tones and quick answering figures on soft keys. Latch is ON.',
+               'Tap a chord and release to let it continue; the next chord replaces it. Stop / Esc ends the reply.',
+               voice=dict(decay=1.25,brightness=.75,room=.2,output_db=-23),
+               fx=FXSettings(enabled=True,reverb=.4,decay_seconds=5,delay=.28,delay_ms=714.29,
+                             feedback=.45,tone_hz=3200,stereo_spread=.8,echo_pattern='orbit',delay_duck=.65),
+               arp=ArpSettings(enabled=True,bpm=84,division='1/8',octaves=2,gate=.45,latch=True),
+               generative=GenerativeSettings(adaptive=True,predictive=True,predictive_fx=True,
+                                             arp_influence=.95,surprise=.18,fx_influence=.9,seed=1102),
+               model=_contour_model(((0,2.),(3,.5),(4,.5),(-7,2.)))),
+        _sound('Prism Flock', 'glass',
+               'Fast, three-octave glass flights with shifting note lengths and stereo scatter.',
+               'Hold a wide chord around C3-C4, then swap one note at a time to redirect the flock.',
+               voice=dict(decay=.55,brightness=1.2,room=.1,output_db=-24),
+               fx=FXSettings(enabled=True,reverb=.33,delay=.3,delay_ms=346.15,feedback=.44,
+                             tone_hz=6000,stereo_spread=.95,echo_pattern='scatter',drift=.25,delay_duck=.6),
+               arp=ArpSettings(enabled=True,bpm=130,division='1/16',octaves=3,gate=.42),
+               generative=GenerativeSettings(adaptive=True,predictive=True,predictive_fx=True,
+                                             arp_influence=1.,surprise=.48,fx_influence=.9,seed=1103),
+               model=_contour_model(((7,.5),(-3,.5),(-4,1.),(12,.5),(-12,2.)))),
+        _sound('Root Conversation', 'bass',
+               'A bass partner with repeated roots, short leaps and longer held notes.',
+               'Hold low root/fifth/octave notes. Change your rhythm and velocity to reshape its answers.',
+               voice=dict(attack_ms=7,decay=.7,brightness=.75,room=.1,output_db=-23),
+               fx=FXSettings(enabled=True,reverb=.15,decay_seconds=1.6,delay=.18,delay_ms=326.09,
+                             feedback=.3,tone_hz=2200,delay_duck=.75,fuzz_mix=.3,fuzz_drive=.5,fuzz_level_db=-10),
+               arp=ArpSettings(enabled=True,bpm=92,division='1/8',octaves=1,gate=.62),
+               generative=GenerativeSettings(adaptive=True,predictive=True,predictive_fx=True,
+                                             arp_influence=.95,surprise=.16,fx_influence=.8,seed=1104),
+               model=_contour_model(((0,1.),(7,.5),(-7,.5),(0,2.),(3,1.),(-3,1.)))),
+        _sound('Feral Mycelium', 'pluck',
+               'Restless fuzz strings with bold interval jumps and unpredictable timing.',
+               'Hold a chord and feed it new phrases. Lower Surprise in Generative for a calmer response.',
+               voice=dict(decay=.65,brightness=1.15,room=.1,output_db=-24),
+               fx=FXSettings(enabled=True,reverb=.28,delay=.3,delay_ms=362.9,feedback=.46,
+                             stereo_spread=.9,echo_pattern='scatter',fuzz_mix=.55,fuzz_drive=.7,
+                             fuzz_tone_hz=3500,fuzz_level_db=-10,tremolo_depth=.2,tremolo_hz=4.13),
+               arp=ArpSettings(enabled=True,bpm=124,division='1/16',octaves=2,gate=.52),
+               generative=GenerativeSettings(adaptive=True,predictive=True,predictive_fx=True,
+                                             arp_influence=1.,surprise=.62,fx_influence=.95,seed=1105),
+               model=_contour_model(((12,.5),(-7,.5),(2,.5),(-7,2.),(5,1.),(-5,.5)))),
+        _sound('Patient Ocean', 'pad',
+               'Slow evolving pad figures, long notes and deep Bloom. Latch is ON.',
+               'Tap a low chord, release and give it time; play a new chord to redirect it. Stop / Esc ends playback.',
+               voice=dict(attack_ms=420,decay=1.5,brightness=.65,room=.15,output_db=-23),
+               fx=FXSettings(enabled=True,reverb=.52,decay_seconds=7,delay=.22,delay_ms=833.33,
+                             feedback=.48,tone_hz=2400,bloom=.65,drift=.55,mist=.35,delay_duck=.55),
+               arp=ArpSettings(enabled=True,bpm=72,division='1/4',octaves=2,gate=.9,latch=True),
+               generative=GenerativeSettings(adaptive=True,predictive=True,predictive_fx=True,
+                                             arp_influence=1.,surprise=.2,fx_influence=.9,seed=1106),
+               model=_contour_model(((4,2.),(3,2.),(-2,1.),(-5,2.)))),
+        _sound('Listening Room', 'key',
+               'You play the melody; predictive space makes room just before an expected note.',
+               'Repeat a short phrase at 100 BPM, then pause. Predictive FX is on; Adaptive FX and arp are off.',
+               voice=dict(decay=1.35,brightness=.85,room=.15,output_db=-22),
+               fx=FXSettings(enabled=True,reverb=.48,decay_seconds=5.5,delay=.33,delay_ms=450,
+                             feedback=.43,stereo_spread=.65,bloom=.45,tone_hz=3800),
+               arp=ArpSettings(bpm=100),
+               generative=GenerativeSettings(predictive_fx=True,fx_influence=1.,seed=1107),
+               model=_contour_model(((2,1.),(-2,1.),(0,2.),(2,.5),(-2,.5)))),
+        _sound('Future Bloom', 'reed',
+               'You play the melody; adaptive ambience and motif forecasts shape its space.',
+               'Alternate sparse and busy phrases, then repeat a motif. Watch the forecast in Generative; arp is off.',
+               voice=dict(attack_ms=70,decay=1.3,brightness=.9,room=.1,output_db=-23),
+               fx=FXSettings(enabled=True,reverb=.48,decay_seconds=6,delay=.3,delay_ms=625,
+                             feedback=.48,tone_hz=3300,stereo_spread=.8,echo_pattern='orbit',
+                             bloom=.6,drift=.45,mist=.25,delay_duck=.5),
+               arp=ArpSettings(bpm=96),
+               generative=GenerativeSettings(adaptive=True,predictive_fx=True,fx_influence=1.,seed=1108),
+               model=_contour_model(((4,1.),(3,1.),(-7,2.),(0,1.)))),
     )

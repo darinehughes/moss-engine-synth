@@ -14,7 +14,7 @@ Awesome mix fades that treatment from Dry to Full; Compare restores Original FX.
 Save Sound also adds a complete copy to the Sound Library selector for quick recall.
 Instrument-only presets remain under Edit / Sound.
 
-Sound Library includes 14 Factory sounds across all seven instruments, from the
+Sound Library includes 22 Factory sounds across all seven instruments, from the
 approved dry marimba to fuzz, tremolo, wide delays, deep ambience and prediction.
 The hint below the pedal tells you how to try each sound. Factory and Saved entries
 stay separate; saving your own version never overwrites the factory original.
@@ -25,6 +25,12 @@ it. Moss Motor and Glass Constellation include showcase patterns. Save Sound kee
 the steps, voice, FX, arp and generative settings together. Sequence WAV/MIDI export
 saves one cycle. Oracle Garden includes hand-authored demo prediction statistics;
 it continues learning from your playing. See WHAT IS NEW.md for the sound guide.
+
+Eight new improvisation presets start at Moss Co-Pilot. Hold a chord to give the
+predictive arp its harmony, then change notes or phrasing to steer it. Afterglow
+Reply and Patient Ocean have Latch ON: they continue after key release until a
+new chord replaces the old one or you press Stop / Esc. Listening Room and Future
+Bloom keep arp off so you can play the melody through performance-sensitive FX.
 
 Your instruments and MIDI preferences are stored in user_presets beside the EXE.
 They are separate from app and runtime. Keep that folder when updating. Complete

@@ -421,8 +421,15 @@ class GenerativeController:
                 if not groups or item[2] - groups[-1][2] > _CHORD_WINDOW:
                     groups.append(item)
             if transitions >= 4 and len(groups) >= 2:
-                (interval, rhythm), weight = max(self._counts.items(), key=lambda item: (item[1], item[0]))
-                confidence = weight / transitions
+                # The next interval in a recurring motif can be clear even when
+                # no single interval dominates the whole performance. Match the
+                # arp's evidence rule: two observed successors, else global data.
+                successors = {key[2:]: value for key, value in self._motifs.items()
+                              if key[:2] == self._last_transition}
+                support = sum(successors.values())
+                candidates = successors if support >= 2 else self._counts
+                (interval, rhythm), weight = max(candidates.items(), key=lambda item: (item[1], item[0]))
+                confidence = weight / (support if support >= 2 else transitions)
                 last = groups[-1]
                 gap = rhythm * self._step_frames
                 expected = last[2] + gap

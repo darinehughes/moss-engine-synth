@@ -485,7 +485,7 @@ class LivePanel:
         if not settings.predictive:
             self.runtime.set_prediction(None)
             self._prediction_plan = None
-        if not settings.adaptive:
+        if not (settings.adaptive or settings.predictive_fx):
             with self._effects_lock:
                 self._effective_fx = self._effects_settings
                 self._effects_pending = self._effects_settings
@@ -493,7 +493,7 @@ class LivePanel:
 
     def sync_generative(self):
         """Consume a worker snapshot on Tk's thread; never train on audio's thread."""
-        snapshot = (self.generative.snapshot() if self.generative_settings.adaptive or self.generative_settings.predictive
+        snapshot = (self.generative.snapshot() if self.generative_settings.adaptive or self.generative_settings.predictive or self.generative_settings.predictive_fx
                     else self.generative.process_pending())
         if snapshot.settings != self.generative_settings or snapshot.base_fx != self._effects_settings:
             return snapshot
@@ -501,7 +501,7 @@ class LivePanel:
         if plan != self._prediction_plan:
             self.runtime.set_prediction(plan)
             self._prediction_plan = plan
-        target = snapshot.effective_fx if self.generative_settings.adaptive else self._effects_settings
+        target = snapshot.effective_fx if (self.generative_settings.adaptive or self.generative_settings.predictive_fx) else self._effects_settings
         if target != self._effective_fx:
             with self._effects_lock:
                 self._effective_fx = target
