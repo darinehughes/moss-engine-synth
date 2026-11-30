@@ -228,6 +228,7 @@ class Workshop:
         self.awesome_undo_button = ttk.Button(recall, text='Undo awesome', command=self.undo_awesome, state='disabled')
         self.awesome_undo_button.pack(side='left')
         ttk.Button(recall, text='Factory sound', command=self.restore_approved).pack(side='left', padx=6)
+        ttk.Button(recall, text='Atmosphere...', command=self.show_atmosphere).pack(side='left')
         ttk.Button(recall, text='Load sound...', command=self.load_pipeline).pack(side='right')
         ttk.Button(recall, text='Save sound...', command=self.save_pipeline).pack(side='right', padx=6)
         ttk.Label(self.pedal_content, text='Drag a dial · arrow keys fine-tune · click Awesome again for another space',
@@ -355,6 +356,24 @@ class Workshop:
         for name, frame in self.editor_pages.items():
             frame.grid() if name == selected else frame.grid_remove()
         self.editor_canvas.yview_moveto(0)
+
+    def show_atmosphere(self):
+        from .atmosphere_presets import SCENES
+        menu = getattr(self, '_atmosphere_menu', None)
+        if menu is None:
+            menu = self._atmosphere_menu = tk.Menu(self.root, tearoff=False)
+            for name in SCENES:
+                menu.add_command(label=name, command=lambda name=name: self.apply_atmosphere(name))
+        try:
+            menu.tk_popup(self.root.winfo_pointerx(), self.root.winfo_pointery())
+        finally:
+            menu.grab_release()
+
+    def apply_atmosphere(self, name):
+        from .atmosphere_presets import SCENES, DESCRIPTIONS
+        self.effects.apply(SCENES[name])
+        self.awesome_take.set(name)
+        self.status.set(DESCRIPTIONS[name] + ' Fine-tune in Edit / Effects.')
 
     def show_exports(self):
         menu = getattr(self, '_export_menu', None)
@@ -571,7 +590,7 @@ class Workshop:
         if not getattr(self, '_applying_awesome', False):
             self._clear_awesome()
         previous = self.live.generative_settings
-        if settings.adaptive and not previous.adaptive and not self.effects.current().enabled:
+        if ((settings.adaptive and not previous.adaptive) or (settings.predictive_fx and not previous.predictive_fx)) and not self.effects.current().enabled:
             self.effects.apply(replace(self.effects.current(), enabled=True))
         self.live.set_generative(settings)
         if settings.predictive and not previous.predictive:

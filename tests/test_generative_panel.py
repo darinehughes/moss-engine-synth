@@ -87,7 +87,7 @@ class GenerativePanelTests(unittest.TestCase):
         self.assert_no_actions()
         self.assertEqual(self.panel.undo_button.options['state'], 'disabled')
         combos = [widget for widget in Widget.created if 'textvariable' in widget.options and 'values' in widget.options]
-        self.assertEqual(len(combos), 7)
+        self.assertEqual(len(combos), 8)
         for combo in combos:
             self.assertEqual(combo.options['values'], ('Off', 'On'))
             self.assertEqual(combo.options['state'], 'readonly')

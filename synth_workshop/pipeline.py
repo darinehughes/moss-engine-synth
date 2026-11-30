@@ -22,6 +22,15 @@ def _settings(cls, value):
         raise ValueError(f'Invalid {cls.__name__} parameters.') from error
 
 
+def _generative_settings(value, version):
+    if version < 3:
+        expected = set(GenerativeSettings.__dataclass_fields__) - {'predictive_fx'}
+        if not isinstance(value, dict) or set(value) != expected:
+            raise ValueError('Incomplete or unsupported GenerativeSettings parameters.')
+        value = dict(value, predictive_fx=False)
+    return _settings(GenerativeSettings, value)
+
+
 @dataclass(frozen=True)
 class Pipeline:
     name: str
@@ -53,13 +62,13 @@ class Pipeline:
         fields = {'kind', 'schema_version', 'name', 'routing', 'instrument', 'effects', 'arp', 'generative', 'model'}
         if not isinstance(data, dict) or set(data) != fields:
             raise ValueError('Expected a complete MES pipeline snapshot.')
-        if data['kind'] != 'mes-pipeline' or type(data['schema_version']) is not int or data['schema_version'] not in (1, FX_FORMAT_VERSION):
-            raise ValueError('Unsupported pipeline format; expected MES pipeline version 1 or 2.')
+        if data['kind'] != 'mes-pipeline' or type(data['schema_version']) is not int or data['schema_version'] not in (1, 2, FX_FORMAT_VERSION):
+            raise ValueError('Unsupported pipeline format; expected MES pipeline version 1, 2 or 3.')
         if data['routing'] != list(ROUTING):
             raise ValueError('Unsupported effect routing order.')
         return cls(data['name'], Preset.from_dict(data['instrument']),
                    decode_effects(data['effects'], data['schema_version']), _settings(ArpSettings, data['arp']),
-                   _settings(GenerativeSettings, data['generative']), data['model'])
+                   _generative_settings(data['generative'], data['schema_version']), data['model'])
 
 
 def save_pipeline(path, pipeline):

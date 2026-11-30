@@ -17,6 +17,7 @@ from dataclasses import dataclass
 import math
 import numpy as np
 from .engine import SR, PEAK_CEILING
+from .atmosphere import Atmosphere
 
 
 @dataclass(frozen=True)
@@ -31,6 +32,9 @@ class FXSettings:
     decay_seconds: float = 3.5
     stereo_spread: float = 0.0
     echo_pattern: str = 'pingpong'
+    bloom: float = 0.0
+    drift: float = 0.0
+    mist: float = 0.0
 
     def __post_init__(self):
         if type(self.enabled) is not bool:
@@ -38,7 +42,8 @@ class FXSettings:
         bounds = {'reverb': (0, .65), 'delay': (0, .5), 'delay_ms': (80, 900),
                   'feedback': (0, .7), 'tone_hz': (300, 18000),
                   'noise_cut_db': (-90, -35), 'decay_seconds': (.5, 8),
-                  'stereo_spread': (0, 1)}
+                  'stereo_spread': (0, 1), 'bloom': (0, 1),
+                  'drift': (0, 1), 'mist': (0, 1)}
         for field, (low, high) in bounds.items():
             value = getattr(self, field)
             if isinstance(value, bool) or not isinstance(value, (int, float)):
@@ -175,6 +180,7 @@ class StereoEffects:
         self._combs = [[np.zeros(length, dtype=np.float64) for length in pair] for pair in _COMB_LENGTHS]
         self._diffusers = [[np.zeros(length, dtype=np.float64) for length in pair] for pair in _DIFFUSER_LENGTHS]
         self._filter_history = np.zeros((_FIR_TAPS-1, 2), dtype=np.float64)
+        self._atmosphere = Atmosphere()
         self.last_peak_limited = False
         self.reset()
 
@@ -195,6 +201,8 @@ class StereoEffects:
                 for line in pair:
                     line.fill(0)
         self._filter_history.fill(0)
+        self._atmosphere.set_amounts(self.settings.bloom, self.settings.drift, self.settings.mist)
+        self._atmosphere.reset()
         self._clock = 0
         self._reverb_mix = _Ramp(0)
         self._delay_mix = _Ramp(0)
@@ -227,6 +235,7 @@ class StereoEffects:
         self._reverb_mix.set(settings.reverb if settings.enabled else 0)
         self._delay_mix.set(settings.delay if settings.enabled else 0)
         self._feedback.set(settings.feedback)
+        self._atmosphere.set_amounts(settings.bloom, settings.drift, settings.mist)
         self._delay_taps.set(round(settings.delay_ms*SR/1000))
         for tap, ratio in zip(self._spatial_taps, _ECHO_RATIOS):
             tap.set(round(settings.delay_ms*SR/1000*ratio))
@@ -330,6 +339,7 @@ class StereoEffects:
             wet = np.empty((count, 2), dtype=np.float64)
             for offset in range(0, count, _NETWORK_CHUNK):
                 wet[offset:offset+_NETWORK_CHUNK] = self._network(source[offset:offset+_NETWORK_CHUNK])
+            wet = self._atmosphere.process(source, wet)
             result = source+self._filter(wet)
             self.last_peak_limited |= bool(np.any(np.abs(result) > _LIMIT))
             np.clip(result, -_LIMIT, _LIMIT, out=result)

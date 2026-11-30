@@ -335,3 +335,12 @@ See native/README.md for the compiled C++ marimba foundation and its limitations
 VERIFICATION-0.4.0.json records portable/native checks; the current Python player
 still supplies the full MES sound, FX and generative features.
 See PROVENANCE.json and art/pantheon-branding-provenance.json for source lineage.
+
+VERSION 0.6.0: ATMOSPHERE AND PREDICTIVE FX
+Atmosphere on the pedal offers four scenes. Edit / Effects exposes Bloom wash,
+slow wet-only Drift, and input-driven Mist. All start at zero for old sounds.
+Edit / Generative: turn Predictive FX On, play a repeated sequence, then inspect
+the forecast in the learning status. It estimates an interval and onset from
+learned pattern frequency, not a calibrated probability. It eases reverb, delay
+and Bloom shortly before the expected onset. Missed forecasts expire. It never
+generates notes. Save Sound retains settings and learned counts.

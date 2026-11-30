@@ -34,6 +34,7 @@ _DIVISIONS = {'1/4': 1.0, '1/8': .5, '1/16': .25}
 class GenerativeSettings:
     adaptive: bool = False
     predictive: bool = False
+    predictive_fx: bool = False
     fx_influence: float = .35
     arp_influence: float = .5
     surprise: float = .2
@@ -45,7 +46,7 @@ class GenerativeSettings:
     seed: int = 731
 
     def __post_init__(self):
-        for name in ('adaptive', 'predictive', 'freeze_learning', 'lock_reverb',
+        for name in ('adaptive', 'predictive', 'predictive_fx', 'freeze_learning', 'lock_reverb',
                      'lock_delay', 'lock_tone', 'lock_feedback'):
             if type(getattr(self, name)) is not bool:
                 raise ValueError(f'{name} must be a boolean.')
@@ -105,6 +106,7 @@ class GenerativeSnapshot:
     mean_note: float = 60.0
     learning_ready: bool = False
     dropped_observations: int = 0
+    forecast: str = "Predictive FX off"
 
 
 def validate_model_state(data):
@@ -194,7 +196,7 @@ class GenerativeController:
         self._wake = threading.Event()
         self._stop = threading.Event()
         self._closed = False
-        self._accepting = self._settings.adaptive or self._settings.predictive
+        self._accepting = self._settings.adaptive or self._settings.predictive or self._settings.predictive_fx
         self._queue = deque(maxlen=MAX_OBSERVATIONS)
         self._recent = deque(maxlen=MAX_OBSERVATIONS)
         self._counts = Counter()
@@ -231,13 +233,13 @@ class GenerativeController:
             if self._closed:
                 raise RuntimeError('Generative controller is closed.')
             if (settings.freeze_learning != self._settings.freeze_learning
-                    or (settings.adaptive or settings.predictive) != self._accepting):
+                    or (settings.adaptive or settings.predictive or settings.predictive_fx) != self._accepting):
                 self._anchor = None
             # Capture-time eligibility is a single short inbox transaction so
             # an onset cannot see half of a UI enable/freeze change.
             with self._inbox_lock:
                 self._settings = settings
-                self._accepting = settings.adaptive or settings.predictive
+                self._accepting = settings.adaptive or settings.predictive or settings.predictive_fx
             if base_fx is not None:
                 self._base_fx = base_fx
             self._step_frames = SR * 60 / bpm * _DIVISIONS[division]
@@ -356,10 +358,36 @@ class GenerativeController:
             label = 'Sparse playing' if density < 1.5 else 'Dense playing' if density >= 4 else 'Steady playing'
         transitions = sum(self._counts.values())
         effective = _adaptive_fx(self._base_fx, self._settings, density, velocity, register, bool(count))
+        forecast = 'Predictive FX off'
+        if self._settings.predictive_fx:
+            forecast = 'Predictive FX: learning timing and intervals'
+            groups = []
+            for item in self._recent:
+                if not groups or item[2] - groups[-1][2] > _CHORD_WINDOW:
+                    groups.append(item)
+            if transitions >= 4 and len(groups) >= 2:
+                (interval, rhythm), weight = max(self._counts.items(), key=lambda item: (item[1], item[0]))
+                confidence = weight / transitions
+                last = groups[-1]
+                gap = rhythm * self._step_frames
+                expected = last[2] + gap
+                remaining = (expected - self._analysis_clock) / SR
+                if confidence >= .5 and -.15 <= remaining <= 2:
+                    note = int(_clamp(last[0] + interval, 36, 96))
+                    names = ('C','C#','D','D#','E','F','F#','G','G#','A','A#','B')
+                    forecast = f'Likely {names[note % 12]}{note // 12 - 1} in {max(0, remaining):.2f}s | pattern confidence {confidence:.0%}'
+                    anticipation = max(0, 1 - abs(remaining) / .25) * confidence * self._settings.fx_influence
+                    if effective.enabled:
+                        effective = replace(effective,
+                            reverb=effective.reverb * (1 - .25 * anticipation) if not self._settings.lock_reverb else effective.reverb,
+                            delay=effective.delay * (1 - .20 * anticipation) if not self._settings.lock_delay else effective.delay,
+                            bloom=effective.bloom * (1 - .25 * anticipation) if not self._settings.lock_reverb else effective.bloom)
+                else:
+                    forecast = 'Predictive FX: waiting for a clearer pattern'
         self._snapshot = GenerativeSnapshot(
             self._plan, effective, self._base_fx, self._notes_seen, transitions, label,
             min(1.0, transitions / 32), self._settings, density, velocity, register,
-            transitions >= 4, self._dropped)
+            transitions >= 4, self._dropped, forecast)
 
     def _clear_activity(self):
         with self._inbox_lock:

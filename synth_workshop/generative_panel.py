@@ -11,7 +11,7 @@ SLIDERS = (('fx_influence', 'FX influence'), ('arp_influence', 'Prediction influ
            ('surprise', 'Surprise'))
 LOCKS = (('lock_reverb', 'Reverb / tail'), ('lock_delay', 'Echo / time / stereo'),
          ('lock_tone', 'Tone'), ('lock_feedback', 'Feedback'))
-TOGGLES = ('adaptive', 'predictive', 'freeze_learning') + tuple(name for name, _ in LOCKS)
+TOGGLES = ('adaptive', 'predictive', 'predictive_fx', 'freeze_learning') + tuple(name for name, _ in LOCKS)
 
 
 def _field(value, name, default=None):
@@ -81,6 +81,7 @@ class GenerativePanel:
                 side.columnconfigure(0, weight=1)
                 side.columnconfigure(1, weight=1)
             self._toggle(left, 'adaptive', 'Adaptive FX', row=0)
+            self._toggle(left, 'predictive_fx', 'Predictive FX', row=0, column=1)
             self._slider(left, 'fx_influence', 'FX influence', row=1)
             ttk.Label(left, text='Keep these effects fixed (On = locked)', style='Hint.TLabel').grid(
                 row=2, column=0, columnspan=2, sticky='w', pady=(4, 2))
@@ -192,9 +193,11 @@ class GenerativePanel:
         transitions = max(0, int(_number(_field(snapshot, 'transitions', 0))))
         confidence = min(1, max(0, _number(_field(snapshot, 'confidence', 0))))
         activity = str(_field(snapshot, 'activity_label', 'Waiting for notes'))[:140]
+        activity += ' | ' + str(_field(snapshot, 'forecast', 'Predictive FX off'))
         settings = _field(snapshot, 'settings')
         enabled = (_field(settings, 'adaptive', self.toggles['adaptive'].get() == 'On') or
-                   _field(settings, 'predictive', self.toggles['predictive'].get() == 'On'))
+                   _field(settings, 'predictive', self.toggles['predictive'].get() == 'On') or
+                   _field(settings, 'predictive_fx', self.toggles['predictive_fx'].get() == 'On'))
         frozen = _field(settings, 'freeze_learning', self.toggles['freeze_learning'].get() == 'On')
         learning = 'Learning off' if not enabled else 'Learning paused' if frozen else 'Learning as you play'
         self.status.set(f'{learning} | Observed notes {notes} | Learned steps {transitions} | Learning depth {confidence:.0%} | {activity}')

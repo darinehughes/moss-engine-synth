@@ -44,7 +44,7 @@ def render_performance(preset, events, cancel=None):
             # With zero feedback, still include the first complete echo before
             # adding the two extra lengths; log-based decay can be shorter.
             delay_tail = max(delay_tail, settings.delay_ms/1000) + 2*settings.delay_ms/1000
-        tail_seconds = max(settings.decay_seconds*1.4, delay_tail, 1.0)
+        tail_seconds = max(settings.decay_seconds*1.4, delay_tail, 4.0 if settings.bloom else 1.0)
         frames = min(30*SR, len(original.audio)+round(tail_seconds*SR))
         audio = np.zeros((frames, 2), dtype=np.float32)
         processor = StereoEffects(settings)

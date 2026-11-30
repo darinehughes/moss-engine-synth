@@ -37,10 +37,10 @@ def complete_pipeline():
                                mallet=.8, room=.42, output_db=-25.5),
         FXSettings(enabled=True, reverb=.41, delay=.28, delay_ms=412, feedback=.39,
                    tone_hz=3700, noise_cut_db=-66, decay_seconds=4.2,
-                   stereo_spread=.67, echo_pattern='orbit'),
+                   stereo_spread=.67, echo_pattern='orbit', bloom=.74, drift=.62, mist=.29),
         ArpSettings(enabled=True, bpm=117, division='1/16', direction='As played', octaves=3,
                     gate=.43, latch=True),
-        GenerativeSettings(adaptive=True, predictive=True, fx_influence=.63, arp_influence=.82,
+        GenerativeSettings(adaptive=True, predictive=True, predictive_fx=True, fx_influence=.63, arp_influence=.82,
                            surprise=.14, freeze_learning=True, lock_reverb=True, lock_delay=False,
                            lock_tone=True, lock_feedback=False, seed=294731),
         learned_model())
@@ -134,41 +134,87 @@ class PipelineFileTests(unittest.TestCase):
         self.assertEqual(loaded.to_dict(), self.pipeline.to_dict())
         self.assertEqual(loaded.arp.gate, .43)
         self.assertTrue(loaded.generative.freeze_learning)
+        self.assertTrue(loaded.generative.predictive_fx)
         self.assertEqual(loaded.generative.seed, 294731)
         self.assertGreater(sum(item['count'] for item in loaded.model['counts']), 4)
         self.assertEqual(json.loads(self.path.read_text())['routing'], ['instrument', 'room', 'deep_sea'])
-        self.assertEqual(json.loads(self.path.read_text())['schema_version'], 2)
+        self.assertEqual(json.loads(self.path.read_text())['schema_version'], 3)
         self.assertEqual(loaded.effects.stereo_spread, .67)
         self.assertEqual(loaded.effects.echo_pattern, 'orbit')
+        self.assertEqual((loaded.effects.bloom, loaded.effects.drift, loaded.effects.mist), (.74, .62, .29))
 
-    def test_legacy_v1_pipeline_gains_neutral_stereo_defaults_and_saves_as_v2(self):
+    def test_legacy_v1_pipeline_gains_neutral_defaults_and_saves_as_v3(self):
         legacy = self.pipeline.to_dict()
         legacy['schema_version'] = 1
-        legacy['effects'].pop('stereo_spread')
-        legacy['effects'].pop('echo_pattern')
+        for field in ('stereo_spread', 'echo_pattern', 'bloom', 'drift', 'mist'):
+            legacy['effects'].pop(field)
+        legacy['generative'].pop('predictive_fx')
         self.path.write_text(json.dumps(legacy), encoding='utf-8')
         loaded = load_pipeline(self.path)
-        self.assertEqual(loaded.effects, replace(self.pipeline.effects, stereo_spread=0., echo_pattern='pingpong'))
-        for field in ('name', 'instrument', 'arp', 'generative', 'model'):
+        self.assertEqual(loaded.effects, replace(self.pipeline.effects, stereo_spread=0., echo_pattern='pingpong',
+                                                bloom=0., drift=0., mist=0.))
+        self.assertEqual(loaded.generative, replace(self.pipeline.generative, predictive_fx=False))
+        for field in ('name', 'instrument', 'arp', 'model'):
             self.assertEqual(getattr(loaded, field), getattr(self.pipeline, field))
         save_pipeline(self.path, loaded)
         upgraded = json.loads(self.path.read_text(encoding='utf-8'))
-        self.assertEqual(upgraded['schema_version'], 2)
+        self.assertEqual(upgraded['schema_version'], 3)
         self.assertEqual(upgraded['effects']['stereo_spread'], 0.)
         self.assertEqual(upgraded['effects']['echo_pattern'], 'pingpong')
+        self.assertTrue(all(upgraded['effects'][field] == 0 for field in ('bloom', 'drift', 'mist')))
+        self.assertIs(upgraded['generative']['predictive_fx'], False)
+        self.assertEqual(load_pipeline(self.path), loaded)
+
+    def test_legacy_v2_pipeline_keeps_stereo_and_gains_neutral_atmosphere(self):
+        legacy = self.pipeline.to_dict()
+        legacy['schema_version'] = 2
+        for field in ('bloom', 'drift', 'mist'):
+            legacy['effects'].pop(field)
+        legacy['generative'].pop('predictive_fx')
+        original = deepcopy(legacy)
+        loaded = Pipeline.from_dict(legacy)
+        self.assertEqual(legacy, original)
+        self.assertEqual(loaded.effects, replace(self.pipeline.effects, bloom=0., drift=0., mist=0.))
+        self.assertEqual(loaded.generative, replace(self.pipeline.generative, predictive_fx=False))
+        for field in ('name', 'instrument', 'arp', 'model'):
+            self.assertEqual(getattr(loaded, field), getattr(self.pipeline, field))
+        save_pipeline(self.path, loaded)
+        upgraded = json.loads(self.path.read_text(encoding='utf-8'))
+        self.assertEqual(upgraded['schema_version'], 3)
+        self.assertEqual(upgraded['effects']['stereo_spread'], .67)
+        self.assertEqual(upgraded['effects']['echo_pattern'], 'orbit')
+        self.assertTrue(all(upgraded['effects'][field] == 0 for field in ('bloom', 'drift', 'mist')))
+        self.assertIs(upgraded['generative']['predictive_fx'], False)
         self.assertEqual(load_pipeline(self.path), loaded)
 
     def test_legacy_and_current_fx_field_sets_remain_strict(self):
         legacy = self.pipeline.to_dict()
         legacy['schema_version'] = 1
-        legacy['effects'].pop('stereo_spread')
-        legacy['effects'].pop('echo_pattern')
+        for field in ('stereo_spread', 'echo_pattern', 'bloom', 'drift', 'mist'):
+            legacy['effects'].pop(field)
+        legacy['generative'].pop('predictive_fx')
+        stereo = self.pipeline.to_dict()
+        stereo['schema_version'] = 2
+        for field in ('bloom', 'drift', 'mist'):
+            stereo['effects'].pop(field)
+        stereo['generative'].pop('predictive_fx')
         for label, original, mutate in (
             ('legacy extra', legacy, lambda d: d['effects'].update(other=0)),
             ('legacy hybrid', legacy, lambda d: d['effects'].update(stereo_spread=0)),
             ('legacy missing', legacy, lambda d: d['effects'].pop('feedback')),
+            ('v1 atmosphere hybrid', legacy, lambda d: d['effects'].update(bloom=0)),
+            ('v2 atmosphere hybrid', stereo, lambda d: d['effects'].update(mist=0)),
+            ('v2 extra', stereo, lambda d: d['effects'].update(other=0)),
+            ('v2 missing', stereo, lambda d: d['effects'].pop('echo_pattern')),
+            ('v1 generative hybrid', legacy, lambda d: d['generative'].update(predictive_fx=False)),
+            ('v2 generative hybrid', stereo, lambda d: d['generative'].update(predictive_fx=False)),
+            ('v2 generative missing', stereo, lambda d: d['generative'].pop('predictive')),
             ('new missing spread', self.pipeline.to_dict(), lambda d: d['effects'].pop('stereo_spread')),
             ('new missing pattern', self.pipeline.to_dict(), lambda d: d['effects'].pop('echo_pattern')),
+            ('new missing bloom', self.pipeline.to_dict(), lambda d: d['effects'].pop('bloom')),
+            ('new missing drift', self.pipeline.to_dict(), lambda d: d['effects'].pop('drift')),
+            ('new missing mist', self.pipeline.to_dict(), lambda d: d['effects'].pop('mist')),
+            ('new missing predictive FX', self.pipeline.to_dict(), lambda d: d['generative'].pop('predictive_fx')),
             ('new extra', self.pipeline.to_dict(), lambda d: d['effects'].update(other=0)),
         ):
             with self.subTest(label=label):
@@ -207,7 +253,7 @@ class PipelineFileTests(unittest.TestCase):
             ('missing top-level field', lambda d: d.pop('model')),
             ('wrong format', lambda d: d.update(kind='other')),
             ('boolean schema', lambda d: d.update(schema_version=True)),
-            ('future schema', lambda d: d.update(schema_version=3)),
+            ('future schema', lambda d: d.update(schema_version=4)),
             ('routing order', lambda d: d.update(routing=['deep_sea', 'instrument', 'room'])),
             ('routing type', lambda d: d.update(routing='instrument,room,deep_sea')),
             ('control character name', lambda d: d.update(name='bad\nname')),
@@ -220,8 +266,12 @@ class PipelineFileTests(unittest.TestCase):
             ('FX stereo spread out of bounds', lambda d: d['effects'].update(stereo_spread=1.1)),
             ('FX stereo spread NaN', lambda d: d['effects'].update(stereo_spread=float('nan'))),
             ('FX echo pattern unknown', lambda d: d['effects'].update(echo_pattern='unknown')),
+            ('FX bloom out of bounds', lambda d: d['effects'].update(bloom=1.01)),
+            ('FX drift NaN', lambda d: d['effects'].update(drift=float('nan'))),
+            ('FX mist boolean', lambda d: d['effects'].update(mist=True)),
             ('arp NaN', lambda d: d['arp'].update(gate=float('nan'))),
             ('generative NaN', lambda d: d['generative'].update(surprise=float('nan'))),
+            ('predictive FX integer', lambda d: d['generative'].update(predictive_fx=1)),
             ('seed type', lambda d: d['generative'].update(seed=True)),
         )
         for label, corrupt in cases:
@@ -601,6 +651,22 @@ class PipelineWorkshopTests(unittest.TestCase):
         self.assertFalse(app.root.timers)
         self.fixture.assert_no_hardware(self)
 
+    def test_stop_clears_atmosphere_audio_but_preserves_complete_effect_controls(self):
+        app = self.app
+        effects = FXSettings(enabled=True, reverb=.5, delay=.4, stereo_spread=.8,
+                             echo_pattern='orbit', bloom=1., drift=1., mist=1.)
+        app.effects.apply(effects)
+        app.live.runtime.submit_message(message(0x90, 60, 90))
+        sounding = np.concatenate([app.live._render_audio(1024) for _ in range(12)])
+        self.assertTrue(np.any(sounding))
+        app.stop()
+        self.assertEqual(app.effects.current(), effects)
+        self.assertEqual(app.live.effective_effects, effects)
+        for _ in range(48):
+            np.testing.assert_array_equal(app.live._render_audio(1024), np.zeros((1024, 2), np.float32))
+        self.assertFalse(app.root.timers)
+        self.fixture.assert_no_hardware(self)
+
     def test_bad_pipeline_load_is_atomic_for_ui_model_and_transport(self):
         app = self.app
         app.apply_pipeline(complete_pipeline())
@@ -620,7 +686,8 @@ class PipelineWorkshopTests(unittest.TestCase):
 
     def test_export_captures_effective_fx_before_stop_clears_recent_activity(self):
         app = self.app
-        base = FXSettings(enabled=True, reverb=.35, delay=.2, tone_hz=4500)
+        base = FXSettings(enabled=True, reverb=.35, delay=.2, tone_hz=4500,
+                          bloom=.73, drift=.61, mist=.28)
         app.effects.apply(base)
         app.generative_panel.apply(GenerativeSettings(adaptive=True, fx_influence=1))
         for index, note in enumerate((60, 64, 67, 62)):

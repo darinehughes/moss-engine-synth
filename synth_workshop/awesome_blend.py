@@ -33,6 +33,7 @@ def scale_awesome(pair, amount):
     amount = float(amount)
     return (
         replace(effects, enabled=effects.enabled and amount > 0,
-                reverb=effects.reverb * amount, delay=effects.delay * amount),
+                reverb=effects.reverb * amount, delay=effects.delay * amount,
+                bloom=effects.bloom * amount, mist=effects.mist * amount),
         replace(generative, fx_influence=generative.fx_influence * amount),
     )

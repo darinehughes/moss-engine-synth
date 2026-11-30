@@ -17,6 +17,9 @@ ROWS = (
     ('tone_hz', 'Echo low-pass', 300, 18000),
     ('noise_cut_db', 'Noise cut', -90, -35),
     ('stereo_spread', 'Stereo motion', 0, 1),
+    ('bloom', 'Bloom wash', 0, 1),
+    ('drift', 'Slow drift', 0, 1),
+    ('mist', 'Mist breath', 0, 1),
 )
 
 
@@ -55,14 +58,14 @@ class EffectsPanel:
             self.labels[name] = ttk.Label(cell, text='', style='CardAccent.TLabel', width=10, anchor='e')
             self.labels[name].grid(row=0, column=2, sticky='e')
         pattern = ttk.Frame(frame, style='Card.TFrame')
-        pattern.grid(row=5, column=0, columnspan=2, sticky='ew', pady=(8, 0))
+        pattern.grid(row=7, column=0, columnspan=2, sticky='ew', pady=(8, 0))
         ttk.Label(pattern, text='Echo pattern', style='Card.TLabel').pack(side='left', padx=(0, 10))
         choices = ttk.Combobox(pattern, textvariable=self.echo_pattern,
                                values=('pingpong', 'cascade', 'orbit'), state='readonly', width=12)
         choices.pack(side='left', padx=(0, 12))
         choices.bind('<<ComboboxSelected>>', lambda event: self.changed())
         ttk.Label(pattern, text='Stereo motion at zero preserves the classic echo.', style='Hint.TLabel').pack(side='left')
-        ttk.Label(frame, text='Noise cut softens quiet effect input; low-pass darkens the echoes. Save FX keeps only this effect setup. Save Sound on the pedal keeps everything.', style='Hint.TLabel', wraplength=860).grid(row=6, column=0, columnspan=2, sticky='w', pady=(8, 0))
+        ttk.Label(frame, text='Noise cut softens quiet effect input; low-pass darkens the echoes. Save FX keeps only this effect setup. Save Sound on the pedal keeps everything.', style='Hint.TLabel', wraplength=860).grid(row=8, column=0, columnspan=2, sticky='w', pady=(8, 0))
         self.loading = False
         self.update_labels()
 

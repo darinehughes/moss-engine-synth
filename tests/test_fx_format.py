@@ -12,35 +12,50 @@ from synth_workshop.fx_format import decode_effects
 from synth_workshop.effects_panel import EffectsPanel, ROWS
 
 
-def legacy(settings):
+def legacy(settings, version=1):
     result = asdict(settings)
-    result.pop('stereo_spread')
-    result.pop('echo_pattern')
+    for field in ('bloom', 'drift', 'mist'):
+        result.pop(field)
+    if version == 1:
+        result.pop('stereo_spread')
+        result.pop('echo_pattern')
     return result
 
 
 class EffectFormatTests(unittest.TestCase):
-    def test_legacy_recall_adds_only_inactive_stereo_defaults_without_mutation(self):
+    def test_version_one_adds_only_neutral_stereo_and_atmosphere_without_mutation(self):
         expected = FXSettings(enabled=True, feedback=.57, delay_ms=734, reverb=.16)
         before = legacy(expected)
         original = dict(before)
         self.assertEqual(decode_effects(before, 1), expected)
         self.assertEqual(before, original)
 
-    def test_version_two_round_trips_complete_stereo_controls(self):
+    def test_version_two_keeps_stereo_controls_and_adds_neutral_atmosphere(self):
         for name in ('pingpong', 'cascade', 'orbit'):
             value = FXSettings(enabled=True, stereo_spread=.83, echo_pattern=name)
-            self.assertEqual(decode_effects(asdict(value), 2), value)
+            before = legacy(value, 2)
+            original = dict(before)
+            self.assertEqual(decode_effects(before, 2), value)
+            self.assertEqual(before, original)
+
+    def test_version_three_round_trips_complete_atmosphere_controls(self):
+        value = FXSettings(enabled=True, stereo_spread=.83, echo_pattern='orbit',
+                           bloom=.72, drift=.64, mist=.27)
+        self.assertEqual(decode_effects(asdict(value), 3), value)
 
     def test_versions_and_complete_parameter_sets_are_strict(self):
         complete = asdict(FXSettings())
-        old = legacy(FXSettings())
-        for version in (0, 3, True, '2', None):
+        old, stereo = legacy(FXSettings()), legacy(FXSettings(), 2)
+        for version in (0, 4, True, '3', None):
             with self.subTest(version=version), self.assertRaises(ValueError):
                 decode_effects(complete, version)
-        cases = [(complete, 1), (old, 2), (dict(old, extra=1), 1),
+        cases = [(complete, 1), (complete, 2), (old, 2), (old, 3), (stereo, 3),
+                 (dict(old, extra=1), 1), (dict(old, bloom=0), 1), (dict(stereo, mist=0), 2),
                  ({key: value for key, value in old.items() if key != 'feedback'}, 1),
-                 (dict(complete, extra=1), 2), (None, 2)]
+                 ({key: value for key, value in stereo.items() if key != 'echo_pattern'}, 2),
+                 (dict(complete, extra=1), 3), (None, 3)]
+        cases.extend(({key: value for key, value in complete.items() if key != field}, 3)
+                     for field in ('bloom', 'drift', 'mist'))
         for data, version in cases:
             with self.subTest(data=data, version=version), self.assertRaises(ValueError):
                 decode_effects(data, version)
@@ -50,7 +65,11 @@ class EffectFormatTests(unittest.TestCase):
                         {'stereo_spread': True}, {'echo_pattern': 'unknown'},
                         {'echo_pattern': 1}, {'echo_pattern': ['orbit']}):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
-                decode_effects(dict(asdict(FXSettings()), **changes), 2)
+                decode_effects(dict(asdict(FXSettings()), **changes), 3)
+        for field in ('bloom', 'drift', 'mist'):
+            for value in (-.01, 1.01, float('nan'), float('inf'), True, None, '0.5'):
+                with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                    decode_effects(dict(asdict(FXSettings()), **{field: value}), 3)
 
 
 class EffectEditorFileTests(unittest.TestCase):
@@ -64,13 +83,14 @@ class EffectEditorFileTests(unittest.TestCase):
         self.panel.loading = False
 
     def test_new_pattern_survives_editor_save_and_load(self):
-        sound = FXSettings(enabled=True, stereo_spread=.92, echo_pattern='orbit', delay=.47)
+        sound = FXSettings(enabled=True, stereo_spread=.92, echo_pattern='orbit', delay=.47,
+                           bloom=.73, drift=.59, mist=.24)
         self.panel.apply(sound)
         self.changed.assert_called_with(sound)
         with patch('synth_workshop.effects_panel.filedialog.asksaveasfilename', return_value=str(self.path)):
             self.panel.save()
         document = json.loads(self.path.read_text())
-        self.assertEqual(document['schema_version'], 2)
+        self.assertEqual(document['schema_version'], 3)
         self.assertEqual(document['effects'], asdict(sound))
         self.panel.apply(FXSettings())
         with patch('synth_workshop.effects_panel.filedialog.askopenfilename', return_value=str(self.path)):
@@ -91,6 +111,15 @@ class EffectEditorFileTests(unittest.TestCase):
         self.changed.assert_not_called()
         self.assertEqual(self.panel.current(), original)
         self.assertIn('Could not load effects', self.status.call_args.args[0])
+
+    def test_loading_v2_file_clears_atmosphere_but_keeps_stereo_echo(self):
+        original = FXSettings(enabled=True, stereo_spread=.8, echo_pattern='cascade', delay=.39)
+        self.path.write_text(json.dumps({'schema_version': 2, 'effects': legacy(original, 2)}))
+        self.panel.apply(replace(original, bloom=1, drift=1, mist=1))
+        with patch('synth_workshop.effects_panel.filedialog.askopenfilename', return_value=str(self.path)):
+            self.panel.load()
+        self.assertEqual(self.panel.current(), original)
+        self.changed.assert_called_with(original)
 
 
 if __name__ == '__main__':
