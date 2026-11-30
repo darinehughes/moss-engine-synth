@@ -161,7 +161,7 @@ def factory_sounds():
                arp=ArpSettings(bpm=96),
                sequence=_pattern((60,None,67,72,None,75,70,None,63,None,67,74,None,72,67,None),
                                  division='1/8',gate=.72)),
-    ) + improvisation_sounds() + duet_sounds()
+    ) + improvisation_sounds() + duet_sounds() + backing_sounds()
 
 
 def _contour_model(contour):
@@ -288,4 +288,26 @@ def duet_sounds():
                fx=FXSettings(enabled=True,reverb=.42,decay_seconds=5,delay=.17,bloom=.3,drift=.2),
                generative=GenerativeSettings(predictive=True,predictive_fx=True,arp_influence=.85,seed=1239),
                demo_model=True,duet=DuetSettings(enabled=True,instrument='pad',density=.35,output_db=-22,seed=1239)),
+    )
+
+
+def backing_sounds():
+    return (
+        _sound('Lantern Ensemble','marimba',
+               'Your marimba melody with warm pad chords and a separate bass part.',
+               'Play in C major. Open Duet to change key, chord voice and bass level.',
+               voice=dict(output_db=-22,room=.2),
+               fx=FXSettings(enabled=True,reverb=.3,delay=.15,delay_duck=.6,bloom=.2),
+               generative=GenerativeSettings(predictive=True,predictive_fx=True,arp_influence=.9),
+               demo_model=True,duet=DuetSettings(enabled=True,mode='Chords & bass',instrument='pad',
+                                              scale='Major',output_db=-29,bass_db=-28,density=.55)),
+        _sound('Midnight Ensemble','reed',
+               'Your reed melody over minor soft-key chords and an active bass line.',
+               'Play in C minor; chords follow your phrase. Lower How busy for fewer bass pickups.',
+               voice=dict(output_db=-23,room=.15),
+               fx=FXSettings(enabled=True,reverb=.35,delay=.2,delay_duck=.65,echo_pattern='orbit',stereo_spread=.5),
+               arp=ArpSettings(bpm=88),
+               generative=GenerativeSettings(predictive=True,adaptive=True,predictive_fx=True,arp_influence=.9,seed=1313),
+               demo_model=True,duet=DuetSettings(enabled=True,mode='Chords & bass',scale='Minor',
+                                              output_db=-27,bass_db=-28,density=.85,adventure=.55,seed=1313)),
     )

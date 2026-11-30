@@ -6,6 +6,7 @@ import numpy as np
 from .engine import SR
 from .presets import factory, INSTRUMENTS
 from .realtime import RealtimeSynth
+from .backing import Backing
 
 SCALES = {'Major pentatonic': (0,2,4,7,9), 'Minor pentatonic': (0,3,5,7,10),
           'Major': (0,2,4,5,7,9,11), 'Minor': (0,2,3,5,7,8,10), 'Dorian': (0,2,3,5,7,9,10)}
@@ -23,6 +24,8 @@ class DuetSettings:
     adventure: float = .35
     output_db: float = -25.
     seed: int = 1217
+    mode: str = 'Countermelody'
+    bass_db: float = -29.
 
     def __post_init__(self):
         if type(self.enabled) is not bool:
@@ -35,7 +38,9 @@ class DuetSettings:
             raise ValueError('Unknown duet scale.')
         if self.register not in ('Below','Above') or type(self.register) is not str:
             raise ValueError('Choose a partner register above or below the melody.')
-        for name,low,high in (('density',0,1),('adventure',0,1),('output_db',-48,-18)):
+        if type(self.mode) is not str or self.mode not in ('Countermelody','Chords & bass'):
+            raise ValueError('Choose Countermelody or Chords & bass.')
+        for name,low,high in (('density',0,1),('adventure',0,1),('output_db',-48,-18),('bass_db',-48,-18)):
             value=getattr(self,name)
             if type(value) not in (int,float) or not math.isfinite(value) or not low<=value<=high:
                 raise ValueError(f'Duet {name} must be between {low} and {high}.')
@@ -63,6 +68,7 @@ class Duet:
         self.settings=DuetSettings()
         self.synth=synth if synth is not None else RealtimeSynth(self._preset(),max_voices=8)
         self.on_generated=on_generated
+        self.backing=Backing(self.synth,self.settings,on_generated)
         self._clock=0
         self._bpm=96.
         self._gain=self._gain_target=1.
@@ -80,13 +86,15 @@ class Duet:
     def configure(self,settings):
         if not isinstance(settings,DuetSettings):raise ValueError('Expected duet settings.')
         restart=any(getattr(settings,k)!=getattr(self.settings,k)
-                    for k in ('enabled','instrument','key','scale','register','seed'))
+                    for k in ('enabled','instrument','key','scale','register','seed','mode'))
         self.settings=settings
         self.synth.set_preset(self._preset())
+        self.backing.configure(settings)
         if restart:self.panic()
 
     def panic(self):
         self.synth.panic()
+        self.backing.panic()
         self._recent.clear()
         self._last_input=self._melody=self._previous=self._next=self._off=self._active=None
         self._velocity=72
@@ -96,6 +104,9 @@ class Duet:
 
     def observe(self,note,velocity,frame):
         if not self.settings.enabled:return
+        if self.settings.mode=='Chords & bass':
+            self.backing.observe(note,velocity,frame)
+            return
         self._melody,self._velocity,self._last_input=note,velocity,frame
         self._recent.append(frame)
         if self._next is None:
@@ -152,6 +163,10 @@ class Duet:
             self._clock+=frames
             return self._master(np.zeros((frames,2),np.float32),master_db)
         beat=SR*60/bpm
+        if self.settings.mode=='Chords & bass':
+            result=self.backing.render(frames,self._clock,bpm,held,prediction)
+            self._clock+=frames;self.snapshot=self.backing.snapshot
+            return self._master(result,master_db)
         result=np.empty((frames,2),np.float32)
         offset=0
         while offset<frames:

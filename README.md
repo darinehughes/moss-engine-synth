@@ -6,6 +6,18 @@ A standalone synth with a single floor-pedal interface and the original sounds
 created for Pantheon. Choose a voice, play, press Make Awesome, and save the
 whole sound. It runs independently of the game.
 
+## New in 0.13.0
+
+**Duet / Chords & bass** adds sustained triads and a separate warm bass beneath your
+melody. Recent human notes and the learned forecast guide the next chord; you
+choose the key and scale. Try **Lantern Ensemble** or **Midnight Ensemble** from
+the Sound Library (27 factory sounds). Countermelody is still available.
+
+**Sequence** now opens a graphical piano roll: click, drag, erase, edit velocity,
+undo/redo and watch the playhead. It remains a 16-step, one-note-per-step pattern.
+Editing is silent; Play Sequence starts it. Existing patterns and exports work.
+See [release notes](GRAPHICAL-BACKING-0.13.0.md) for use, compatibility and limits.
+
 ## The pedal
 
 **Tone**, **Space**, **Motion**, and **Level** are the four main knobs. Tone changes
@@ -22,7 +34,7 @@ echo timing and pattern fixed. Compare remains a separate exact Original FX
 recall. Mix changes while comparing Original adjust your next Awesome audition.
 Save Sound also keeps a local copy in **Saved Sound** for quick recall; the
 instrument-only preset shelf is in Edit / Sound.
-Stop / Escape clears notes and tails and disconnects the live stream.
+Stop / Escape clears notes and tails and keeps MIDI ready for your next note.
 
 Voice, theme, piano, arp and tempo stay on the pedal. **Edit** opens detailed
 Sound, Effects, Generative and MIDI settings in the same window. Returning to the
@@ -30,7 +42,7 @@ pedal keeps every edit. Themes change the finish, not the sound.
 
 ## Inside the workshop
 
-- Four instruments: the approved wooden marimba, soft keys, glass tones, and a warm pad.
+- Seven instruments: approved wooden marimba, soft keys, glass, warm pad, plucked strings, bass and reed.
 - Pantheon, Moss, and Deep Sea visual themes using bundled Pantheon artwork.
 - Attack, decay, overtone brightness, mallet body, room, and output controls.
 - A clickable keyboard, chord previews, and a short original phrase.

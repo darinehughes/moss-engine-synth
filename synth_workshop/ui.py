@@ -505,6 +505,7 @@ class Workshop:
 
     def apply_theme(self):
         colors = self.colors = THEMES[self.theme.get()]
+        self.sequence_panel.set_theme(colors)
         self.root.configure(background=colors['bg'])
         s = self.style
         s.configure('.', font=('Segoe UI', 10), background=colors['bg'], foreground=colors['text'])
@@ -1112,7 +1113,7 @@ class Workshop:
             self.draw_keyboard()
         self.generative_panel.update_status(self.live.generative.snapshot())
         self.sequence_panel.update_status(self.live.sequencer.snapshot)
-        self.duet_panel.update_status(self.live.runtime.duet.snapshot)
+        self.duet_panel.update_status(self.live.runtime.duet.snapshot,self.live.runtime.duet.backing.harmony_label)
         self._sync_pedal()
         for action, result, error in self.controller.drain():
             if error is not None:

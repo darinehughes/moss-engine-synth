@@ -1,0 +1,132 @@
+"""Bounded, sample-clock chord and bass accompaniment for human performances.
+
+Seven diatonic triads, compact inversions, 32 human onsets; no I/O or training.
+This uses the desktop NumPy engine, not a hard realtime plugin callback.
+"""
+from collections import deque
+import numpy as np
+from .engine import SR
+from .presets import factory
+from .realtime import RealtimeSynth
+
+PARENT_SCALES={'Major pentatonic':(0,2,4,5,7,9,11),'Major':(0,2,4,5,7,9,11),
+               'Minor pentatonic':(0,2,3,5,7,8,10),'Minor':(0,2,3,5,7,8,10),
+               'Dorian':(0,2,3,5,7,9,10)}
+NAMES=('C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B')
+
+
+class Backing:
+    def __init__(self,synth,settings,on_generated=None,bass=None):
+        self.synth=synth;self.settings=settings;self.on_generated=on_generated
+        self.bass=bass if bass is not None else RealtimeSynth(self._bass_preset(),max_voices=4)
+        self._bpm=96.;self._clock=0;self.phrase=deque(maxlen=32)
+        self.panic()
+
+    def _bass_preset(self):
+        return factory('bass').changed(output_db=self.settings.bass_db,room=.05,brightness=.6)
+
+    def configure(self,settings):
+        self.settings=settings;self.bass.set_preset(self._bass_preset())
+
+    def panic(self):
+        self.bass.panic();self.phrase.clear()
+        self._next=self._last_input=self._chord_off=self._bass_off=self._bass_note=None
+        self._melody=60;self._velocity=72;self._index=0;self._degree=None
+        self._voicing=();self._previous=();self._previous_bass=None
+        self._random=self.settings.seed;self.harmony_label='';self.snapshot=(False,None)
+
+    def observe(self,note,velocity,frame):
+        self.phrase.append((note,velocity,frame));self._melody=note;self._velocity=velocity;self._last_input=frame
+        if self._next is None:
+            self._index=0;self._next=frame+round(SR*60/self._bpm*.25)
+
+    def _rand(self):
+        self._random=(1664525*self._random+1013904223)&0xffffffff
+        return self._random/2**32
+
+    def _harmony(self,beat,held,plan):
+        scale=PARENT_SCALES[self.settings.scale];key=self.settings.key
+        triads=[tuple((key+scale[(degree+j)%7])%12 for j in (0,2,4)) for degree in range(7)]
+        evidence=[(note%12,(.3+.7*velocity/127)*max(0,1-(self._clock-frame)/(4*beat)))
+                  for note,velocity,frame in self.phrase if self._clock-frame<4*beat]
+        evidence.extend((note%12,1.4) for note in held)
+        evidence.append((self._melody%12,2.))
+        if plan is not None and plan.use and plan.use[self._index%len(plan.use)]:
+            forecast=(self._melody+plan.intervals[self._index%len(plan.intervals)])%12
+            evidence.append((forecast,.9*self.settings.adventure))
+        def score(degree):
+            chord=triads[degree]
+            support=sum(weight*(1 if note in chord else -.3) for note,weight in evidence)
+            diminished=(chord[2]-chord[0])%12==6
+            return support+(.65 if degree==self._degree else 0)+(.3 if degree==0 else 0)-(1.1 if diminished else 0)
+        self._degree=max(range(7),key=lambda d:(score(d),-d))
+        pcs=triads[self._degree];root=pcs[0]
+        quality='dim' if (pcs[2]-root)%12==6 else ('m' if (pcs[1]-root)%12==3 else '')
+        self.harmony_label=NAMES[root]+quality
+        anchor=max(43,min(84,self._melody+(-12 if self.settings.register=='Below' else 12)))
+        candidates=[]
+        for low in range(36,85):
+            if low%12 not in pcs:continue
+            notes=tuple(n for n in range(low,low+12) if n%12 in pcs)
+            if len(notes)==3 and notes[-1]<=96:candidates.append(notes)
+        def voice_cost(notes):
+            movement=sum(abs(a-b) for a,b in zip(notes,self._previous)) if self._previous else 0
+            collision=sum(n in held for n in notes)*6
+            side=sum(max(0,n-self._melody+2) if self.settings.register=='Below' else max(0,self._melody-n+2) for n in notes)
+            return abs(sum(notes)/3-anchor)+.35*movement+collision+.4*side
+        return root,pcs,min(candidates,key=lambda notes:(voice_cost(notes),notes))
+
+    def _release_chord(self):
+        for note in self._voicing:self.synth.note_off(note)
+        self._voicing=();self._chord_off=None
+
+    def _release_bass(self):
+        if self._bass_note is not None:self.bass.note_off(self._bass_note)
+        self._bass_note=None;self._bass_off=None
+
+    def _emit(self,synth,note,velocity,duration):
+        synth.note_on(note,velocity)
+        if self.on_generated is not None:self.on_generated(note,self._clock,duration,velocity)
+
+    def _tick(self,beat,held,plan):
+        tick=self._index%8
+        if tick==0:
+            self._release_chord()
+            self._root,self._pcs,notes=self._harmony(beat,held,plan)
+            self._voicing=self._previous=notes
+            duration=max(1,round(3.75*beat));self._chord_off=self._clock+duration
+            velocity=max(25,min(68,round(self._velocity*.55)))
+            for note in notes:self._emit(self.synth,note,velocity,duration)
+        busy=sum(frame>self._clock-round(.5*beat) for _,_,frame in self.phrase)>=3
+        optional=tick in (2,6) and self.settings.density>.65 and not busy and self._rand()<self.settings.density
+        if tick in (0,4) or optional:
+            self._release_bass()
+            pc=self._root if tick==0 else (self._pcs[2] if tick==4 else self._pcs[1])
+            pool=[n for n in range(36,61) if n%12==pc]
+            target=min(self._melody-19,45) if self._previous_bass is None else self._previous_bass
+            note=min(pool,key=lambda n:(abs(n-target)+max(0,n-self._melody+7),n))
+            duration=max(1,round(beat*(1.55 if tick in (0,4) else .65)))
+            self._bass_note=self._previous_bass=note;self._bass_off=self._clock+duration
+            self._emit(self.bass,note,max(30,min(78,round(self._velocity*.7))),duration)
+        self._index+=1;self._next+=max(1,round(.5*beat))
+
+    def render(self,frames,clock,bpm,held,plan):
+        self._clock=clock
+        if bpm!=self._bpm:
+            if self._next is not None:self._next=clock+max(1,round((self._next-clock)*self._bpm/bpm))
+            self._bpm=bpm
+        beat=SR*60/bpm;result=np.empty((frames,2),np.float32);offset=0
+        while offset<frames:
+            if self._chord_off is not None and self._clock>=self._chord_off:self._release_chord()
+            if self._bass_off is not None and self._clock>=self._bass_off:self._release_bass()
+            deadline=None if held or self._last_input is None else self._last_input+round(2*beat)
+            if (deadline is not None and self._clock>=deadline) or self.settings.density==0:
+                self._next=None;self._release_chord();self._release_bass()
+            if self._next is not None and self._clock>=self._next:self._tick(beat,held,plan)
+            count=frames-offset
+            for boundary in (self._next,self._chord_off,self._bass_off,deadline):
+                if boundary is not None and boundary>self._clock:count=min(count,boundary-self._clock)
+            result[offset:offset+count]=self.synth.render(count)+self.bass.render(count)
+            self._clock+=count;offset+=count
+        self.snapshot=(self._next is not None,self._voicing[0] if self._voicing else self._bass_note)
+        return result

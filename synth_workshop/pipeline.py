@@ -12,7 +12,7 @@ from .presets import Preset, atomic_write
 from .sequencer import SequencePattern
 from .duet import DuetSettings
 
-PIPELINE_FORMAT_VERSION = 6
+PIPELINE_FORMAT_VERSION = 7
 
 ROUTING = ('instrument', 'room', 'deep_sea')
 MAX_BYTES = 131072
@@ -34,6 +34,15 @@ def _generative_settings(value, version):
             raise ValueError('Incomplete or unsupported GenerativeSettings parameters.')
         value = dict(value, predictive_fx=False)
     return _settings(GenerativeSettings, value)
+
+
+def _duet_settings(value, version):
+    if version == 6:
+        expected=set(DuetSettings.__dataclass_fields__)-{'mode','bass_db'}
+        if type(value) is not dict or set(value)!=expected:
+            raise ValueError('Expected complete version 6 duet settings.')
+        value=dict(value,mode='Countermelody',bass_db=-29.)
+    return DuetSettings.from_dict(value)
 
 
 @dataclass(frozen=True)
@@ -70,21 +79,21 @@ class Pipeline:
     @classmethod
     def from_dict(cls, data):
         fields = {'kind', 'schema_version', 'name', 'routing', 'instrument', 'effects', 'arp', 'generative', 'model'}
-        if isinstance(data, dict) and data.get('schema_version') in (5, 6):
+        if isinstance(data, dict) and data.get('schema_version') in (5, 6, 7):
             fields.add('sequence')
-        if isinstance(data, dict) and data.get('schema_version') == 6:
+        if isinstance(data, dict) and data.get('schema_version') in (6, 7):
             fields.add('duet')
         if not isinstance(data, dict) or set(data) != fields:
             raise ValueError('Expected a complete MES pipeline snapshot.')
-        if data['kind'] != 'mes-pipeline' or type(data['schema_version']) is not int or data['schema_version'] not in (1, 2, 3, 4, 5, PIPELINE_FORMAT_VERSION):
-            raise ValueError('Unsupported pipeline format; expected MES pipeline versions 1 through 6.')
+        if data['kind'] != 'mes-pipeline' or type(data['schema_version']) is not int or data['schema_version'] not in (1, 2, 3, 4, 5, 6, PIPELINE_FORMAT_VERSION):
+            raise ValueError('Unsupported pipeline format; expected MES pipeline versions 1 through 7.')
         if data['routing'] != list(ROUTING):
             raise ValueError('Unsupported effect routing order.')
         return cls(data['name'], Preset.from_dict(data['instrument']),
                    decode_effects(data['effects'], min(data['schema_version'], FX_FORMAT_VERSION)), _settings(ArpSettings, data['arp']),
                    _generative_settings(data['generative'], data['schema_version']), data['model'],
                    SequencePattern.from_dict(data['sequence']) if data['schema_version'] >= 5 else SequencePattern(),
-                   DuetSettings.from_dict(data['duet']) if data['schema_version'] == 6 else DuetSettings())
+                   _duet_settings(data['duet'],data['schema_version']) if data['schema_version'] >= 6 else DuetSettings())
 
 
 def save_pipeline(path, pipeline):
