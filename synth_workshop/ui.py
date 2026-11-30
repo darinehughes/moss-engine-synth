@@ -1,5 +1,6 @@
 """The MES desktop front panel. Windows and sound start only through main()."""
 from pathlib import Path
+from dataclasses import replace
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 import numpy as np
@@ -11,6 +12,9 @@ from .live_panel import LivePanel
 from .performance import ArpPerformance, EffectPerformance, render_performance
 from .effects_panel import EffectsPanel
 from .effects import FXSettings
+from .generative import GenerativeSettings, make_awesome
+from .generative_panel import GenerativePanel
+from .pipeline import Pipeline, load_pipeline, save_pipeline
 
 APP_ROOT = Path(__file__).resolve().parents[1]
 THEMES = {
@@ -77,6 +81,10 @@ class Workshop:
                               silent=silent, on_parameter=self.midi_parameter, on_note=self.midi_note,
                               on_status=self.status.set, before_start=self._stop_preview)
         self.effects = EffectsPanel(root, self.effects_changed, self.status.set)
+        self._awesome_undo = None
+        self.generative_panel = GenerativePanel(root, self.generative_changed, self.status.set,
+            on_awesome=self.make_awesome, on_undo=self.undo_awesome, on_forget=self.forget_learning,
+            on_save_pipeline=self.save_pipeline, on_load_pipeline=self.load_pipeline)
         self._build()
         self.apply_theme()
         self.refresh_presets()
@@ -173,6 +181,7 @@ class Workshop:
 
         self.live.build_midi(outer)
         self.effects.build(outer)
+        self.generative_panel.build(outer, row=4)
 
         # Keyboard, arpeggiator, and Stop remain visible while the editor scrolls.
         play = ttk.Frame(self.root, padding=(16, 12), style='Card.TFrame')
@@ -301,6 +310,19 @@ class Workshop:
         self.apply_preset(factory(self.base_preset.instrument))
 
     def restore_approved(self):
+        self.bpm.set('96')
+        self.generative_panel.apply(GenerativeSettings(), notify=False)
+        self.live.set_generative(GenerativeSettings())
+        self.live.forget_learning()
+        self._awesome_undo = None
+        self.generative_panel.set_undo_available(False)
+        self.live.arp_enabled.set('Off')
+        self.live.latch.set('Off')
+        self.live.division.set('1/8')
+        self.live.direction.set('Up')
+        self.live.octaves.set('1')
+        self.live.arp_gate = .65
+        self.live.update_arp()
         self.effects.apply(FXSettings())
         self.apply_preset(factory())
 
@@ -308,6 +330,103 @@ class Workshop:
         self._stop_preview()
         self.live.set_effects(settings)
         self.status.set('Deep Sea effects enabled. Click Play or use connected MIDI.' if settings.enabled else 'Deep Sea effects bypassed; extra tails cleared.')
+
+    def generative_changed(self, settings):
+        previous = self.live.generative_settings
+        if settings.adaptive and not previous.adaptive and not self.effects.current().enabled:
+            self.effects.apply(replace(self.effects.current(), enabled=True))
+        self.live.set_generative(settings)
+        if settings.predictive and not previous.predictive:
+            self.live.arp_enabled.set('On')
+            self.live.update_arp()
+        self.status.set('Generative controls updated. Play notes to teach the model; Freeze keeps what it learned.')
+
+    def make_awesome(self):
+        try:
+            base, settings = self.effects.current(), self.generative_panel.current()
+            snapshot = self.live.generative.process_pending()
+            enhanced, generated, explanation = make_awesome(base, settings, snapshot, self.live.arp_on)
+            self._awesome_undo = (base, settings)
+            self.effects.apply(enhanced)
+            self.generative_panel.apply(generated, notify=False)
+            # Make Awesome is an explicit request to hear its adaptive effects.
+            if generated.adaptive and not self.effects.current().enabled:
+                self.effects.apply(replace(self.effects.current(), enabled=True))
+            self.generative_changed(generated)
+            self.generative_panel.set_undo_available(True)
+            self.status.set(explanation + ' Undo restores your previous effects and generative controls.')
+        except (ValueError, tk.TclError) as error:
+            self.show_error(error)
+
+    def undo_awesome(self):
+        if self._awesome_undo is None:
+            return
+        effects, settings = self._awesome_undo
+        self._awesome_undo = None
+        self.generative_panel.apply(settings, notify=False)
+        self.live.set_generative(settings)
+        self.effects.apply(effects)
+        self.generative_panel.set_undo_available(False)
+        self.status.set('Make Awesome undone. Previous effects and generative controls restored.')
+
+    def forget_learning(self):
+        self.live.forget_learning()
+        self.status.set('Learned patterns cleared. Play a phrase to teach a new pattern.')
+
+    def pipeline_snapshot(self):
+        self.live.generative.process_pending()
+        return Pipeline(self.preset_name.get().strip() or 'My MES pipeline', self.current(),
+                        self.effects.current(), self.live.settings(), self.generative_panel.current(),
+                        self.live.generative.export_model())
+
+    def save_pipeline(self):
+        path = filedialog.asksaveasfilename(parent=self.root, title='Save entire MES pipeline',
+            defaultextension='.json', filetypes=[('MES pipeline', '*.json')], initialfile='MES-pipeline.json')
+        if path:
+            try:
+                save_pipeline(path, self.pipeline_snapshot())
+                self.status.set('Saved instrument, room, effects, arp, generative controls and learned model together.')
+            except (OSError, ValueError, tk.TclError) as error:
+                self.show_error(error)
+
+    def apply_pipeline(self, pipeline):
+        if not isinstance(pipeline, Pipeline):
+            raise ValueError('Expected a validated MES pipeline.')
+        reconnect = self.live.input is not None and self.live.auto_connect_enabled.get() == 'On'
+        self.stop(announce=False)
+        if self.live._cleanup_failed:
+            raise RuntimeError('Device cleanup must finish before loading a pipeline. Press Stop and try again.')
+        self.live.set_generative(GenerativeSettings())
+        self.live.generative.import_model(pipeline.model)
+        self.apply_preset(pipeline.instrument)
+        self.preset_name.set(pipeline.name)
+        self.effects.apply(pipeline.effects)
+        self.bpm.set(str(pipeline.arp.bpm))
+        self.live.arp_enabled.set('On' if pipeline.arp.enabled else 'Off')
+        self.live.division.set(pipeline.arp.division)
+        self.live.direction.set(pipeline.arp.direction)
+        self.live.octaves.set(str(pipeline.arp.octaves))
+        self.live.latch.set('On' if pipeline.arp.latch else 'Off')
+        self.live.arp_gate = pipeline.arp.gate
+        self.live._arp_was_enabled = pipeline.arp.enabled
+        self.live.runtime.set_arp(pipeline.arp)
+        self.generative_panel.apply(pipeline.generative, notify=False)
+        self.live.set_generative(pipeline.generative)
+        self.live.sync_generative()
+        self._awesome_undo = None
+        self.generative_panel.set_undo_available(False)
+        if reconnect:
+            self.live.schedule_auto_connect(resume=True)
+        self.status.set(f'Loaded pipeline: {pipeline.name}. Held notes and old effect tails cleared.')
+
+    def load_pipeline(self):
+        path = filedialog.askopenfilename(parent=self.root, title='Load entire MES pipeline',
+                                         filetypes=[('MES pipeline', '*.json')])
+        if path:
+            try:
+                self.apply_pipeline(load_pipeline(path))
+            except (OSError, ValueError, RuntimeError, tk.TclError) as error:
+                self.show_error(error)
 
     def refresh_presets(self):
         self.preset_options = {'Factory · ' + factory(k).name: factory(k) for k in INSTRUMENTS}
@@ -402,15 +521,18 @@ class Workshop:
         bpm = float(self.bpm.get())
         events = make_preview(preset, self.root_note, self.shape.get(), bpm)
         if self.live.arp_on:
-            events = ArpPerformance(tuple(dict.fromkeys(e.note for e in events)), self.live.settings())
-        if self.effects.current().enabled:
-            events = EffectPerformance(events, self.effects.current())
+            self.live.sync_generative()
+            events = ArpPerformance(tuple(dict.fromkeys(e.note for e in events)), self.live.settings(),
+                                    prediction=self.live.prediction_plan)
+        effects = self.live.effective_effects
+        if effects.enabled:
+            events = EffectPerformance(events, effects)
         return preset, events, bpm
 
-    def start_render(self, action):
-        self.stop(announce=False)
+    def start_render(self, action, snapshot=None):
         try:
-            preset, events, bpm = self.snapshot()
+            preset, events, bpm = snapshot if snapshot is not None else self.snapshot()
+            self.stop(announce=False)
             self.controller.submit(preset, events, action)
             self.status.set('Growing a sound… Stop cancels this preview.')
         except (ValueError, tk.TclError) as error:
@@ -435,15 +557,19 @@ class Workshop:
             self.start_render(('preview', None))
 
     def export_wav(self):
-        self.stop(announce=False)
-        path = filedialog.asksaveasfilename(parent=self.root, title='Export 48 kHz stereo WAV', defaultextension='.wav', filetypes=[('24-bit WAV', '*.wav')], initialfile='MES-preview.wav')
-        if path:
-            self.start_render(('wav', path))
+        try:
+            snapshot = self.snapshot()
+            self.stop(announce=False)
+            path = filedialog.asksaveasfilename(parent=self.root, title='Export 48 kHz stereo WAV', defaultextension='.wav', filetypes=[('24-bit WAV', '*.wav')], initialfile='MES-preview.wav')
+            if path:
+                self.start_render(('wav', path), snapshot=snapshot)
+        except (ValueError, tk.TclError) as error:
+            self.show_error(error)
 
     def export_midi(self):
-        self.stop(announce=False)
         try:
             preset, events, bpm = self.snapshot()
+            self.stop(announce=False)
             if isinstance(events, (ArpPerformance, EffectPerformance)):
                 events = events.midi_events()
             path = filedialog.asksaveasfilename(parent=self.root, title='Export editable MIDI notes', defaultextension='.mid', filetypes=[('Standard MIDI', '*.mid')], initialfile='MES-phrase.mid')
@@ -456,6 +582,7 @@ class Workshop:
     def poll(self):
         if self.live.poll():
             self.draw_keyboard()
+        self.generative_panel.update_status(self.live.generative.snapshot())
         for action, result, error in self.controller.drain():
             if error is not None:
                 self.show_error(error)
@@ -524,6 +651,7 @@ class Workshop:
 
     def close(self):
         self.stop(announce=False)
+        self.live.generative.close()
         self.controller.close()
         self.root.destroy()
 

@@ -1,0 +1,104 @@
+{
+  "kind": "mes-pipeline",
+  "schema_version": 1,
+  "name": "Moss current",
+  "routing": [
+    "instrument",
+    "room",
+    "deep_sea"
+  ],
+  "instrument": {
+    "name": "Approved wooden marimba",
+    "instrument": "marimba",
+    "attack_ms": 7.0,
+    "decay": 1.0,
+    "brightness": 1.0,
+    "mallet": 1.0,
+    "room": 1.0,
+    "output_db": -18.0,
+    "schema_version": 1
+  },
+  "effects": {
+    "enabled": true,
+    "reverb": 0.22,
+    "delay": 0.12,
+    "delay_ms": 312.5,
+    "feedback": 0.22,
+    "tone_hz": 4200,
+    "noise_cut_db": -75.0,
+    "decay_seconds": 2.8
+  },
+  "arp": {
+    "enabled": true,
+    "bpm": 96,
+    "division": "1/8",
+    "direction": "Up",
+    "octaves": 2,
+    "gate": 0.65,
+    "latch": false
+  },
+  "generative": {
+    "adaptive": true,
+    "predictive": true,
+    "fx_influence": 0.35,
+    "arp_influence": 0.5,
+    "surprise": 0.15,
+    "freeze_learning": false,
+    "lock_reverb": false,
+    "lock_delay": false,
+    "lock_tone": false,
+    "lock_feedback": true,
+    "seed": 731
+  },
+  "model": {
+    "version": 1,
+    "notes_seen": 12,
+    "counts": [
+      {
+        "interval": -4,
+        "rhythm": 1.0,
+        "count": 1
+      },
+      {
+        "interval": -3,
+        "rhythm": 0.5,
+        "count": 1
+      },
+      {
+        "interval": -3,
+        "rhythm": 1.0,
+        "count": 1
+      },
+      {
+        "interval": -2,
+        "rhythm": 0.5,
+        "count": 1
+      },
+      {
+        "interval": -2,
+        "rhythm": 2.0,
+        "count": 1
+      },
+      {
+        "interval": 2,
+        "rhythm": 2.0,
+        "count": 1
+      },
+      {
+        "interval": 3,
+        "rhythm": 1.0,
+        "count": 2
+      },
+      {
+        "interval": 4,
+        "rhythm": 1.0,
+        "count": 2
+      },
+      {
+        "interval": 5,
+        "rhythm": 1.0,
+        "count": 1
+      }
+    ]
+  }
+}

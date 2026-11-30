@@ -39,7 +39,7 @@ class NoteEvent:
         for value in (self.start, self.duration, self.pan, self.phase):
             if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
                 raise ValueError('Note timing, pan, and phase must be finite numbers.')
-        if not 0 <= self.start <= MAX_SECONDS or not .05 <= self.duration <= 12:
+        if not 0 <= self.start <= MAX_SECONDS or not .001 <= self.duration <= 12:
             raise ValueError('Note timing is outside the bounded preview range.')
         if not -1 <= self.pan <= 1:
             raise ValueError('Pan must be between -1 and 1.')

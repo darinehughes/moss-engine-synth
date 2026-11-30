@@ -1,10 +1,14 @@
 """Offline previews can share the same sample-clock arpeggiator as live playing."""
 from dataclasses import dataclass, replace
 import math
+from typing import TYPE_CHECKING
 import numpy as np
 from .engine import SR, RenderResult, cancel_check, render
 from .midi_runtime import ArpSettings, MidiRuntime, make_arp_events
 from .effects import FXSettings, StereoEffects
+
+if TYPE_CHECKING:
+    from .generative import PredictionPlan
 
 
 @dataclass(frozen=True)
@@ -13,9 +17,10 @@ class ArpPerformance:
     settings: ArpSettings
     bars: int = 2
     velocity: int = 72
+    prediction: 'PredictionPlan | None' = None
 
     def midi_events(self):
-        return make_arp_events(self.notes, self.settings, self.bars, self.velocity)
+        return make_arp_events(self.notes, self.settings, self.bars, self.velocity, self.prediction)
 
 
 @dataclass(frozen=True)
@@ -58,6 +63,7 @@ def render_performance(preset, events, cancel=None):
     events.midi_events()  # Shared input validation before allocating a buffer.
     runtime = MidiRuntime(preset)
     runtime.set_arp(settings)
+    runtime.set_prediction(events.prediction)
     runtime.set_preview_notes(list(events.notes), events.velocity)
     music_frames = round(events.bars*4*60/settings.bpm*SR)
     tail_frames = 5*SR

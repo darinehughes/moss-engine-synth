@@ -1,0 +1,372 @@
+"""Pipeline persistence and Workshop actions without devices, windows or workers."""
+from contextlib import ExitStack
+from copy import deepcopy
+from dataclasses import replace
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import MagicMock, Mock, patch
+
+import numpy as np
+from synth_workshop import live_panel as live_module, pipeline as pipeline_module, ui as ui_module
+from synth_workshop.effects import FXSettings
+from synth_workshop.generative import GenerativeController, GenerativeSettings
+from synth_workshop.generative_panel import GenerativePanel
+from synth_workshop.midi_runtime import ArpSettings
+from synth_workshop.performance import EffectPerformance
+from synth_workshop.pipeline import Pipeline, load_pipeline, save_pipeline
+from synth_workshop.presets import factory
+from test_live_panel import PanelFixture, Variable, message
+
+
+def learned_model():
+    controller = GenerativeController(GenerativeSettings(predictive=True, seed=812), threaded=False)
+    try:
+        for index, note in enumerate((60, 64, 67, 62, 65, 69, 60, 64, 67, 62, 65, 69)):
+            controller.observe(note, 70 + index, index * 15000)
+        controller.process_pending()
+        return controller.export_model()
+    finally:
+        controller.close()
+
+
+def complete_pipeline():
+    return Pipeline('A remembered coastal space',
+        factory('pad').changed(name='A soft pad', attack_ms=2100, decay=1.7, brightness=.74,
+                               mallet=.8, room=.42, output_db=-25.5),
+        FXSettings(enabled=True, reverb=.41, delay=.28, delay_ms=412, feedback=.39,
+                   tone_hz=3700, noise_cut_db=-66, decay_seconds=4.2),
+        ArpSettings(enabled=True, bpm=117, division='1/16', direction='As played', octaves=3,
+                    gate=.43, latch=True),
+        GenerativeSettings(adaptive=True, predictive=True, fx_influence=.63, arp_influence=.82,
+                           surprise=.14, freeze_learning=True, lock_reverb=True, lock_delay=False,
+                           lock_tone=True, lock_feedback=False, seed=294731),
+        learned_model())
+
+
+class FakeEffectsPanel:
+    def __init__(self, callback):
+        self.settings = FXSettings()
+        self.callback = callback
+
+    def current(self):
+        return self.settings
+
+    def apply(self, settings):
+        self.settings = settings
+        self.callback(settings)
+
+
+class WorkshopFixture:
+    def __init__(self, directory):
+        self.stack = ExitStack()
+        self.stack.enter_context(patch.object(live_module, 'GenerativeController',
+                                              side_effect=lambda: GenerativeController(threaded=False)))
+        self.stack.enter_context(patch.object(ui_module.tk, 'DoubleVar', Variable))
+        self.fixture = PanelFixture(directory)
+        app = self.app = object.__new__(ui_module.Workshop)
+        app.root, app.live = self.fixture.root, self.fixture.panel
+        app.silent = True
+        app.controller, app.player = Mock(), Mock()
+        app.finish_after = None
+        app._awesome_undo = None
+        app.loading = False
+        app.base_preset = factory().changed(name='My wooden sound', output_db=-27, room=.3)
+        app.bpm = app.live.bpm
+        app.values = {name: Variable(value=getattr(app.base_preset, name)) for name, *_ in ui_module.CONTROL_ROWS}
+        app.sliders = {name: MagicMock() for name in app.values}
+        app.value_labels = {name: MagicMock() for name in app.values}
+        for name in ('instrument', 'preset_name', 'sound_label', 'preset_choice', 'trim_label', 'status'):
+            setattr(app, name, Variable(value='My wooden sound'))
+        app.shape, app.root_note = Variable(value='Major chord'), 60
+        app.active_midi_notes = set()
+        app.draw_keyboard = Mock()
+        app.show_error = Mock()
+        app.effects = FakeEffectsPanel(app.effects_changed)
+        app.generative_panel = GenerativePanel(app.root, app.generative_changed, app.status.set,
+            on_awesome=app.make_awesome, on_undo=app.undo_awesome, on_forget=app.forget_learning,
+            on_save_pipeline=app.save_pipeline, on_load_pipeline=app.load_pipeline)
+        app.live.set_preset(app.base_preset)
+        app.live.runtime.render(1)
+
+    def assert_no_hardware(self, test):
+        for mock in (self.fixture.list_midi, self.fixture.list_audio, self.fixture.list_winmm_audio,
+                     self.fixture.create_input, self.fixture.create_output, self.fixture.create_winmm_output):
+            mock.assert_not_called()
+        test.assertIsNone(self.app.live.generative._thread)
+
+    def close(self):
+        try:
+            self.fixture.close()
+            self.app.live.generative.close()
+        finally:
+            self.stack.close()
+
+
+class PipelineFileTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.path = Path(self.directory.name) / 'coastal-pipeline.json'
+        self.pipeline = complete_pipeline()
+
+    def test_round_trip_preserves_entire_pipeline_and_model(self):
+        save_pipeline(self.path, self.pipeline)
+        loaded = load_pipeline(self.path)
+        self.assertEqual(loaded, self.pipeline)
+        self.assertEqual(loaded.to_dict(), self.pipeline.to_dict())
+        self.assertEqual(loaded.arp.gate, .43)
+        self.assertTrue(loaded.generative.freeze_learning)
+        self.assertEqual(loaded.generative.seed, 294731)
+        self.assertGreater(sum(item['count'] for item in loaded.model['counts']), 4)
+        self.assertEqual(json.loads(self.path.read_text())['routing'], ['instrument', 'room', 'deep_sea'])
+
+    def test_saved_model_reproduces_seeded_prediction_choices(self):
+        save_pipeline(self.path, self.pipeline)
+        loaded = load_pipeline(self.path)
+        before = GenerativeController(self.pipeline.generative, self.pipeline.effects, threaded=False)
+        after = GenerativeController(loaded.generative, loaded.effects, threaded=False)
+        self.addCleanup(before.close)
+        self.addCleanup(after.close)
+        before.import_model(self.pipeline.model)
+        after.import_model(loaded.model)
+        expected, actual = before.snapshot().plan, after.snapshot().plan
+        self.assertEqual(len(actual.intervals), 64)
+        self.assertEqual((actual.intervals, actual.rhythms, actual.use),
+                         (expected.intervals, expected.rhythms, expected.use))
+
+    def test_pipeline_detaches_caller_model_and_serialized_model(self):
+        original = learned_model()
+        snapshot = replace(self.pipeline, model=original)
+        expected = deepcopy(snapshot.model)
+        original['counts'][0]['count'] = 999
+        self.assertEqual(snapshot.model, expected)
+        exported = snapshot.to_dict()
+        exported['model']['counts'][0]['count'] = 999
+        self.assertEqual(snapshot.model, expected)
+
+    def test_strict_schema_routing_and_parameter_validation(self):
+        cases = (
+            ('extra top-level field', lambda d: d.update(extra=True)),
+            ('missing top-level field', lambda d: d.pop('model')),
+            ('wrong format', lambda d: d.update(kind='other')),
+            ('boolean schema', lambda d: d.update(schema_version=True)),
+            ('future schema', lambda d: d.update(schema_version=2)),
+            ('routing order', lambda d: d.update(routing=['deep_sea', 'instrument', 'room'])),
+            ('routing type', lambda d: d.update(routing='instrument,room,deep_sea')),
+            ('control character name', lambda d: d.update(name='bad\nname')),
+            ('instrument field missing', lambda d: d['instrument'].pop('room')),
+            ('FX field missing', lambda d: d['effects'].pop('feedback')),
+            ('arp field missing', lambda d: d['arp'].pop('gate')),
+            ('generative field missing', lambda d: d['generative'].pop('seed')),
+            ('instrument NaN', lambda d: d['instrument'].update(output_db=float('nan'))),
+            ('FX infinity', lambda d: d['effects'].update(delay=float('inf'))),
+            ('arp NaN', lambda d: d['arp'].update(gate=float('nan'))),
+            ('generative NaN', lambda d: d['generative'].update(surprise=float('nan'))),
+            ('seed type', lambda d: d['generative'].update(seed=True)),
+        )
+        for label, corrupt in cases:
+            with self.subTest(label=label):
+                data = self.pipeline.to_dict()
+                corrupt(data)
+                with self.assertRaises(ValueError):
+                    Pipeline.from_dict(data)
+
+    def test_rejects_malformed_or_unbounded_learned_model(self):
+        cases = (
+            ('model shape', []),
+            ('version', {'version': True, 'notes_seen': 0, 'counts': []}),
+            ('note count', {'version': 1, 'notes_seen': -1, 'counts': []}),
+            ('raw pitches', {'version': 1, 'notes_seen': 1, 'counts': [], 'notes': [60]}),
+            ('interval', {'version': 1, 'notes_seen': 1, 'counts': [{'interval': 13, 'rhythm': 1., 'count': 1}]}),
+            ('NaN rhythm', {'version': 1, 'notes_seen': 1, 'counts': [{'interval': 1, 'rhythm': float('nan'), 'count': 1}]}),
+            ('float weight', {'version': 1, 'notes_seen': 2, 'counts': [{'interval': 1, 'rhythm': 1., 'count': 1.5}]}),
+            ('duplicate', {'version': 1, 'notes_seen': 2, 'counts': [{'interval': 1, 'rhythm': 1., 'count': 1}] * 2}),
+            ('too much evidence', {'version': 1, 'notes_seen': 1, 'counts': [{'interval': 1, 'rhythm': 1., 'count': 2}]}),
+            ('weight cap', {'version': 1, 'notes_seen': 1000, 'counts': [{'interval': 1, 'rhythm': 1., 'count': 257}]}),
+            ('bin cap', {'version': 1, 'notes_seen': 1000, 'counts': [{}] * 76}),
+        )
+        for label, model in cases:
+            with self.subTest(label=label):
+                data = self.pipeline.to_dict()
+                data['model'] = model
+                with self.assertRaises(ValueError):
+                    Pipeline.from_dict(data)
+
+    def test_file_size_encoding_json_and_nan_are_rejected(self):
+        data = self.pipeline.to_dict()
+        data['effects']['reverb'] = float('nan')
+        for content in (b' ' * (pipeline_module.MAX_BYTES + 1), b'\xff\xfe\xff', b'{bad json',
+                        ('[' * 1100 + '0' + ']' * 1100).encode(), json.dumps(data).encode()):
+            with self.subTest(size=len(content)):
+                self.path.write_bytes(content)
+                with self.assertRaises(ValueError):
+                    load_pipeline(self.path)
+
+    def test_failed_save_leaves_previous_file_intact(self):
+        save_pipeline(self.path, self.pipeline)
+        before = self.path.read_bytes()
+        invalid = replace(self.pipeline)
+        invalid.model['counts'][0]['count'] = -1
+        with self.assertRaises(ValueError):
+            save_pipeline(self.path, invalid)
+        self.assertEqual(self.path.read_bytes(), before)
+        self.assertEqual(load_pipeline(self.path), self.pipeline)
+
+
+class PipelineWorkshopTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.fixture = WorkshopFixture(self.directory.name)
+        self.addCleanup(self.fixture.close)
+        self.app = self.fixture.app
+
+    def test_make_awesome_and_undo_preserve_locks_and_instrument_output(self):
+        app = self.app
+        base = FXSettings(enabled=True, reverb=.41, delay=.17, feedback=.48, tone_hz=3200)
+        settings = GenerativeSettings(fx_influence=.8, arp_influence=.21, surprise=.32,
+                                      lock_reverb=True, lock_delay=False, lock_tone=False,
+                                      lock_feedback=True, seed=917)
+        app.effects.apply(base)
+        app.generative_panel.apply(settings)
+        original = app.current()
+        app.make_awesome()
+        enhanced = app.effects.current()
+        self.assertEqual(enhanced.reverb, base.reverb)
+        self.assertEqual(enhanced.feedback, base.feedback)
+        self.assertNotEqual(enhanced.delay, base.delay)
+        self.assertNotEqual(enhanced.tone_hz, base.tone_hz)
+        self.assertTrue(app.generative_panel.current().adaptive)
+        self.assertTrue(app.generative_panel._undo_available)
+        self.assertEqual(app.current(), original)
+        self.assertEqual(app.current().output_db, -27)
+        app.undo_awesome()
+        self.assertEqual(app.effects.current(), base)
+        self.assertEqual(app.generative_panel.current(), settings)
+        self.assertEqual(app.live.generative_settings, settings)
+        self.assertFalse(app.generative_panel._undo_available)
+        self.assertEqual(app.current(), original)
+        app.undo_awesome()  # Repeated Undo has no further effect.
+        self.assertEqual(app.effects.current(), base)
+        app.show_error.assert_not_called()
+        self.fixture.assert_no_hardware(self)
+
+    def test_restore_approved_clears_generative_model_and_extra_effects(self):
+        app = self.app
+        app.apply_pipeline(complete_pipeline())
+        app.bpm.set('')  # Recovery also works while the editable tempo is incomplete.
+        app.restore_approved()
+        self.assertEqual(app.current(), factory())
+        self.assertEqual(app.effects.current(), FXSettings())
+        self.assertEqual(app.generative_panel.current(), GenerativeSettings())
+        self.assertEqual(app.live.generative_settings, GenerativeSettings())
+        self.assertEqual(app.live.generative.export_model(), {'version': 1, 'notes_seen': 0, 'counts': []})
+        self.assertFalse(app.generative_panel._undo_available)
+        self.assertFalse(app.live.arp_on)
+        self.assertEqual(app.live.latch.get(), 'Off')
+        self.assertEqual(app.live.arp_gate, .65)
+        self.assertEqual(app.live.settings(), ArpSettings())
+        self.fixture.assert_no_hardware(self)
+
+    def test_incomplete_tempo_does_not_block_effects_or_pipeline_recall(self):
+        app = self.app
+        for tempo in ('', 'not a tempo', 'nan', '200'):
+            with self.subTest(tempo=tempo):
+                app.bpm.set(tempo)
+                app.effects.apply(FXSettings(enabled=True, reverb=.3))
+                app.generative_panel.apply(GenerativeSettings(adaptive=True))
+                self.assertTrue(app.live.generative_settings.adaptive)
+                target = complete_pipeline()
+                app.apply_pipeline(target)
+                self.assertEqual(app.live.settings(), target.arp)
+                self.assertEqual(app.pipeline_snapshot().name, target.name)
+        self.fixture.assert_no_hardware(self)
+
+    def test_make_awesome_from_bypass_and_undo_restore_the_dry_state(self):
+        app = self.app
+        settings = GenerativeSettings(lock_reverb=True, lock_delay=True, lock_tone=True, lock_feedback=True)
+        app.generative_panel.apply(settings)
+        base, instrument = app.effects.current(), app.current()
+        self.assertFalse(base.enabled)
+        app.make_awesome()
+        self.assertEqual(app.effects.current(), replace(base, enabled=True))
+        self.assertTrue(app.generative_panel.current().adaptive)
+        self.assertEqual(app.current(), instrument)
+        app.undo_awesome()
+        self.assertEqual(app.effects.current(), base)
+        self.assertEqual(app.live.effective_effects, base)
+        self.assertEqual(app.generative_panel.current(), settings)
+        self.assertEqual(app.current(), instrument)
+        self.fixture.assert_no_hardware(self)
+
+    def test_stopped_pipeline_apply_clears_notes_tails_and_preserves_all_settings(self):
+        app, target = self.app, complete_pipeline()
+        app.live.runtime.submit_message(message(0x90, 60, 100))
+        app.live.runtime.render(512)
+        self.assertGreater(app.live.runtime.active_voice_count, 0)
+        # Seed a real effect tail in memory, without playback or a worker.
+        app.live._effects.set_settings(FXSettings(enabled=True, reverb=.4, delay=.3))
+        impulse = np.zeros((256, 2), np.float32)
+        impulse[0] = .2
+        app.live._effects.process(impulse)
+        app.apply_pipeline(target)
+        self.assertEqual(app.current(), target.instrument)
+        self.assertEqual(app.effects.current(), target.effects)
+        self.assertEqual(app.live.settings(), target.arp)
+        self.assertEqual(app.generative_panel.current(), target.generative)
+        self.assertEqual(app.live.generative.export_model(), target.model)
+        self.assertEqual(app.live.runtime.active_voice_count, 0)
+        np.testing.assert_array_equal(app.live._render_audio(1024), np.zeros((1024, 2), np.float32))
+        self.assertEqual(app.live.runtime.arp, target.arp)
+        saved = app.pipeline_snapshot()
+        self.assertEqual(saved.name, target.name)
+        for field in ('instrument', 'effects', 'arp', 'generative', 'model'):
+            self.assertEqual(getattr(saved, field), getattr(target, field))
+        self.assertFalse(app.root.timers)
+        self.fixture.assert_no_hardware(self)
+
+    def test_bad_pipeline_load_is_atomic_for_ui_model_and_transport(self):
+        app = self.app
+        app.apply_pipeline(complete_pipeline())
+        before = app.pipeline_snapshot().to_dict()
+        app.stop = Mock(wraps=app.stop)
+        path = Path(self.directory.name) / 'bad-pipeline.json'
+        malformed = deepcopy(before)
+        malformed['model']['counts'][0]['count'] = 100000
+        path.write_text(json.dumps(malformed))
+        with patch.object(ui_module.filedialog, 'askopenfilename', return_value=str(path)):
+            app.load_pipeline()
+        app.show_error.assert_called_once()
+        self.assertIsInstance(app.show_error.call_args.args[0], ValueError)
+        app.stop.assert_not_called()
+        self.assertEqual(app.pipeline_snapshot().to_dict(), before)
+        self.fixture.assert_no_hardware(self)
+
+    def test_export_captures_effective_fx_before_stop_clears_recent_activity(self):
+        app = self.app
+        base = FXSettings(enabled=True, reverb=.35, delay=.2, tone_hz=4500)
+        app.effects.apply(base)
+        app.generative_panel.apply(GenerativeSettings(adaptive=True, fx_influence=1))
+        for index, note in enumerate((60, 64, 67, 62)):
+            app.live.generative.observe(note, 100, index * 16000)
+        app.live.generative.process_pending()
+        app.live.sync_generative()
+        effective = app.live.effective_effects
+        self.assertNotEqual(effective, base)
+        with patch.object(ui_module.filedialog, 'asksaveasfilename', return_value='headless-export.wav'):
+            app.export_wav()
+        app.controller.submit.assert_called_once()
+        preset, performance, action = app.controller.submit.call_args.args
+        self.assertIsInstance(performance, EffectPerformance)
+        self.assertEqual(performance.effects, effective)
+        self.assertEqual(action, ('wav', 'headless-export.wav'))
+        self.assertEqual(app.live.effective_effects, base)
+        self.assertEqual(preset, app.current())
+        app.show_error.assert_not_called()
+        self.fixture.assert_no_hardware(self)
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -374,5 +374,153 @@ class ArpeggiatorTests(unittest.TestCase):
         self.assertFalse(synth.active)
 
 
+class ObservationTests(unittest.TestCase):
+    def test_only_accepted_human_onsets_are_observed_and_clock_always_advances(self):
+        notes, advances = [], []
+        runtime = MidiRuntime(synth=FakeSynth(), on_note=lambda *event: notes.append(event),
+                              on_advance=advances.append)
+        runtime.set_channel(2)
+        runtime.submit_message(message(0x91, 60, 90))
+        runtime.submit_message(message(0x92, 20, 90))
+        runtime.submit_message(message(0xf8))
+        runtime.submit_message(message(0x92, 60, 90))
+        runtime.render(64)
+        self.assertEqual(notes, [(60, 90, 0)])
+        runtime.submit_message(message(0x92, 60, 0))
+        runtime.set_preview_notes([60, 64], 72)
+        runtime.render(32)
+        self.assertEqual(notes, [(60, 90, 0), (60, 72, 64), (64, 72, 64)])
+        runtime.set_preview_notes([60, 64, 67], 72)
+        runtime.set_arp(ArpSettings(enabled=True, bpm=120))
+        runtime.render(16000)
+        runtime.render(16000)
+        self.assertEqual(notes[-1], (67, 72, 96))
+        self.assertEqual(len(notes), 4)  # Generated arp notes never feed the learner.
+        runtime.clear_preview_notes()
+        runtime.panic()
+        runtime.render(32)
+        self.assertEqual(advances, [64, 96, 16096, 32096, 32128])
+
+    def test_observation_failure_does_not_change_audio_or_stop_render(self):
+        def fail(*args):
+            raise RuntimeError('observer unavailable')
+        observed = MidiRuntime(on_note=fail, on_advance=fail)
+        plain = MidiRuntime()
+        for runtime in (observed, plain):
+            runtime.set_preview_notes([60, 64])
+        for _ in range(4):
+            np.testing.assert_array_equal(observed.render(480), plain.render(480))
+        notices = observed.poll_notifications()
+        self.assertEqual(len([n for n in notices if n['type'] == 'observation_error']), 1)
+        with self.assertRaises(ValueError):
+            MidiRuntime(synth=FakeSynth(), on_note=42)
+
+
+def prediction_plan(intervals=(0, 7, -3, 12, -4), rhythms=(.5, 1., 2.), *, use=True, revision=1):
+    from synth_workshop.generative import PredictionPlan
+    return PredictionPlan(intervals=tuple(intervals[i % len(intervals)] for i in range(64)),
+                          rhythms=tuple(float(rhythms[i % len(rhythms)]) for i in range(64)),
+                          use=(use,)*64, revision=revision)
+
+
+class PredictiveArpeggiatorTests(unittest.TestCase):
+    def test_actual_learned_transition_plan_drives_the_allowed_arp_pattern(self):
+        from synth_workshop.generative import GenerativeController, GenerativeSettings
+        settings = GenerativeSettings(predictive=True, surprise=0, arp_influence=1)
+        controller = GenerativeController(settings, threaded=False)
+        self.addCleanup(controller.close)
+        controller.configure(settings, bpm=120, division='1/8')
+        for index, note in enumerate((48, 50, 52, 54, 56, 58)):
+            controller.observe(note, 72, index*12000)
+        controller.process_pending()
+        plan = controller.snapshot().plan
+        self.assertEqual(set(plan.intervals), {2})
+        self.assertEqual(set(plan.rhythms), {1.0})
+        runtime, synth = create()
+        runtime.set_arp(ArpSettings(enabled=True, bpm=120))
+        runtime.set_prediction(plan)
+        runtime.set_preview_notes([60, 62, 64, 66, 68])
+        for _ in range(6):
+            runtime.render(12000)
+        self.assertEqual([e[3] for e in synth.events if e[1] == 'on'], [60, 62, 64, 66, 68, 68])
+
+    def test_predictions_choose_only_held_octaves_and_use_sample_aligned_rhythms(self):
+        runtime, synth = create()
+        runtime.set_arp(ArpSettings(enabled=True, bpm=120, octaves=2, gate=.5))
+        runtime.set_prediction(prediction_plan())
+        runtime.render(300)
+        self.assertFalse(synth.active)  # A plan alone cannot start playback.
+        runtime.set_preview_notes([60, 64, 67])
+        for _ in range(10):
+            runtime.render(12000)
+        ons = [e for e in synth.events if e[1] == 'on']
+        self.assertEqual([(e[0]-300, e[3]) for e in ons[:5]],
+                         [(0, 60), (6000, 67), (18000, 64), (42000, 76), (48000, 72)])
+        self.assertTrue(all(e[3] in {60, 64, 67, 72, 76, 79} for e in ons))
+        self.assertIn((3300, 'off', 0, 60), synth.events)
+        runtime.clear_preview_notes()
+        count = len(ons)
+        runtime.render(16000)
+        self.assertEqual(len([e for e in synth.events if e[1] == 'on']), count)
+        self.assertFalse(synth.active)
+
+    def test_empty_and_unused_predictions_preserve_original_samples(self):
+        from synth_workshop.generative import PredictionPlan
+        for plan in (None, PredictionPlan(), prediction_plan(use=False)):
+            with self.subTest(plan=plan):
+                ordinary, predicted = MidiRuntime(), MidiRuntime()
+                for runtime in (ordinary, predicted):
+                    runtime.set_arp(ArpSettings(enabled=True, bpm=137, direction='Up & down'))
+                    runtime.set_preview_notes([60, 64, 67])
+                predicted.set_prediction(plan)
+                for _ in range(100):
+                    np.testing.assert_array_equal(predicted.render(480), ordinary.render(480))
+
+    def test_prediction_clock_is_invariant_to_variable_audio_blocks(self):
+        def capture(sizes):
+            runtime, synth = create()
+            runtime.set_arp(ArpSettings(enabled=True, bpm=137, octaves=2))
+            runtime.set_prediction(prediction_plan())
+            runtime.set_preview_notes([60, 64, 67])
+            remaining, index, audio = 160000, 0, []
+            while remaining:
+                count = min(remaining, sizes[index % len(sizes)])
+                audio.append(runtime.render(count))
+                remaining -= count
+                index += 1
+            return np.concatenate(audio), synth.events
+        reference, expected = capture((16000,))
+        for sizes in ((480,), (1, 127, 256, 960, 512, 73)):
+            audio, events = capture(sizes)
+            self.assertEqual(events, expected)
+            np.testing.assert_array_equal(audio, reference)
+
+    def test_plan_updates_keep_current_boundary_and_panic_retains_configuration(self):
+        runtime, synth = create()
+        runtime.set_arp(ArpSettings(enabled=True, bpm=120, latch=True))
+        runtime.submit_message(message(0x90, 60, 80))
+        runtime.submit_message(message(0x90, 67, 80))
+        runtime.render(4000)
+        plan = prediction_plan(intervals=(7,), rhythms=(.5,))
+        runtime.set_prediction(plan)
+        runtime.render(9000)
+        self.assertEqual([(e[0], e[3]) for e in synth.events if e[1] == 'on'], [(0, 60), (12000, 67)])
+        runtime.submit_message(message(0x80, 60))
+        runtime.submit_message(message(0x80, 67))
+        runtime.render(10000)
+        self.assertGreater(len([e for e in synth.events if e[1] == 'on']), 2)
+        updated = prediction_plan(revision=2)
+        runtime.set_prediction(updated)
+        runtime.panic()
+        runtime.render(16000)
+        self.assertIs(runtime.prediction, updated)
+        self.assertFalse(synth.active)
+        count = len(synth.events)
+        runtime.render(16000)
+        self.assertEqual(len(synth.events), count)
+        with self.assertRaises(ValueError):
+            runtime.set_prediction(object())
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

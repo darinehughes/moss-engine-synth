@@ -17,6 +17,8 @@ your experiment. It runs independently of the game.
 - USB MIDI input with velocity, sustain, channel selection, and MIDI Learn.
 - A sample-clock arpeggiator with tempo, step division, direction, octaves, and latch.
 - Optional Deep Sea reverb, delay, echo low-pass, and gentle noise-cut controls.
+- A Generative panel with adaptive effects, a predictive arp, and reversible Make Awesome.
+- Save/load the complete sound pipeline, including the learned interval/rhythm model.
 - Explicit playback and an always-visible Stop control. No autoplay.
 
 The wooden marimba preserves the approved rapidly damped upper modes, soft
@@ -110,7 +112,7 @@ sixteenth steps, direction, one to three octaves, and optional latch. Hold MIDI
 notes; there is no separate Play action for MIDI. Latch On keeps the pattern
 going after release. The chord dropdown applies to mouse previews; MIDI uses the
 notes you hold. Click a keyboard key / Play selection to use the selected chord or
-phrase's pitches. Gate is 65%. WAV/MIDI exports capture two bars; WAV includes
+phrase's pitches. Gate defaults to 65%. WAV/MIDI exports capture two bars; WAV includes
 release and effect tails. MIDI contains notes and timing, not the sound effects.
 
 Theme changes are visual only. The separate **DEEP SEA SPACE** rack starts in
@@ -119,6 +121,62 @@ low-pass tone, and noise cut. The noise cut softly gates quiet effect input; it
 is not a recording denoiser. **Dry / clear tails** bypasses the extra effects.
 Instrument room remains independent. FX settings save/load separately from
 instrument presets. **Restore approved wooden marimba** also bypasses Deep Sea FX.
+
+## Generative and Make Awesome
+
+Scroll to **06 GENERATIVE**. Both modes start Off. Everything runs locally;
+there are no accounts, model downloads, recordings, or service calls.
+
+- **Adaptive FX** gently changes reverb, delay, tone and optionally feedback in
+  response to recent note density, velocity and register. Sparse playing gets
+  more space; busy playing gets tighter. **FX influence** controls the amount.
+  The Deep Sea knobs remain your base values; the panel shows the effective
+  values. Lock any of these four parameters; feedback is locked by default.
+- **Predictive Arp** turns the arp on. Play a short sequence to teach it interval
+  and rhythm tendencies, then hold a chord to hear variations using only those
+  notes and the selected octaves. It uses normal arpeggiation until it has at
+  least four learned transitions. **Prediction influence** blends predicted
+  steps with the normal pattern; **Surprise** adds variety. It cannot start a
+  performance without held, latched or explicitly previewed notes.
+- **Make Awesome** makes a restrained space/echo adjustment based on your recent
+  playing and enables Adaptive FX. If the arp is already on, it enables
+  prediction too. It respects locks and leaves instrument/output controls alone.
+  **Undo** restores the previous effects and generative settings. With no recent
+  playing, the button uses a modest general-purpose starting point.
+- **Freeze learning** preserves the learned interval/rhythm distribution while
+  you keep playing; Adaptive FX still follows current activity. **Clear learning**
+  starts a fresh model. Learning depth shows accumulated evidence, not a musical
+  quality score. This is a small statistical learner, not a cloud music model.
+
+Turning Adaptive FX on or clicking Make Awesome enables the effect rack.
+You can still bypass it with **Dry / clear tails**. Stop clears held notes,
+tails and recent adaptive influence, but retains learned memory. **Restore
+approved wooden marimba** also clears learning, disables both generative modes,
+turns arp/latch off and restores the protected instrument.
+
+## Save the whole pipeline
+
+Use the experiment name field above, then **Save Pipeline...** in Generative.
+One portable JSON file contains the instrument and output level, original room,
+all Deep Sea FX settings and bypass, BPM/arp/gate/latch, generative controls,
+parameter locks, seed and learned interval/rhythm statistics. **Load Pipeline...**
+restores them together. Instrument-only Save and FX-only Save remain available.
+
+Recall starts with clean notes and effect buffers. An already connected Auto On
+MIDI session reconnects; a stopped session stays stopped. Device names, MIDI CC
+assignments, theme, current held notes and delay/reverb audio are not part of a
+sound preset. The saved routing is the existing instrument -> room -> Deep Sea
+chain. Base FX and the learned model are recovered; transient adaptive movement
+resumes from new playing. This is not an editable pedal-order graph yet.
+
+An optional [Moss current pipeline](pipeline_presets/Moss-current.json) includes
+a small original learned pattern and restrained effects. Load it explicitly,
+then play or hold a chord; it is never loaded automatically.
+
+WAV/MIDI arp export freezes the current prediction plan into two bars. WAV also
+uses the current effective FX values and adds tails. This captures a preview,
+not a recording of an evolving live performance. MIDI carries notes and timing;
+save the pipeline alongside it to retain the sound.
 
 For a visible editor that cannot play audio:
 
@@ -147,8 +205,11 @@ installer or VST.
 The original factory/offline renderer remains unchanged. The original 0.1.0
 checks are retained in [VERIFICATION.json](VERIFICATION.json).
 Version 0.2.2 repairs skipped automatic MIDI connection, including early previews,
-late controllers, and reconnection after device changes. The latest checks are
-recorded in [VERIFICATION-0.2.2.json](VERIFICATION-0.2.2.json).
+late controllers, and reconnection after device changes. Version 0.3.0 adds local
+adaptive effects, predictive arpeggiation, Make Awesome/Undo, and full pipeline
+presets. Headless validation is recorded in
+[VERIFICATION-0.3.0.json](VERIFICATION-0.3.0.json); the new panel and sound changes
+still need the owner's GUI and listening checks.
 
 ## Moss Engine family
 

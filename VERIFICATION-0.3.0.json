@@ -1,0 +1,219 @@
+{
+  "application": "Moss Engine Synth",
+  "version": "0.3.0",
+  "verification_date": "2026-11-29",
+  "headless_tests": {
+    "passed": 208,
+    "failed": 0,
+    "seconds": 4.219,
+    "command": "python -m unittest discover -s tests -v"
+  },
+  "features": [
+    "Opt-in local adaptive FX with parameter locks and stable base knobs",
+    "Bounded learned interval/rhythm predictions using held/latched pitches and octaves",
+    "Make Awesome based on recent playing, with one-step Undo and unchanged output control",
+    "Generative panel with influence, surprise, learning freeze and clear",
+    "Portable complete pipeline JSON including instrument, room, FX, arp, generative settings and model",
+    "Optional Moss current starting pipeline; never automatically loaded"
+  ],
+  "regressions": [
+    "Default-Off live audio remains sample-exact and does not train the model",
+    "Generated arp notes never feed learning; audio hooks never wait for learner locks",
+    "Predictive live scheduling and MIDI guide agree at 240/480/960-frame blocks",
+    "Adaptive FX reach processor while the user base values stay unchanged",
+    "Stop clears pending adaptive targets, notes and tails while retaining learned statistics",
+    "Full pipeline and name recover; loading clears old held notes and effect tails",
+    "Invalid pipeline files are rejected before changing UI, model or transport",
+    "Make Awesome respects locks and instrument output; Undo restores prior FX and controls",
+    "Approved recovery clears learning, generative modes, standard arp/latch and extra effects",
+    "WAV export captures effective effects before Stop resets recent activity"
+  ],
+  "generative_dsp_smoke": {
+    "ok": true,
+    "sample_rate": 48000,
+    "channels": 2,
+    "dtype": "float32",
+    "frames": 811375,
+    "seconds": 16.903645833333332,
+    "frame_aligned": true,
+    "finite": true,
+    "peak": 0.06992313265800476,
+    "peak_dbfs": -23.107582458271523,
+    "peak_ceiling": 0.5011872336272722,
+    "last_frame_zero": true,
+    "human_observations": 32,
+    "learned_transition_weight": 31,
+    "plan_slots": 64,
+    "prediction_slots_used": 61,
+    "allowed_pitches": [
+      60,
+      64,
+      67,
+      72,
+      76,
+      79
+    ],
+    "rendered_pitches": [
+      60,
+      64,
+      67,
+      72,
+      76,
+      79
+    ],
+    "midi_events": 30,
+    "effective_effects": {
+      "enabled": true,
+      "reverb": 0.492420634920635,
+      "delay": 0.20095238095238094,
+      "delay_ms": 525,
+      "feedback": 0.48,
+      "tone_hz": 2622.1428571428573,
+      "noise_cut_db": -72,
+      "decay_seconds": 6.0
+    },
+    "model_sha256": "ac147f45b2d111339502c153a3aa5356ec9c50f8e99c29c0ff42e803cc77c43a",
+    "scheduling": {
+      "240": {
+        "note_ons": 30,
+        "note_offs": 30,
+        "guide_exact": true,
+        "events_exact_across_blocks": true
+      },
+      "480": {
+        "note_ons": 30,
+        "note_offs": 30,
+        "guide_exact": true,
+        "events_exact_across_blocks": true
+      },
+      "960": {
+        "note_ons": 30,
+        "note_offs": 30,
+        "guide_exact": true,
+        "events_exact_across_blocks": true
+      }
+    },
+    "dsp_partitions": {
+      "240": {
+        "max_abs_vs_export": 0.0,
+        "median_render_ms": 0.13749999925494194,
+        "p95_render_ms": 0.2742000069702044,
+        "max_render_ms": 2.12239999382291,
+        "full_block_budget_ms": 5.0
+      },
+      "480": {
+        "max_abs_vs_export": 0.0,
+        "median_render_ms": 0.23520000104326755,
+        "p95_render_ms": 0.4118999931961298,
+        "max_render_ms": 2.116899995598942,
+        "full_block_budget_ms": 10.0
+      },
+      "960": {
+        "max_abs_vs_export": 0.0,
+        "median_render_ms": 0.4284000024199486,
+        "p95_render_ms": 0.7278999910340644,
+        "max_render_ms": 2.405799998086877,
+        "full_block_budget_ms": 20.0
+      }
+    },
+    "offline_render_cpu_seconds": 0.5,
+    "total_cpu_seconds": 2.125,
+    "wall_seconds": 2.1358705000020564,
+    "limitations": "Synthetic event/CPU check only; no GUI, audio device, actual MIDI traffic, or listening test."
+  },
+  "compilation": "all application/test Python files passed compile()",
+  "dependency_check": {
+    "application": "Moss Engine Synth",
+    "version": "0.3.0",
+    "python": "3.12.10",
+    "numpy": "2.4.3",
+    "soundfile": "0.13.1",
+    "tk": 8.6,
+    "windows_playback_available": true,
+    "factory_presets": 4,
+    "art_files_verified": 3,
+    "live_midi_backend": "Windows WinMM; devices not opened",
+    "live_audio_backends": [
+      "Windows WASAPI shared (default)",
+      "Windows WinMM compatibility"
+    ],
+    "arpeggiator": true,
+    "deep_sea_effects": true,
+    "generative_panel": true,
+    "adaptive_effects": true,
+    "predictive_arp": true,
+    "pipeline_presets": true,
+    "gui_opened": false,
+    "audio_played": false
+  },
+  "source_preservation": [
+    {
+      "source": "C:\\dev\\Pantheon\\tools\\tutorial\\compose_coastal_score.py",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\tools\\tutorial\\compose_coastal_score_v4.py",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\tools\\tutorial\\pcm_timeline.py",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\assets\\audio\\sources\\wood_marimba_v1\\preset.json",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\assets\\audio\\sources\\wood_marimba_v1\\README.md",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\assets\\audio\\sources\\wood_marimba_v1\\wood_marimba_v1_C4_dry.wav",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\assets\\audio\\sources\\wood_marimba_v1\\wood_marimba_v1_C4_room.wav",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:/dev/Pantheon/assets/branding/pantheon-title.png",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:/dev/Pantheon/assets/branding/PROVENANCE.json",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:/dev/Pantheon/artifacts/first-steps-tutorial/polish/stills/moss.jpg",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\artifacts\\first-steps-tutorial\\polish\\stills\\midnight.jpg",
+      "matches_read_only_snapshot": true
+    }
+  ],
+  "previous_audio_verification": "VERIFICATION-0.2.1.json",
+  "previous_connection_verification": "VERIFICATION-0.2.2.json",
+  "agent_hardware_access": {
+    "devices_opened": false,
+    "device_enumeration_performed": false,
+    "audio_played": false,
+    "visible_windows_opened": false,
+    "audio_settings_changed": false,
+    "packages_installed": false,
+    "network_music_services_used": false
+  },
+  "pending": [
+    "Owner Generative panel layout and interaction check",
+    "Owner adaptive/predictive/Make Awesome listening and playing acceptance",
+    "Owner WASAPI listening/latency acceptance",
+    "Installer and VST packaging"
+  ],
+  "limits": [
+    "Statistical interval/rhythm learner; no cloud AI or neural model",
+    "Fixed instrument-room-Deep Sea routing; no reorderable plugin/pedal graph",
+    "Pipeline restores settings and model, not held notes or effect-tail audio",
+    "Arp export freezes a two-bar prediction/FX snapshot, not a live performance recording",
+    "Synthetic CPU timings do not establish device latency or glitch-free playback"
+  ]
+}

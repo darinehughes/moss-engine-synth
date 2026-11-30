@@ -8,6 +8,9 @@ from unittest.mock import MagicMock, patch
 import numpy as np
 from synth_workshop import live_panel as panel_module
 from synth_workshop.engine import NoteEvent
+from synth_workshop.effects import FXSettings
+from synth_workshop.generative import GenerativeController, GenerativeSettings
+from synth_workshop.midi_runtime import MidiRuntime
 from synth_workshop.presets import factory
 from synth_workshop.windows_io import Device
 from synth_workshop.wasapi_io import Device as SharedDevice
@@ -106,6 +109,7 @@ class PanelFixture:
         self.path = Path(directory)/'midi-mappings.json'
         self.stack = ExitStack()
         self.stack.enter_context(patch.object(panel_module.tk, 'StringVar', Variable))
+        self.stack.enter_context(patch.object(panel_module, 'GenerativeController', side_effect=lambda: GenerativeController(threaded=False)))
         self.stack.enter_context(patch.object(panel_module.windows_io, '_NativeAPI', side_effect=AssertionError('No hardware')))
         self.stack.enter_context(patch.object(panel_module.wasapi_io, '_NativeAPI', side_effect=AssertionError('No hardware'), create=True))
         self.list_midi = self.stack.enter_context(patch.object(panel_module.windows_io, 'list_midi_inputs', return_value=[Device(2, 'USB keys')]))
@@ -132,6 +136,7 @@ class PanelFixture:
 
     def close(self):
         self.panel.stop()
+        self.panel.generative.close()
         self.stack.close()
 
 
@@ -157,6 +162,94 @@ class LivePanelTests(unittest.TestCase):
         self.panel.buffer_combo.configure.assert_called_with(state='disabled')
         self.assertFalse(self.panel.active)
         self.assertIsNone(self.panel.input)
+
+    def test_generative_off_preserves_audio_exactly_and_does_not_train(self):
+        ordinary = MidiRuntime(factory())
+        for runtime in (self.panel.runtime, ordinary):
+            runtime.set_preview_notes([60, 64], 72)
+        for index in range(24):
+            if index == 12:
+                self.panel.runtime.clear_preview_notes()
+                ordinary.clear_preview_notes()
+            np.testing.assert_array_equal(self.panel._render_audio(480), ordinary.render(480))
+            self.panel.poll()
+        self.assertIsNone(self.panel.prediction_plan)
+        self.assertIsNone(self.panel.runtime.prediction)
+        self.assertEqual(self.panel.generative.export_model()['counts'], [])
+        self.assertEqual(self.panel.generative.snapshot().notes_seen, 0)
+        self.fixture.create_input.assert_not_called()
+        self.fixture.create_output.assert_not_called()
+        self.assertFalse(self.fixture.root.timers)
+
+    def test_live_learned_prediction_snapshot_reaches_audio_owned_runtime(self):
+        self.panel.auto_connect_enabled.set('Off')
+        self.panel.bpm.set('120')
+        self.panel.set_generative(GenerativeSettings(predictive=True, surprise=0, arp_influence=1))
+        for note in (48, 50, 52, 54, 56, 58):
+            self.panel.runtime.submit_message(message(0x90, note, 72))
+            self.panel.runtime.render(12000)
+            self.panel.runtime.submit_message(message(0x80, note))
+        self.panel.generative.process_pending()
+        snapshot = self.panel.sync_generative()
+        self.assertEqual(set(snapshot.plan.intervals), {2})
+        self.assertIs(self.panel.prediction_plan, snapshot.plan)
+        self.assertIsNone(self.panel.runtime.prediction)  # The audio thread has not applied it yet.
+        self.panel.runtime.render(1)
+        self.assertIs(self.panel.runtime.prediction, snapshot.plan)
+        self.panel.stop()
+        self.panel.arp_enabled.set('On')
+        self.panel.update_arp()
+        self.panel.runtime.set_preview_notes([60, 62, 64])
+        self.panel._render_audio(480)
+        self.assertTrue(self.panel.runtime.arp.enabled)
+        self.assertGreater(self.panel.runtime.active_voice_count, 0)
+        self.assertIs(self.panel.runtime.prediction, snapshot.plan)
+        self.fixture.create_input.assert_not_called()
+        self.fixture.create_output.assert_not_called()
+
+    def test_adaptive_target_reaches_processor_without_changing_base_effects(self):
+        base = FXSettings(enabled=True, reverb=.1, delay=.1)
+        self.panel.set_effects(base)
+        self.panel._render_audio(1)
+        self.panel.set_generative(GenerativeSettings(adaptive=True, fx_influence=1))
+        self.panel.runtime.set_preview_notes([60], 100)
+        self.panel._render_audio(480)
+        self.panel.generative.process_pending()
+        snapshot = self.panel.sync_generative()
+        self.assertNotEqual(snapshot.effective_fx, base)
+        self.assertEqual(self.panel.effective_effects, snapshot.effective_fx)
+        self.assertEqual(self.panel._effects_settings, base)
+        self.assertEqual(self.panel.generative.snapshot().base_fx, base)
+        self.panel._render_audio(480)
+        self.assertEqual(self.panel._effects.settings, snapshot.effective_fx)
+        self.assertEqual(self.panel._effects_settings, base)
+
+    def test_stop_clears_pending_adaptive_fx_but_retains_learned_model(self):
+        base = FXSettings(enabled=True, reverb=.1, delay=.1)
+        self.panel.set_effects(base)
+        self.panel._render_audio(1)
+        self.panel.set_generative(GenerativeSettings(adaptive=True, predictive=True, fx_influence=1))
+        for index, note in enumerate((48, 50, 52, 54, 56, 58)):
+            self.panel.generative.observe(note, 100, index*12000)
+        self.panel.generative.advance(72000)
+        self.panel.generative.process_pending()
+        self.panel.sync_generative()
+        self.assertNotEqual(self.panel._effects_pending, base)
+        self.assertIsNotNone(self.panel._effects_pending)
+        model = self.panel.generative.export_model()
+        self.assertTrue(model['counts'])
+        self.assertTrue(self.panel.stop())
+        self.assertIsNone(self.panel._effects_pending)
+        self.assertFalse(self.panel._effects_reset)
+        self.assertEqual(self.panel.generative.export_model(), model)
+        self.assertEqual(self.panel.generative.snapshot().density, 0)
+        self.assertEqual(self.panel.effective_effects, base)
+        self.assertEqual(self.panel._effects.settings, base)
+        self.panel.sync_generative()
+        self.panel._render_audio(480)
+        self.assertEqual(self.panel._effects.settings, base)
+        self.assertEqual(self.panel.runtime.active_voice_count, 0)
+        self.assertFalse(self.fixture.root.timers)
 
     def test_explicit_winmm_stable_profile_uses_1024_frames_and_four_buffers(self):
         self.assertEqual(self.panel.buffer_profile.get(), 'Stable (85 ms)')

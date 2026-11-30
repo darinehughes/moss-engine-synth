@@ -14,7 +14,7 @@ from .presets import BOUNDS, Preset, factory
 DIVISIONS = {'1/4': 1.0, '1/8': .5, '1/16': .25}
 DIRECTIONS = ('Up', 'Down', 'Up & down', 'As played')
 PARAMETERS = tuple(BOUNDS)
-CONFIG_COMMANDS = frozenset(('preset', 'arp', 'channel', 'mappings', 'clear_mapping'))
+CONFIG_COMMANDS = frozenset(('preset', 'arp', 'prediction', 'channel', 'mappings', 'clear_mapping'))
 MAX_BLOCK_FRAMES = 16384
 
 
@@ -70,24 +70,50 @@ def arp_pattern(notes, settings):
     return tuple(expanded)
 
 
-def make_arp_events(notes, settings, bars=2, velocity=72):
-    """Two-bar MIDI/WAV guide; the offline model's shortest note is 50 ms."""
+def _validate_prediction(plan):
+    if plan is None:
+        return None
+    from .generative import PredictionPlan
+    if not isinstance(plan, PredictionPlan):
+        raise ValueError('Expected an immutable prediction plan or None.')
+    return plan
+
+
+def choose_arp_step(pitches, index, last_pitch, prediction=None):
+    """Bounded choice from allowed pitches; all model work happens elsewhere."""
+    normal = pitches[index % len(pitches)]
+    if prediction is None or not prediction.use or not prediction.use[index % len(prediction.use)]:
+        return normal, 1.0
+    slot = index % len(prediction.use)
+    if last_pitch is None:
+        return normal, prediction.rhythms[slot]
+    target = last_pitch + prediction.intervals[slot]
+    return min(pitches, key=lambda pitch: abs(pitch-target)), prediction.rhythms[slot]
+
+
+def make_arp_events(notes, settings, bars=2, velocity=72, prediction=None):
+    """Finite snapshot of the live arp's seeded pitch and sample-frame schedule."""
     if not isinstance(settings, ArpSettings):
         raise ValueError('Expected ArpSettings.')
     if type(bars) is not int or not 1 <= bars <= 4:
         raise ValueError('Arp export must be 1–4 bars.')
     if type(velocity) is not int or not 1 <= velocity <= 127:
         raise ValueError('Velocity must be 1–127.')
+    prediction = _validate_prediction(prediction)
     pattern = arp_pattern(notes, settings)
     if not pattern:
         raise ValueError('Choose at least one note for the arpeggiator.')
-    count = round(bars*4/DIVISIONS[settings.division])
-    if count > 64:
-        raise ValueError('Arp export exceeds the 64-note preview limit.')
-    gate_frames = max(1, round(settings.step_frames*settings.gate))
-    return tuple(NoteEvent(pattern[i % len(pattern)], round(i*settings.step_frames)/SR,
-                           max(.05, gate_frames/SR), velocity)
-                 for i in range(count))
+    music_frames = round(bars*4*60/settings.bpm*SR)
+    events, units, last_pitch = [], 0.0, None
+    while (start := round(units*settings.step_frames)) < music_frames:
+        if len(events) == 64:
+            raise ValueError('Arp export exceeds the 64-note preview limit.')
+        pitch, scale = choose_arp_step(pattern, len(events), last_pitch, prediction)
+        gate_frames = min(music_frames-start, max(1, round(settings.step_frames*scale*settings.gate)))
+        events.append(NoteEvent(pitch, start/SR, gate_frames/SR, velocity))
+        units += scale
+        last_pitch = pitch
+    return tuple(events)
 
 
 def _validated_mappings(data):
@@ -114,7 +140,7 @@ def _validated_mappings(data):
 
 
 class MidiRuntime:
-    def __init__(self, preset=None, synth=None, queue_limit=256):
+    def __init__(self, preset=None, synth=None, queue_limit=256, *, on_note=None, on_advance=None):
         self.preset = preset or factory()
         if not isinstance(self.preset, Preset):
             raise ValueError('Expected a MES preset.')
@@ -124,6 +150,9 @@ class MidiRuntime:
         if type(queue_limit) is not int or not 8 <= queue_limit <= 4096:
             raise ValueError('MIDI queue capacity must be 8–4096.')
         self.synth = synth
+        if any(hook is not None and not callable(hook) for hook in (on_note, on_advance)):
+            raise ValueError('Observation hooks must be callable or None.')
+        self._on_note, self._on_advance = on_note, on_advance
         self._queue_limit = queue_limit
         self._commands = deque()
         self._queue_lock = threading.Lock()
@@ -146,11 +175,13 @@ class MidiRuntime:
         self._sequence = 0
         self._clock = 0
         self.arp = ArpSettings()
+        self.prediction = None
         self._arp_origin = None
         self._arp_step = 0
         self._arp_index = 0
         self._arp_off = None
         self._arp_active = None
+        self._arp_last_pitch = None
 
     @property
     def active_voice_count(self):
@@ -209,6 +240,17 @@ class MidiRuntime:
             raise ValueError('Expected ArpSettings.')
         return self._enqueue('arp', settings)
 
+    def set_prediction(self, plan):
+        return self._enqueue('prediction', _validate_prediction(plan))
+
+    def _observe(self, callback, *values):
+        if callback is not None:
+            try:
+                callback(*values)
+            except Exception:
+                # A learning/monitoring failure must never stop the audio stream.
+                self._notify('observation_error', message='A performance observation could not be processed.')
+
     def set_preview_notes(self, notes, velocity=72):
         pitches = tuple(_notes(notes))
         if type(velocity) is not int or not 1 <= velocity <= 127:
@@ -258,6 +300,7 @@ class MidiRuntime:
         self._preview.clear()
         self._pedals.clear()
         self._arp_origin = self._arp_off = self._arp_active = None
+        self._arp_last_pitch = None
         self._arp_step = self._arp_index = 0
         with self._mapping_lock:
             self._learning = None
@@ -269,6 +312,7 @@ class MidiRuntime:
             channel, note = self._arp_active
             self.synth.note_off(note, channel)
         self._arp_origin = self._arp_off = self._arp_active = None
+        self._arp_last_pitch = None
         self._arp_step = self._arp_index = 0
 
     def _effective(self):
@@ -288,6 +332,9 @@ class MidiRuntime:
         before = self._direct_keys()
         previous = self._preview
         self._preview = {(16, note): previous.get((16, note), (velocity, self._next_sequence())) for note in notes}
+        for note in notes:
+            if (16, note) not in previous:
+                self._observe(self._on_note, note, velocity, self._clock)
         after = self._direct_keys()
         if not self.arp.enabled:
             for channel, note in before-after:
@@ -303,6 +350,7 @@ class MidiRuntime:
         key = (channel, note)
         on = velocity > 0
         if on:
+            self._observe(self._on_note, note, velocity, self._clock)
             if self.arp.enabled and self.arp.latch and not self._physical and not self._sustained:
                 self._latched.clear()
             value = (velocity, self._next_sequence())
@@ -407,6 +455,8 @@ class MidiRuntime:
                 self.synth.set_preset(self.preset)
             elif kind == 'preview':
                 self._change_preview(*values)
+            elif kind == 'prediction':
+                self.prediction = values[0]
             elif kind == 'channel':
                 if self._channel != values[0]:
                     self._panic_now()
@@ -462,12 +512,14 @@ class MidiRuntime:
         if not self.arp.enabled:
             result = self.synth.render(frames)
             self._clock += frames
+            self._observe(self._on_advance, self._clock)
             return result
         pattern = self._pattern()
         if not pattern:
             self._reset_arp()
             result = self.synth.render(frames)
             self._clock += frames
+            self._observe(self._on_advance, self._clock)
             return result
         if self._arp_origin is None:
             self._arp_origin = self._clock
@@ -480,11 +532,14 @@ class MidiRuntime:
                 self._arp_off = self._arp_active = None
             next_step = self._arp_origin + round(self._arp_step*self.arp.step_frames)
             if next_step <= self._clock:
-                channel, note, velocity = pattern[self._arp_index % len(pattern)]
+                pitches = tuple(entry[1] for entry in pattern)
+                note, scale = choose_arp_step(pitches, self._arp_index, self._arp_last_pitch, self.prediction)
+                channel, note, velocity = next(entry for entry in pattern if entry[1] == note)
                 self.synth.note_on(note, velocity, channel)
                 self._arp_active = (channel, note)
-                self._arp_off = self._clock + max(1, round(self.arp.step_frames*self.arp.gate))
-                self._arp_step += 1
+                self._arp_last_pitch = note
+                self._arp_off = self._clock + max(1, round(self.arp.step_frames*scale*self.arp.gate))
+                self._arp_step += scale
                 self._arp_index += 1
                 next_step = self._arp_origin + round(self._arp_step*self.arp.step_frames)
             boundary = min(end, next_step, self._arp_off if self._arp_off is not None else end)
@@ -492,4 +547,5 @@ class MidiRuntime:
             if count > 0:
                 parts.append(self.synth.render(count))
                 self._clock = boundary
+        self._observe(self._on_advance, self._clock)
         return parts[0] if len(parts) == 1 else np.concatenate(parts, axis=0)

@@ -2,7 +2,7 @@
 from dataclasses import replace
 import threading
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 import numpy as np
 
 from synth_workshop.effects import FXSettings, deep_sea
@@ -16,6 +16,7 @@ def live_capture(preset, performance, block_frames=257):
     """Drive the public live API with a different block size than offline exports."""
     runtime = MidiRuntime(preset)
     runtime.set_arp(replace(performance.settings, enabled=True, latch=False))
+    runtime.set_prediction(performance.prediction)
     runtime.set_preview_notes(list(performance.notes), performance.velocity)
     music_frames = round(performance.bars*4*60/performance.settings.bpm*SR)
     blocks = []
@@ -34,6 +35,51 @@ def live_capture(preset, performance, block_frames=257):
 
 
 class ArpPerformanceTests(unittest.TestCase):
+    def test_predictive_snapshot_export_matches_live_without_worker_or_learning(self):
+        from test_midi_runtime import prediction_plan
+        preset = factory()
+        performance = ArpPerformance((60, 64, 67), ArpSettings(
+            enabled=True, bpm=137, division='1/16', octaves=2), prediction=prediction_plan())
+        with patch('threading.Thread', side_effect=AssertionError('Offline snapshots must not start workers')):
+            offline = render_performance(preset, performance)
+            live = live_capture(preset, performance, 257)
+        np.testing.assert_allclose(offline.audio, live, atol=2e-7, rtol=2e-6)
+        self.assertTrue(np.isfinite(offline.audio).all())
+        self.assertTrue(np.all(offline.audio[-round(.1*SR):] == 0))
+        self.assertLess(offline.seconds, 30)
+
+    def test_predictive_midi_guide_and_wav_have_identical_note_gate_frames(self):
+        from test_midi_runtime import FakeSynth, prediction_plan
+        cases = ((ArpSettings(enabled=True, bpm=160, division='1/16', gate=.1), (.5,)),
+                 (ArpSettings(enabled=True, bpm=137, gate=.95, octaves=2), (2., 2., .5)))
+        for settings, rhythms in cases:
+            with self.subTest(settings=settings):
+                plan = prediction_plan(rhythms=rhythms)
+                performance = ArpPerformance((60, 64, 67), settings, prediction=plan)
+                guide = performance.midi_events()
+                fake = FakeSynth()
+                with patch('synth_workshop.performance.MidiRuntime', side_effect=lambda preset: MidiRuntime(preset, synth=fake)):
+                    render_performance(factory(), performance)
+                ons = [(event[0], event[3], event[4]) for event in fake.events if event[1] == 'on']
+                offs = [(event[0], event[3]) for event in fake.events if event[1] == 'off']
+                self.assertEqual(ons, [(round(e.start*SR), e.note, e.velocity) for e in guide])
+                self.assertEqual(offs, [(round((e.start+e.duration)*SR), e.note) for e in guide])
+                if settings.division == '1/16':
+                    self.assertEqual(len(guide), 64)
+                    self.assertTrue(all(0.001 <= e.duration < .05 for e in guide))
+                self.assertLessEqual(max(e.start+e.duration for e in guide), 8*60/settings.bpm)
+
+    def test_predictive_export_retains_note_limit_and_short_gate_validation(self):
+        from test_midi_runtime import prediction_plan
+        plan = prediction_plan(rhythms=(.5,))
+        settings = ArpSettings(enabled=True, bpm=160, division='1/16', gate=.1)
+        with self.assertRaisesRegex(ValueError, '64-note'):
+            ArpPerformance((60,), settings, bars=4, prediction=plan).midi_events()
+        with self.assertRaises(ValueError):
+            NoteEvent(60, duration=.0009)
+        with self.assertRaises(ValueError):
+            ArpPerformance((60,), settings, prediction=object()).midi_events()
+
     def test_export_matches_live_notes_and_frame_clock(self):
         preset = factory()
         performance = ArpPerformance((60, 64, 67), ArpSettings(

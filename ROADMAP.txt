@@ -13,6 +13,9 @@ WAV export, and note/chord/phrase preview with MIDI export. It is separate from
 Pantheon and remains useful without the game installed. Version 0.2 adds USB
 MIDI input, sustain, channel selection, MIDI Learn, a block-based live synth,
 sample-clock arpeggiation, and a separate Deep Sea reverb/delay/filter rack.
+Version 0.3 adds a local interval/rhythm learner, predictive held-note arp,
+adaptive space/echo/tone, Make Awesome with locks and Undo, and full pipeline
+save/load including the learned model. No external model or service is used.
 
 NEXT: DESKTOP HANDOFF
 
@@ -31,6 +34,8 @@ Check the new MIDI input, controller learning, sustain, latch, device failure
 recovery, arp export, and Deep Sea bypass/tails. WASAPI's endpoint-selected buffer
 size and actual latency need listening/playing acceptance; native ASIO remains
 future work. Keep the WinMM fallback's 85 ms stability/latency tradeoff documented.
+Check Generative panel layout, subtle adaptive movement, prediction influence,
+Make Awesome/Undo, Freeze learning, and pipeline recall with the owner's playing.
 
 PLAYER COMPANION
 
@@ -43,8 +48,10 @@ public release, publishing, or signing has been performed in this build.
 
 PSYCHEDELIC ENGINE DIRECTION
 
-Make held chords evolve while keeping the keyboard response immediate. This is
-a proposed direction, not a claim that the following features are implemented.
+Make held chords evolve while keeping the keyboard response immediate. Adaptive
+FX, learned interval/rhythm choices, parameter locks, reversible Make Awesome,
+and whole-pipeline recovery are implemented in 0.3. The following remain future
+work, subject to live playing and listening checks.
 
 First: a Morph pad that interpolates compatible sound/effect parameters, a few
 tempo-synced modulation sources with clear destinations and depth controls, and
@@ -55,10 +62,9 @@ Next: reverse and ping-pong delays, reverb freeze, controlled feedback, and
 resonant filtering. Evolving pad layers and a small original sample/granular
 voice could broaden the palette after the core live engine is reliable.
 
-Make discoveries recoverable: save scene snapshots including sound, effects,
-arp and modulation; provide reversible randomization with parameter locks and
-Undo. Preserve the approved factory sound and conservative output. Stop must
-clear feedback, frozen audio, and held/latching notes predictably.
+Extend the existing pipeline snapshots to any new modulation/routing features.
+Preserve the approved factory sound and conservative output. Stop must clear
+feedback, frozen audio, and held/latching notes predictably.
 
 Theme-linked scene collections can suggest different starting points: Moss for
 organic drift, Deep Sea for suspended textures, Pantheon for rhythmic movement.
@@ -78,6 +84,9 @@ The current boundary is intentional:
   wasapi_io.py  Event-driven WASAPI shared output with endpoint-owned buffers.
   effects.py    Independent Deep Sea stereo effects and bypass.
   performance.py Offline captures of the live arp and effect chain.
+  generative.py Bounded observations, local learning and immutable predictions.
+  pipeline.py   Versioned full sound/control/model snapshots, independent of devices.
+  generative_panel.py Adaptive/predictive controls and recovery actions.
   ui.py         Front panel and application interactions.
 
 A VST instrument still needs host sample-rate support, complete host state

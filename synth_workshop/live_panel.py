@@ -16,6 +16,7 @@ from .midi_runtime import MidiRuntime, ArpSettings
 from .presets import atomic_write
 from . import windows_io, wasapi_io
 from .effects import FXSettings, StereoEffects
+from .generative import GenerativeController, GenerativeSettings
 
 PARAMETERS = {'Attack': 'attack_ms', 'Decay': 'decay', 'Brightness': 'brightness',
               'Mallet body': 'mallet', 'Room': 'room', 'Output': 'output_db'}
@@ -33,10 +34,14 @@ class LivePanel:
         self.bpm = bpm_variable
         self.mapping_path = Path(mapping_path)
         self.device_path = self.mapping_path.with_name('devices.json')
-        self.runtime = MidiRuntime(preset)
+        self.generative = GenerativeController()
+        self.generative_settings = GenerativeSettings()
+        self._prediction_plan = None
+        self.runtime = MidiRuntime(preset, on_note=self.generative.observe, on_advance=self.generative.advance)
         self.preset = preset
         self._effects = StereoEffects()
         self._effects_settings = FXSettings()
+        self._effective_fx = self._effects_settings
         self._effects_pending = None
         self._effects_reset = False
         self._effects_lock = threading.Lock()
@@ -78,6 +83,7 @@ class LivePanel:
         self.direction = tk.StringVar(root, 'Up')
         self.octaves = tk.StringVar(root, '1')
         self.latch = tk.StringVar(root, 'Off')
+        self.arp_gate = .65
         self.connect_button = None
         self.buffer_combo = None
         self._load_mappings()
@@ -161,12 +167,13 @@ class LivePanel:
     def settings(self):
         return ArpSettings(enabled=self.arp_on, bpm=float(self.bpm.get()), division=self.division.get(),
                            direction=self.direction.get(), octaves=int(self.octaves.get()),
-                           gate=.65, latch=self.latch.get() == 'On')
+                           gate=self.arp_gate, latch=self.latch.get() == 'On')
 
     def update_arp(self):
         try:
             settings = self.settings()
             self.runtime.set_arp(settings)
+            self._configure_generative()
             rearm = settings.enabled and not self._arp_was_enabled
             self._arp_was_enabled = settings.enabled
             if settings.enabled:
@@ -440,9 +447,67 @@ class LivePanel:
     def set_effects(self, settings):
         with self._effects_lock:
             self._effects_settings = settings
+            self._effective_fx = settings
             self._effects_pending = settings
             if not settings.enabled:
                 self._effects_reset = True
+        self._configure_generative()
+
+    def _configure_generative(self):
+        # The editable tempo box may be temporarily blank while typing. FX
+        # controls and recovery must still work; use the last accepted tempo.
+        try:
+            bpm = float(self.bpm.get())
+            if not math.isfinite(bpm) or not 60 <= bpm <= 160:
+                raise ValueError('Tempo is outside the supported range.')
+        except (ValueError, tk.TclError):
+            bpm = self.runtime.arp.bpm
+        self.generative.configure(self.generative_settings, base_fx=self._effects_settings,
+                                  bpm=bpm, division=self.division.get())
+
+    def set_generative(self, settings):
+        if not isinstance(settings, GenerativeSettings):
+            raise ValueError('Expected validated generative settings.')
+        self.generative_settings = settings
+        if not settings.predictive:
+            self.runtime.set_prediction(None)
+            self._prediction_plan = None
+        if not settings.adaptive:
+            with self._effects_lock:
+                self._effective_fx = self._effects_settings
+                self._effects_pending = self._effects_settings
+        self._configure_generative()
+
+    def sync_generative(self):
+        """Consume a worker snapshot on Tk's thread; never train on audio's thread."""
+        snapshot = (self.generative.snapshot() if self.generative_settings.adaptive or self.generative_settings.predictive
+                    else self.generative.process_pending())
+        if snapshot.settings != self.generative_settings or snapshot.base_fx != self._effects_settings:
+            return snapshot
+        plan = snapshot.plan if self.generative_settings.predictive else None
+        if plan != self._prediction_plan:
+            self.runtime.set_prediction(plan)
+            self._prediction_plan = plan
+        target = snapshot.effective_fx if self.generative_settings.adaptive else self._effects_settings
+        if target != self._effective_fx:
+            with self._effects_lock:
+                self._effective_fx = target
+                self._effects_pending = target
+        return snapshot
+
+    def forget_learning(self):
+        self.generative.forget()
+        self.runtime.set_prediction(None)
+        self._prediction_plan = None
+        self.sync_generative()
+
+    @property
+    def effective_effects(self):
+        return self._effective_fx
+
+    @property
+    def prediction_plan(self):
+        return self._prediction_plan
 
     def _render_audio(self, frames):
         with self._effects_lock:
@@ -571,6 +636,7 @@ class LivePanel:
         self.stream_status.set(f"{buffer_text} | Peak {peak_text} | empty queue {stats.get('queue_starvations', 0)} | late {stats.get('render_overruns', 0)}")
 
     def poll(self):
+        self.sync_generative()
         self._update_diagnostics()
         changed = False
         while True:
@@ -632,7 +698,13 @@ class LivePanel:
         self.runtime.panic()
         if self.output is None:
             self.runtime.render(1)
-            self._effects.reset()
+            self.generative.reset_activity()
+            with self._effects_lock:
+                self._effective_fx = self._effects_settings
+                self._effects_pending = None
+                self._effects_reset = False
+                self._effects.set_settings(self._effects_settings)
+                self._effects.reset()
         if self.connect_button is not None:
             self.connect_button.configure(text='Connect MIDI' if self.input is None else 'Disconnect MIDI')
         self._cleanup_failed = bool(errors)

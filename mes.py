@@ -52,6 +52,8 @@ def main():
                           'live_midi_backend': 'Windows WinMM; devices not opened',
                           'live_audio_backends': ['Windows WASAPI shared (default)', 'Windows WinMM compatibility'],
                           'arpeggiator': True, 'deep_sea_effects': True,
+                          'generative_panel': True, 'adaptive_effects': True,
+                          'predictive_arp': True, 'pipeline_presets': True,
                           'gui_opened': False, 'audio_played': False}, indent=2))
         return
     if args.export_wav or args.export_midi:
