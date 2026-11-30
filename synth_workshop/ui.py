@@ -105,7 +105,7 @@ class Workshop:
         for variable in (self.bpm, self.preset_name, self.live.arp_enabled,
                          self.live.division, self.live.direction, self.live.octaves, self.live.latch):
             variable.trace_add('write', lambda *args: self._mark_sound_edited())
-        self.effects = EffectsPanel(root, self.effects_changed, self.status.set)
+        self.effects = EffectsPanel(root, self.effects_changed, self.status.set, bpm=self.bpm)
         self._awesome_undo = None
         self._awesome_result = None
         self._awesome_full = None

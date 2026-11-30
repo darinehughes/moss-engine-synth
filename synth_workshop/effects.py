@@ -1,4 +1,4 @@
-"""Bounded stereo space, echo, and wet-return filtering for MES.
+"""Bounded fuzz, tremolo, stereo space, echo, and wet-return filtering for MES.
 
 No devices or threads are used. Four parallel feedback combs and two allpass
 diffusers per channel create the reverberant return. Echo and reverb use fixed
@@ -18,6 +18,7 @@ import math
 import numpy as np
 from .engine import SR, PEAK_CEILING
 from .atmosphere import Atmosphere
+from .pedal_effects import PedalEffects
 
 
 @dataclass(frozen=True)
@@ -36,22 +37,37 @@ class FXSettings:
     drift: float = 0.0
     mist: float = 0.0
 
+    fuzz_mix: float = 0.0
+    fuzz_drive: float = .35
+    fuzz_tone_hz: float = 5000.0
+    fuzz_level_db: float = -6.0
+    tremolo_depth: float = 0.0
+    tremolo_hz: float = 4.0
+    tremolo_stereo: float = 0.0
+    delay_right_ratio: float = 1.0
+    delay_crossfeed: float = 0.0
+    delay_duck: float = 0.0
+
     def __post_init__(self):
         if type(self.enabled) is not bool:
             raise ValueError('Effects enabled must be a boolean.')
-        bounds = {'reverb': (0, .65), 'delay': (0, .5), 'delay_ms': (80, 900),
-                  'feedback': (0, .7), 'tone_hz': (300, 18000),
+        bounds = {'reverb': (0, .65), 'delay': (0, .5), 'delay_ms': (40, 2400),
+                  'feedback': (0, .9), 'tone_hz': (300, 18000),
                   'noise_cut_db': (-90, -35), 'decay_seconds': (.5, 8),
                   'stereo_spread': (0, 1), 'bloom': (0, 1),
-                  'drift': (0, 1), 'mist': (0, 1)}
+                  'drift': (0, 1), 'mist': (0, 1),
+                  'fuzz_mix': (0, 1), 'fuzz_drive': (0, 1), 'fuzz_tone_hz': (500, 12000),
+                  'fuzz_level_db': (-24, 0), 'tremolo_depth': (0, 1), 'tremolo_hz': (.1, 20),
+                  'tremolo_stereo': (0, 1), 'delay_right_ratio': (.25, 2),
+                  'delay_crossfeed': (0, 1), 'delay_duck': (0, 1)}
         for field, (low, high) in bounds.items():
             value = getattr(self, field)
             if isinstance(value, bool) or not isinstance(value, (int, float)):
                 raise ValueError(f'{field} must be numeric.')
             if not math.isfinite(value) or not low <= value <= high:
                 raise ValueError(f'{field} must be between {low} and {high}.')
-        if type(self.echo_pattern) is not str or self.echo_pattern not in ('pingpong', 'cascade', 'orbit'):
-            raise ValueError('Echo pattern must be pingpong, cascade, or orbit.')
+        if type(self.echo_pattern) is not str or self.echo_pattern not in ('pingpong', 'cascade', 'orbit', 'scatter', 'dub'):
+            raise ValueError('Unknown echo pattern.')
 
 
 def deep_sea():
@@ -63,11 +79,13 @@ def deep_sea():
 _SMOOTH = round(.020*SR)
 _CHUNK = 1024
 _FIR_TAPS = 255
-_DELAY_SIZE = round(3*.900*SR)+1
+_DELAY_SIZE = round(3*2.400*SR)+1
 _ECHO_RATIOS = (.5, 1.0, 1.5, 2.0, 2.5, 3.0)
 # Positive weights sum to one per output channel. The feedback loop stays on
 # the original main tap; spatial returns therefore cannot compound feedback.
 _ECHO_WEIGHTS = {
+    'scatter': ((.4, 0, .1, .3, 0, .2), (0, .3, .1, 0, .4, .2)),
+    'dub': ((0, .7, 0, 0, 0, .3), (0, 0, .5, 0, .5, 0)),
     'pingpong': ((0, 1, 0, 0, 0, 0), (0, .10, 0, .90, 0, 0)),
     'cascade': ((.20, .50, 0, .30, 0, 0), (0, .20, .40, 0, .40, 0)),
     'orbit': ((0, .45, 0, .15, 0, .40), (0, .05, .45, 0, .50, 0)),
@@ -171,8 +189,9 @@ class StereoEffects:
 
     process accepts arbitrary block lengths, including empty blocks. Its only
     full-size allocation is the returned stereo array; internal work is chunked.
-    Bypass returns the input samples unchanged. Enabled processing never boosts
-    quiet input to meet a target: the peak guard only clips excessive peaks.
+    Bypass returns input samples unchanged. Fuzz deliberately adds saturation
+    and harmonic energy; its level control attenuates its return. The final
+    peak guard only clips excessive peaks and never normalizes quiet input.
     """
     def __init__(self, settings=None):
         self.settings = self._require(settings if settings is not None else FXSettings())
@@ -203,6 +222,11 @@ class StereoEffects:
         self._filter_history.fill(0)
         self._atmosphere.set_amounts(self.settings.bloom, self.settings.drift, self.settings.mist)
         self._atmosphere.reset()
+        self._pedals = PedalEffects(self.settings, _Ramp)
+        self._right_taps = _DelayTaps(round(self.settings.delay_ms*SR/1000*self.settings.delay_right_ratio))
+        self._crossfeed = _Ramp(self.settings.delay_crossfeed)
+        self._duck = _Ramp(self.settings.delay_duck)
+        self._duck_envelope = 0.
         self._clock = 0
         self._reverb_mix = _Ramp(0)
         self._delay_mix = _Ramp(0)
@@ -235,6 +259,10 @@ class StereoEffects:
         self._reverb_mix.set(settings.reverb if settings.enabled else 0)
         self._delay_mix.set(settings.delay if settings.enabled else 0)
         self._feedback.set(settings.feedback)
+        self._pedals.set_settings(settings)
+        self._right_taps.set(round(settings.delay_ms*SR/1000*settings.delay_right_ratio))
+        self._crossfeed.set(settings.delay_crossfeed)
+        self._duck.set(settings.delay_duck)
         self._atmosphere.set_amounts(settings.bloom, settings.drift, settings.mist)
         self._delay_taps.set(round(settings.delay_ms*SR/1000))
         for tap, ratio in zip(self._spatial_taps, _ECHO_RATIOS):
@@ -267,8 +295,24 @@ class StereoEffects:
         # Read all taps before writing the current chunk. The minimum delay is
         # longer than each chunk, so no per-sample Python recursion is necessary.
         echo = self._delay_taps.read(self._delay, position)
+        if self.settings.delay_right_ratio != 1 or self._right_taps.remaining:
+            right = self._right_taps.read(self._delay, position)
+            echo = echo.copy()
+            echo[:, 1] = right[:, 1]
+        else:
+            self._right_taps.advance(count)
         spatial = self._stereo_return(echo, position)
-        self._delay[position % _DELAY_SIZE] = excitation + echo*self._feedback.take(count)[:, None]
+        feedback_echo = echo
+        if self._crossfeed.target or self._crossfeed.remaining:
+            cross = self._crossfeed.take(count)[:, None]
+            feedback_echo = echo*(1-cross)+echo[:, ::-1]*cross
+        self._delay[position % _DELAY_SIZE] = excitation + feedback_echo*self._feedback.take(count)[:, None]
+        # Peak follower with 150 ms release, vectorized and block invariant.
+        if self._duck.target or self._duck.remaining:
+            release = np.exp(-np.arange(1, count+1)/(SR*.150))
+            envelope = np.maximum.accumulate(np.maximum(np.sqrt(level_squared)/release, self._duck_envelope))*release
+            self._duck_envelope = float(envelope[-1])
+            spatial = spatial/(1+20*envelope[:, None]*self._duck.take(count)[:, None])
 
         room = np.zeros((count, 2), dtype=np.float64)
         spread = .8*excitation + .2*excitation[:, ::-1]
@@ -336,6 +380,7 @@ class StereoEffects:
         for start in range(0, len(values), _CHUNK):
             count = min(_CHUNK, len(values)-start)
             source = np.clip(values[start:start+count], -_LIMIT, _LIMIT).astype(np.float64)
+            source = self._pedals.process(source)
             wet = np.empty((count, 2), dtype=np.float64)
             for offset in range(0, count, _NETWORK_CHUNK):
                 wet[offset:offset+_NETWORK_CHUNK] = self._network(source[offset:offset+_NETWORK_CHUNK])

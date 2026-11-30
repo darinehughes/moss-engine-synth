@@ -38,7 +38,8 @@ def render_performance(preset, events, cancel=None):
         if not events.effects.enabled:
             return original
         settings = events.effects
-        delay_tail = settings.delay_ms/1000 * math.log(.0001)/math.log(max(settings.feedback, .000001))
+        delay_tail = settings.delay_ms/1000 * max(1, settings.delay_right_ratio) * math.log(.0001)/math.log(max(settings.feedback, .000001))
+        delay_tail = max(delay_tail, settings.delay_ms/1000*max(1, settings.delay_right_ratio))
         if settings.stereo_spread > 0:
             # The spatial return can read as far as three base-delay lengths.
             # With zero feedback, still include the first complete echo before

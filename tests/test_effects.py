@@ -279,8 +279,8 @@ class EffectsTests(unittest.TestCase):
             self.assertTrue(effect.last_peak_limited)
 
     def test_invalid_settings_and_samples_are_rejected(self):
-        for kwargs in ({'enabled': 1}, {'feedback': .71}, {'reverb': .7}, {'delay': -.1},
-                       {'tone_hz': 299}, {'delay_ms': 901}, {'noise_cut_db': -100},
+        for kwargs in ({'enabled': 1}, {'feedback': .91}, {'reverb': .7}, {'delay': -.1},
+                       {'tone_hz': 299}, {'delay_ms': 2401}, {'noise_cut_db': -100},
                        {'decay_seconds': float('nan')}, {'delay_ms': True}):
             with self.assertRaises(ValueError):
                 FXSettings(**kwargs)

@@ -62,8 +62,8 @@ class Pipeline:
         fields = {'kind', 'schema_version', 'name', 'routing', 'instrument', 'effects', 'arp', 'generative', 'model'}
         if not isinstance(data, dict) or set(data) != fields:
             raise ValueError('Expected a complete MES pipeline snapshot.')
-        if data['kind'] != 'mes-pipeline' or type(data['schema_version']) is not int or data['schema_version'] not in (1, 2, FX_FORMAT_VERSION):
-            raise ValueError('Unsupported pipeline format; expected MES pipeline version 1, 2 or 3.')
+        if data['kind'] != 'mes-pipeline' or type(data['schema_version']) is not int or data['schema_version'] not in (1, 2, 3, FX_FORMAT_VERSION):
+            raise ValueError('Unsupported pipeline format; expected MES pipeline version 1, 2, 3 or 4.')
         if data['routing'] != list(ROUTING):
             raise ValueError('Unsupported effect routing order.')
         return cls(data['name'], Preset.from_dict(data['instrument']),
