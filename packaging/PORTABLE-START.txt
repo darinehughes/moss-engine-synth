@@ -10,6 +10,9 @@ The main view is one floor pedal. Tone, Space, Motion and Level are your everyda
 controls. Arp and tempo are beside the keyboard. Edit opens detailed instrument,
 effects, generative and MIDI settings in the same window. Returning to the pedal
 keeps your sound. Make Awesome chooses a treatment; pressing again explores another.
+Awesome mix fades that treatment from Dry to Full; Compare restores Original FX.
+Save Sound also adds a complete copy to the Saved Sound selector for quick recall.
+Instrument-only presets remain under Edit / Sound.
 
 Your instruments and MIDI preferences are stored in user_presets beside the EXE.
 They are separate from app and runtime. Keep that folder when updating. Complete

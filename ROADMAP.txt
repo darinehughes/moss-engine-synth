@@ -27,6 +27,9 @@ an oversized Make Awesome switch, compare/bypass/Stop and complete sound recall.
 Detailed settings remain in the same-window Edit view. Make Awesome now shapes
 rhythmic stereo cascades, ping-pong and orbiting echoes. Version 1 sounds migrate
 with stereo motion disabled; version 2 saves every new effect parameter.
+Version 0.5.1 adds Awesome mix (Dry to Full, keeping the selected echo identity)
+and a local Saved Sound library of complete pipelines. Compare keeps exact
+Original FX recall, and external saves survive a failed quick-recall copy.
 
 NEXT: DESKTOP HANDOFF
 

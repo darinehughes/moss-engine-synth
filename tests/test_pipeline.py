@@ -80,6 +80,11 @@ class WorkshopFixture:
         app._applying_awesome = False
         app.awesome_take = Variable(value='Your current sound')
         app.awesome_compare_button = app.awesome_undo_button = None
+        from synth_workshop.sound_library import SoundLibrary
+        app.sound_library = SoundLibrary(Path(directory) / 'sounds')
+        app.sound_options = {}
+        app.sound_choice = Variable(value='Save a sound to keep it here')
+        app.sounds_combo = MagicMock()
         app.pedal_values = {name: Variable(value=0.) for name in ('tone', 'space', 'echo', 'level')}
         app.loading = False
         app.base_preset = factory().changed(name='My wooden sound', output_db=-27, room=.3)

@@ -322,6 +322,14 @@ class HeadlessUIWiringTests(unittest.TestCase):
             player.return_value.play.assert_not_called()
             self.assertIsNone(workshop.controller.future)
             self.assertEqual(workshop.current(), factory())
+            self.assertFalse(workshop.sound_library.directory.exists())
+            for variable, value in ((workshop.bpm, '110'), (workshop.live.arp_enabled, 'On'),
+                                    (workshop.live.division, '1/16'), (workshop.live.direction, 'Down'),
+                                    (workshop.live.octaves, '2'), (workshop.live.latch, 'On')):
+                workshop.sound_choice.set('Previously saved sound')
+                variable.set(value)
+                self.assertEqual(workshop.sound_choice.get(), 'Unsaved sound')
+            workshop.restore_approved()
             workshop.values['brightness'].set(.5)
             workshop.control_changed('brightness')
             before = workshop.current()

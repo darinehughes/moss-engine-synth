@@ -17,6 +17,11 @@ adjusted; Level stays conservative.
 **Make Awesome** chooses a complete spatial treatment from your recent playing.
 Press again for another take. Compare the original effects with your chosen take,
 use FX bypass for the dry instrument, and Save Sound to keep the entire setup.
+**Awesome mix** fades the chosen treatment from Dry to Full while keeping its
+echo timing and pattern fixed. Compare remains a separate exact Original FX
+recall. Mix changes while comparing Original adjust your next Awesome audition.
+Save Sound also keeps a local copy in **Saved Sound** for quick recall; the
+instrument-only preset shelf is in Edit / Sound.
 Stop / Escape clears notes and tails and disconnects the live stream.
 
 Voice, theme, piano, arp and tempo stay on the pedal. **Edit** opens detailed
@@ -45,7 +50,7 @@ tested notes. The workshop adds a conservative master level.
 
 ## Run
 
-Version 0.5.0 has a **Windows x64 portable preview** with a native MES EXE
+Version 0.5.1 has a **Windows x64 portable preview** with a native MES EXE
 and its own Python dependencies. Extract the entire portable ZIP and launch
 `Moss Engine Synth.exe`; keep `app/` and `runtime/` beside it. The recipient's
 presets live in `user_presets/` beside the EXE, and no owner presets/device
@@ -207,6 +212,14 @@ One portable JSON file contains the instrument and output level, original room,
 all Deep Sea FX settings and bypass, BPM/arp/gate/latch, generative controls,
 parameter locks, seed and learned interval/rhythm statistics. **Load Sound...**
 restores them together. Instrument-only Save and FX-only Save remain available.
+
+Save Sound writes the chosen JSON file and a quick-recall copy under
+`user_presets/sounds/`. Selecting it from Saved Sound restores the complete
+pipeline. Saving the same sound name updates that library entry; different names
+stay separate. If the local copy fails, the chosen external file remains saved.
+The saved snapshot includes the currently auditioned Awesome mix or Original FX
+side. Loading recalls those settings as a new starting point; the temporary
+comparison history and Mix slider session are not stored.
 
 New pipeline and FX files use version 2. Complete version 1 files remain readable
 and get zero stereo motion, preserving their classic echo. The new Stereo motion

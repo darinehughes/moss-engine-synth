@@ -1,4 +1,4 @@
-MOSS ENGINE SYNTH (MES) - 0.5.0
+MOSS ENGINE SYNTH (MES) - 0.5.1
 Powered by MOSS!
 Make a little musical mess.
 
@@ -53,6 +53,13 @@ again for another take. Compare with the original effects, bypass FX to hear
 the dry instrument, or Undo to restore the starting effect controls. Stop and
 Escape clear notes/tails and disconnect live sound. Save Sound / Load Sound
 on the pedal keep the entire pipeline, including learned patterns.
+
+Awesome mix fades the chosen treatment from Dry to Full. Echo timing, pattern,
+voice and master output stay fixed; only wet strength and adaptive FX influence
+scale. Compare separately restores Original FX. While Original is active,
+moving Mix prepares the next Awesome audition without changing Original.
+Mix at Dry bypasses the extra effects and clears their tails. Cycling Awesome
+keeps the mix amount; Undo, factory reset or manual FX edits end that session.
 
 The keyboard, voice, theme, arp toggle and tempo are on the pedal. Edit opens
 Sound, Effects, Generative and MIDI details in the same window; return to the
@@ -178,6 +185,11 @@ SAVE THE ENTIRE PIPELINE
 
 Use Save Sound on the pedal (or Save Pipeline in Edit / Generative) and name it
 in the save dialog. The current treatment supplies a suggested filename.
+Saving also keeps a local full-pipeline copy under user_presets/sounds, available
+from Saved Sound on the pedal. Same-name saves update that entry. Different
+names stay separate. If the quick copy fails, your chosen external file stays
+saved. Instrument-only presets now live in Edit / Sound. Recall loads the
+auditioned settings as a new starting point, without temporary A/B history.
 The JSON stores instrument/output, original room, every Deep Sea control and
 bypass, BPM/arp/gate/latch, generative settings, locks, seed and learned interval/
 rhythm statistics. Load Pipeline restores everything together. Loading clears

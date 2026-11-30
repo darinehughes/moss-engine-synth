@@ -13,8 +13,10 @@ from .performance import ArpPerformance, EffectPerformance, render_performance
 from .effects_panel import EffectsPanel
 from .effects import FXSettings
 from .generative import GenerativeSettings, make_awesome
+from .awesome_blend import scale_awesome
 from .generative_panel import GenerativePanel
 from .pipeline import Pipeline, load_pipeline, save_pipeline
+from .sound_library import SoundLibrary
 from .branding import set_app_user_model_id, apply_window_icon
 from .paths import app_root, resolve_data_dir
 
@@ -47,6 +49,8 @@ class Workshop:
     def __init__(self, root, silent=False, data_dir=None):
         self.root, self.silent = root, silent
         self.store = PresetStore(resolve_data_dir(data_dir))
+        self.sound_library = SoundLibrary(self.store.directory / 'sounds')
+        self.sound_options = {}
         self.controller = RenderController(render_performance)
         self.player = WindowsPlayer()
         self.base_preset = factory()
@@ -67,6 +71,7 @@ class Workshop:
         self.instrument = tk.StringVar(root, INSTRUMENTS['marimba'])
         self.preset_choice = tk.StringVar(root, 'Factory · Approved wooden marimba')
         self.preset_name = tk.StringVar(root, 'My wooden marimba')
+        self.sound_choice = tk.StringVar(root, 'Save a sound to keep it here')
         self.shape = tk.StringVar(root, SHAPES[0])
         self.octave = tk.StringVar(root, 'C4–C5')
         self.bpm = tk.StringVar(root, '96')
@@ -82,9 +87,19 @@ class Workshop:
         self.live = LivePanel(root, self.base_preset, self.bpm, self.store.directory / 'midi' / 'controls.json',
                               silent=silent, on_parameter=self.midi_parameter, on_note=self.midi_note,
                               on_status=self.status.set, before_start=self._stop_preview)
+        # Both compact and detailed arp controls share these variables. Recall
+        # assigns its final sound name after all programmatic variable updates.
+        for variable in (self.bpm, self.preset_name, self.live.arp_enabled,
+                         self.live.division, self.live.direction, self.live.octaves, self.live.latch):
+            variable.trace_add('write', lambda *args: self._mark_sound_edited())
         self.effects = EffectsPanel(root, self.effects_changed, self.status.set)
         self._awesome_undo = None
         self._awesome_result = None
+        self._awesome_full = None
+        self._awesome_amount = 1.0
+        self._syncing_awesome_amount = False
+        self.awesome_amount = tk.DoubleVar(root, 100)
+        self.awesome_amount_label = tk.StringVar(root, 'Awesome mix 100%')
         self._awesome_variant = 0
         self._awesome_context = None
         self._awesome_original_active = False
@@ -100,6 +115,7 @@ class Workshop:
         self.apply_theme()
         self._fit_window()
         self.refresh_presets()
+        self.refresh_sounds()
         self.loading = False
         self.update_controls()
         if silent:
@@ -149,10 +165,10 @@ class Workshop:
         voice = ttk.Combobox(selectors, textvariable=self.instrument, values=tuple(INSTRUMENTS.values()), state='readonly', width=17)
         voice.grid(row=0, column=1, sticky='w')
         voice.bind('<<ComboboxSelected>>', self.select_instrument)
-        ttk.Label(selectors, text='VOICE PRESET', style='CardHeading.TLabel').grid(row=0, column=2, padx=(16, 8))
-        self.presets_combo = ttk.Combobox(selectors, textvariable=self.preset_choice, state='readonly', width=29)
-        self.presets_combo.grid(row=0, column=3, sticky='ew')
-        self.presets_combo.bind('<<ComboboxSelected>>', self.select_preset)
+        ttk.Label(selectors, text='SAVED SOUND', style='CardHeading.TLabel').grid(row=0, column=2, padx=(16, 8))
+        self.sounds_combo = ttk.Combobox(selectors, textvariable=self.sound_choice, state='readonly', width=29)
+        self.sounds_combo.grid(row=0, column=3, sticky='ew')
+        self.sounds_combo.bind('<<ComboboxSelected>>', self.select_sound)
         self.art_label = ttk.Label(selectors, style='Card.TLabel')
         self.art_label.grid(row=0, column=4, padx=(12, 0))
 
@@ -185,8 +201,19 @@ class Workshop:
         for row, label in enumerate(self.pedal_lcd_labels):
             label.grid(row=row, column=0, sticky='ew', padx=8, pady=(4, 3))
 
+        mix = ttk.Frame(self.pedal_content, style='Card.TFrame')
+        mix.grid(row=3, column=0, sticky='ew', padx=34, pady=(0, 3))
+        mix.columnconfigure(2, weight=1)
+        ttk.Label(mix, textvariable=self.awesome_amount_label, style='CardAccent.TLabel', width=18).grid(row=0, column=0, sticky='w')
+        ttk.Label(mix, text='Dry', style='Hint.TLabel').grid(row=0, column=1, padx=(6, 4))
+        self.awesome_amount_scale = ttk.Scale(mix, from_=0, to=100, variable=self.awesome_amount,
+            command=lambda value: self.set_awesome_amount(float(value)))
+        self.awesome_amount_scale.grid(row=0, column=2, sticky='ew', padx=4)
+        self.awesome_amount_scale.state(['disabled'])
+        ttk.Label(mix, text='Full', style='Hint.TLabel').grid(row=0, column=3, padx=(4, 0))
+
         switches = ttk.Frame(self.pedal_content, style='Card.TFrame')
-        switches.grid(row=3, column=0, sticky='ew', padx=26)
+        switches.grid(row=4, column=0, sticky='ew', padx=26)
         for column in range(3):
             switches.columnconfigure(column, weight=1)
         self.awesome_compare_button = PedalSwitch(switches, 'Original FX', self.compare_awesome, colors, width=180)
@@ -197,14 +224,14 @@ class Workshop:
         self.pedal_bypass_button = PedalSwitch(switches, 'FX bypass', self.toggle_pedal_bypass, colors, width=180)
         self.pedal_bypass_button.grid(row=0, column=2, sticky='ew', padx=8)
         recall = ttk.Frame(self.pedal_content, style='Card.TFrame')
-        recall.grid(row=4, column=0, sticky='ew', padx=32, pady=(6, 4))
+        recall.grid(row=5, column=0, sticky='ew', padx=32, pady=(6, 4))
         self.awesome_undo_button = ttk.Button(recall, text='Undo awesome', command=self.undo_awesome, state='disabled')
         self.awesome_undo_button.pack(side='left')
         ttk.Button(recall, text='Factory sound', command=self.restore_approved).pack(side='left', padx=6)
         ttk.Button(recall, text='Load sound...', command=self.load_pipeline).pack(side='right')
         ttk.Button(recall, text='Save sound...', command=self.save_pipeline).pack(side='right', padx=6)
         ttk.Label(self.pedal_content, text='Drag a dial · arrow keys fine-tune · click Awesome again for another space',
-                  style='Hint.TLabel').grid(row=5, column=0, pady=(4, 2))
+                  style='Hint.TLabel').grid(row=6, column=0, pady=(4, 2))
 
         self.editor_page = ttk.Frame(self.root, padding=(14, 4))
         self.editor_page.grid(row=1, column=0, sticky='nsew')
@@ -254,6 +281,13 @@ class Workshop:
         self.wave = tk.Canvas(sound, height=44, highlightthickness=0)
         self.wave.grid(row=10, column=0, columnspan=3, sticky='ew', pady=(4, 0))
         self.wave.bind('<Configure>', lambda event: self.draw_wave())
+        voices = ttk.Frame(sound, style='Card.TFrame')
+        voices.grid(row=11, column=0, columnspan=3, sticky='ew', pady=(10, 0))
+        voices.columnconfigure(1, weight=1)
+        ttk.Label(voices, text='Instrument preset', style='Card.TLabel').grid(row=0, column=0, padx=(0, 10))
+        self.presets_combo = ttk.Combobox(voices, textvariable=self.preset_choice, state='readonly')
+        self.presets_combo.grid(row=0, column=1, sticky='ew')
+        self.presets_combo.bind('<<ComboboxSelected>>', self.select_preset)
         self.effects.build(self.editor_pages['Effects'], row=0)
         self.generative_panel.build(self.editor_pages['Generative'], row=0, show_actions=False)
         self.live.build_midi(self.editor_pages['MIDI'], row=0)
@@ -456,6 +490,11 @@ class Workshop:
     def current(self):
         return self.base_preset.changed(**{key: round(var.get(), 4) for key, var in self.values.items()})
 
+    def _mark_sound_edited(self):
+        choice = getattr(self, 'sound_choice', None)
+        if choice is not None:
+            choice.set('Unsaved sound')
+
     def update_controls(self):
         instrument = self.base_preset.instrument
         self.sliders['attack_ms'].configure(to=5000 if instrument == 'pad' else 120)
@@ -469,6 +508,7 @@ class Workshop:
     def control_changed(self, field):
         if self.loading:
             return
+        self._mark_sound_edited()
         self._stop_preview()
         self.live.set_preset(self.current())
         self.update_controls()
@@ -477,6 +517,7 @@ class Workshop:
         self._sync_pedal()
 
     def apply_preset(self, preset):
+        self._mark_sound_edited()
         self._stop_preview()
         self.live.set_preset(preset, reset_notes=True)
         self.loading = True
@@ -517,6 +558,7 @@ class Workshop:
         self.apply_preset(factory())
 
     def effects_changed(self, settings):
+        self._mark_sound_edited()
         if not getattr(self, '_applying_awesome', False):
             self._clear_awesome()
         self._stop_preview()
@@ -525,6 +567,7 @@ class Workshop:
         self._sync_pedal()
 
     def generative_changed(self, settings):
+        self._mark_sound_edited()
         if not getattr(self, '_applying_awesome', False):
             self._clear_awesome()
         previous = self.live.generative_settings
@@ -547,9 +590,12 @@ class Workshop:
             enhanced, generated, explanation = make_awesome(*original, context, self.live.arp_on,
                                                            bpm=bpm, variation=variation)
             # Audition variations from one stable original, never cumulative boosts.
-            result = (replace(enhanced, enabled=True), generated)
+            full = (replace(enhanced, enabled=True), generated)
+            amount = getattr(self, '_awesome_amount', 1.0) if self._awesome_undo else 1.0
+            result = scale_awesome(full, amount)
             self._apply_awesome(result)
             self._awesome_undo, self._awesome_result = original, result
+            self._awesome_full, self._awesome_amount = full, amount
             self._awesome_variant = variation
             self._awesome_context = context
             self._awesome_original_active = False
@@ -559,6 +605,24 @@ class Workshop:
                             '. Compare with Original FX, or click Awesome for another take. Details in Edit / Generative.')
         except (ValueError, tk.TclError) as error:
             self.show_error(error)
+
+    def set_awesome_amount(self, value):
+        """Set wet strength without changing the treatment's rhythm or A/B state."""
+        import math
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or not 0 <= value <= 100:
+            raise ValueError('Awesome mix must be between 0 and 100 percent.')
+        if getattr(self, '_syncing_awesome_amount', False) or getattr(self, '_awesome_full', None) is None:
+            return
+        result = scale_awesome(self._awesome_full, value / 100)
+        self._awesome_amount, self._awesome_result = value / 100, result
+        if not self._awesome_original_active:
+            self._apply_awesome(result)
+        self._show_awesome_state(self._awesome_description)
+        self.status.set(f'Awesome mix {value:.0f}%. ' +
+                        ('Original FX are still active; Awesome FX returns to your adjusted take.'
+                         if self._awesome_original_active else
+                         'Dry voice; raise the mix to bring back your treatment.' if value == 0 else
+                         'Echo timing and pattern stay fixed. Save Sound keeps this mix.'))
 
     def _apply_awesome(self, pair):
         self._applying_awesome = True
@@ -588,10 +652,26 @@ class Workshop:
         if take is not None:
             take.set('Original settings' if available and original else
                      self._awesome_description.split(':', 1)[0] if available else 'Your current sound')
+        self._syncing_awesome_amount = True
+        try:
+            percent = getattr(self, '_awesome_amount', 1.0) * 100
+            variable = getattr(self, 'awesome_amount', None)
+            if variable is not None and variable.get() != percent:
+                variable.set(percent)
+            label = getattr(self, 'awesome_amount_label', None)
+            if label is not None:
+                label.set(f'Awesome mix {percent:.0f}%')
+            slider = getattr(self, 'awesome_amount_scale', None)
+            if slider is not None:
+                slider.state(['!disabled'] if available else ['disabled'])
+        finally:
+            self._syncing_awesome_amount = False
         self._sync_pedal()
 
     def _clear_awesome(self):
         self._awesome_undo = self._awesome_result = None
+        self._awesome_full = None
+        self._awesome_amount = 1.0
         self._awesome_variant = 0
         self._awesome_context = None
         self._awesome_original_active = False
@@ -636,7 +716,13 @@ class Workshop:
                 pipeline = replace(self.pipeline_snapshot(), name=Path(path).stem[:64])
                 save_pipeline(path, pipeline)
                 self.preset_name.set(pipeline.name)
-                self.status.set(f'Saved {pipeline.name}: instrument, room, effects, arp, generative controls and learned model.')
+                try:
+                    self.sound_library.save(pipeline)
+                    self.refresh_sounds()
+                    self.sound_choice.set(pipeline.name)
+                    self.status.set(f'Saved {pipeline.name} and added it to Saved Sounds. The complete sound and learned model are included.')
+                except (OSError, ValueError) as error:
+                    self.status.set(f'Saved {pipeline.name} to your chosen file. The quick-recall copy could not be kept: {error}')
             except (OSError, ValueError, tk.TclError) as error:
                 self.show_error(error)
 
@@ -669,10 +755,29 @@ class Workshop:
         if reconnect:
             self.live.schedule_auto_connect(resume=True)
         self.status.set(f'Loaded pipeline: {pipeline.name}. Held notes and old effect tails cleared.')
+        choice = getattr(self, 'sound_choice', None)
+        if choice is not None:
+            choice.set(pipeline.name)
         take = getattr(self, 'awesome_take', None)
         if take is not None:
             take.set('Pipeline: ' + pipeline.name)
         self._sync_pedal()
+
+    def refresh_sounds(self):
+        sounds, warnings = self.sound_library.list()
+        self.sound_options = {pipeline.name: pipeline for path, pipeline in sounds}
+        self.sounds_combo.configure(values=tuple(self.sound_options))
+        if warnings:
+            self.status.set(f'{len(warnings)} saved-sound file issue(s) skipped. Other saved sounds are ready.')
+
+    def select_sound(self, event=None):
+        pipeline = self.sound_options.get(self.sound_choice.get())
+        if pipeline is None:
+            return
+        try:
+            self.apply_pipeline(pipeline)
+        except (OSError, ValueError, RuntimeError, tk.TclError) as error:
+            self.show_error(error)
 
     def load_pipeline(self):
         path = filedialog.askopenfilename(parent=self.root, title='Load entire MES pipeline',
@@ -888,6 +993,7 @@ class Workshop:
     def midi_parameter(self, parameter, value):
         if parameter not in self.values:
             return
+        self._mark_sound_edited()
         self.loading = True
         self.values[parameter].set(value)
         self.loading = False
