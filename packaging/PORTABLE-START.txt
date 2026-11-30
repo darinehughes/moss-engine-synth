@@ -14,7 +14,7 @@ Awesome mix fades that treatment from Dry to Full; Compare restores Original FX.
 Save Sound also adds a complete copy to the Sound Library selector for quick recall.
 Instrument-only presets remain under Edit / Sound.
 
-Sound Library includes 22 Factory sounds across all seven instruments, from the
+Sound Library includes 25 Factory sounds across all seven instruments, from the
 approved dry marimba to fuzz, tremolo, wide delays, deep ambience and prediction.
 The hint below the pedal tells you how to try each sound. Factory and Saved entries
 stay separate; saving your own version never overwrites the factory original.
@@ -31,6 +31,15 @@ predictive arp its harmony, then change notes or phrasing to steer it. Afterglow
 Reply and Patient Ocean have Latch ON: they continue after key release until a
 new chord replaces the old one or you press Stop / Esc. Listening Room and Future
 Bloom keep arp off so you can play the melody through performance-sensitive FX.
+
+Duet adds a separate improvising instrument alongside your unchanged melody.
+Open Duet, choose On, set your key/scale and play. Turning Duet on enables
+Prediction and switches Arp off; enabling Arp switches Duet off. The partner uses
+the main BPM and leaves more space during busy playing. Stop / Esc clears both
+parts and keeps MIDI ready. Try Wood and Lantern, Glass and Moss, or Reed and Tide.
+WAV preview export includes both instruments; MIDI export is a melody guide only.
+Save Sound includes all duet settings. New sounds use format 6; older MES versions
+cannot read them, while this version accepts formats 1-5 with Duet initially off.
 
 Your instruments and MIDI preferences are stored in user_presets beside the EXE.
 They are separate from app and runtime. Keep that folder when updating. Complete

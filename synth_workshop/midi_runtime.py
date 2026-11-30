@@ -4,17 +4,18 @@ Native callbacks and Tk only enqueue commands. The audio worker owns the synth,
 held-note state, and arp clock. Importing this module never opens a device.
 """
 from collections import OrderedDict, deque
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import math
 import threading
 import numpy as np
-from .engine import NoteEvent, SR
+from .engine import NoteEvent, SR, PEAK_CEILING
+from .duet import Duet, DuetSettings
 from .presets import BOUNDS, Preset, factory
 
 DIVISIONS = {'1/4': 1.0, '1/8': .5, '1/16': .25}
 DIRECTIONS = ('Up', 'Down', 'Up & down', 'As played')
 PARAMETERS = tuple(BOUNDS)
-CONFIG_COMMANDS = frozenset(('preset', 'arp', 'prediction', 'channel', 'mappings', 'clear_mapping'))
+CONFIG_COMMANDS = frozenset(('preset', 'arp', 'prediction', 'duet', 'channel', 'mappings', 'clear_mapping'))
 MAX_BLOCK_FRAMES = 16384
 
 
@@ -150,6 +151,7 @@ class MidiRuntime:
         if type(queue_limit) is not int or not 8 <= queue_limit <= 4096:
             raise ValueError('MIDI queue capacity must be 8–4096.')
         self.synth = synth
+        self.duet = Duet()
         if any(hook is not None and not callable(hook) for hook in (on_note, on_advance)):
             raise ValueError('Observation hooks must be callable or None.')
         self._on_note, self._on_advance = on_note, on_advance
@@ -243,6 +245,15 @@ class MidiRuntime:
     def set_prediction(self, plan):
         return self._enqueue('prediction', _validate_prediction(plan))
 
+    def set_duet(self, settings):
+        if not isinstance(settings, DuetSettings):
+            raise ValueError('Expected duet settings.')
+        return self._enqueue('duet', settings)
+
+    def _human_onset(self, note, velocity):
+        self.duet.observe(note, velocity, self._clock)
+        self._observe(self._on_note, note, velocity, self._clock)
+
     def _observe(self, callback, *values):
         if callback is not None:
             try:
@@ -294,6 +305,7 @@ class MidiRuntime:
 
     def _panic_now(self):
         self.synth.panic()
+        self.duet.panic()
         self._physical.clear()
         self._sustained.clear()
         self._latched.clear()
@@ -334,9 +346,9 @@ class MidiRuntime:
         self._preview = {(16, note): previous.get((16, note), (velocity, self._next_sequence())) for note in notes}
         for note in notes:
             if (16, note) not in previous:
-                self._observe(self._on_note, note, velocity, self._clock)
+                self._human_onset(note, velocity)
         after = self._direct_keys()
-        if not self.arp.enabled:
+        if not self.arp.enabled or self.duet.settings.enabled:
             for channel, note in before-after:
                 self.synth.note_off(note, channel)
             for channel, note in after-before:
@@ -350,7 +362,7 @@ class MidiRuntime:
         key = (channel, note)
         on = velocity > 0
         if on:
-            self._observe(self._on_note, note, velocity, self._clock)
+            self._human_onset(note, velocity)
             if self.arp.enabled and self.arp.latch and not self._physical and not self._sustained:
                 self._latched.clear()
             value = (velocity, self._next_sequence())
@@ -358,7 +370,7 @@ class MidiRuntime:
             self._sustained.pop(key, None)
             if self.arp.enabled and self.arp.latch:
                 self._latched[key] = value
-            if not self.arp.enabled:
+            if not self.arp.enabled or self.duet.settings.enabled:
                 self.synth.note_on(note, velocity, channel)
         else:
             value = self._physical.pop(key, None)
@@ -366,13 +378,14 @@ class MidiRuntime:
                 self._sustained[key] = value
             else:
                 self._sustained.pop(key, None)
-            if not self.arp.enabled and not (channel == 0 and (16, note) in self._preview):
+            if (not self.arp.enabled or self.duet.settings.enabled) and not (channel == 0 and (16, note) in self._preview):
                 self.synth.note_off(note, channel)
             if self.arp.enabled and not self._effective():
                 self._reset_arp()
         self._notify('note', note=note, velocity=velocity, channel=channel, on=on)
 
     def _release_channel(self, channel, immediate=False):
+        self.duet.panic()
         for collection in (self._physical, self._sustained, self._latched):
             for key in tuple(collection):
                 if key[0] == channel:
@@ -457,12 +470,19 @@ class MidiRuntime:
                 self._change_preview(*values)
             elif kind == 'prediction':
                 self.prediction = values[0]
+            elif kind == 'duet':
+                if values[0].enabled and self.arp.enabled:
+                    self._panic_now()
+                    self.arp = replace(self.arp, enabled=False, latch=False)
+                self.duet.configure(values[0])
             elif kind == 'channel':
                 if self._channel != values[0]:
                     self._panic_now()
                     self._channel = values[0]
             elif kind == 'arp':
                 settings = values[0]
+                if settings.enabled and self.duet.settings.enabled:
+                    self.duet.configure(replace(self.duet.settings, enabled=False))
                 if settings != self.arp:
                     self.synth.panic()
                     self._reset_arp()
@@ -506,10 +526,19 @@ class MidiRuntime:
         return result
 
     def render(self, frames):
+        audio = self._render_main(frames)
+        held = frozenset(note for channel,note in (*self._physical, *self._sustained, *self._preview))
+        companion = self.duet.render(frames, bpm=self.arp.bpm, held=held, prediction=self.prediction,
+                                     master_db=self.preset.output_db)
+        if np.any(companion):
+            audio = np.clip(audio+companion, -PEAK_CEILING, PEAK_CEILING)
+        return audio
+
+    def _render_main(self, frames):
         if type(frames) is not int or not 1 <= frames <= MAX_BLOCK_FRAMES:
             raise ValueError('Realtime blocks must contain 1–16384 complete frames.')
         self._commands_now()
-        if not self.arp.enabled:
+        if not self.arp.enabled or self.duet.settings.enabled:
             result = self.synth.render(frames)
             self._clock += frames
             self._observe(self._on_advance, self._clock)

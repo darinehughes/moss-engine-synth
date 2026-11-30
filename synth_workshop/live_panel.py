@@ -4,6 +4,8 @@ Construction never accesses native devices. The GUI schedules auto_start when
 enabled; silent mode and a prior Stop suppress it. Native callbacks never call Tk.
 """
 from collections import Counter
+from dataclasses import replace
+from .duet import DuetSettings
 import numpy as np
 from .sequencer import Sequencer
 from .engine import PEAK_CEILING
@@ -42,6 +44,8 @@ class LivePanel:
         self._prediction_plan = None
         self.runtime = MidiRuntime(preset, on_note=self.generative.observe, on_advance=self.generative.advance)
         self.sequencer = Sequencer(preset)
+        self.duet_settings = DuetSettings()
+        self.on_duet_state = lambda settings: None
         self.preset = preset
         self._effects = StereoEffects()
         self._effects_settings = FXSettings()
@@ -176,6 +180,8 @@ class LivePanel:
     def update_arp(self):
         try:
             settings = self.settings()
+            if settings.enabled and self.duet_settings.enabled:
+                self.set_duet(replace(self.duet_settings, enabled=False))
             self.runtime.set_arp(settings)
             self._configure_generative()
             rearm = settings.enabled and not self._arp_was_enabled
@@ -477,6 +483,17 @@ class LivePanel:
             bpm = self.runtime.arp.bpm
         self.generative.configure(self.generative_settings, base_fx=self._effects_settings,
                                   bpm=bpm, division=self.division.get())
+
+    def set_duet(self, settings):
+        if not isinstance(settings, DuetSettings):
+            raise ValueError('Expected duet settings.')
+        if settings.enabled:
+            self.arp_enabled.set('Off')
+            self._arp_was_enabled = False
+            self.runtime.set_arp(self.settings())
+        self.duet_settings = settings
+        self.runtime.set_duet(settings)
+        self.on_duet_state(settings)
 
     def set_generative(self, settings):
         if not isinstance(settings, GenerativeSettings):

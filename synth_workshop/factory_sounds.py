@@ -12,6 +12,7 @@ from .midi_runtime import ArpSettings
 from .pipeline import Pipeline
 from .presets import factory
 from .sequencer import SequencePattern, Step
+from .duet import DuetSettings
 
 
 DEFAULT_SOUND_HINT = 'Choose a Factory sound to explore, or Save sound to keep your own complete setup.'
@@ -48,12 +49,12 @@ def _pattern(notes, *, division='1/16', swing=0., gate=.65):
 
 
 def _sound(name, instrument, description, tip, *, voice=None, fx=None, arp=None,
-           generative=None, sequence=None, demo_model=False, model=None):
+           generative=None, sequence=None, demo_model=False, model=None, duet=None):
     preset = factory(instrument).changed(**(voice or {}))
     model = model if model is not None else _demo_model() if demo_model else {
         'version': 2, 'notes_seen': 0, 'counts': [], 'motifs': [], 'context': None}
     return FactorySound(Pipeline(name, preset, fx or FXSettings(), arp or ArpSettings(),
-                        generative or GenerativeSettings(), model, sequence or SequencePattern()),
+                        generative or GenerativeSettings(), model, sequence or SequencePattern(), duet or DuetSettings()),
                         description, tip)
 
 
@@ -160,7 +161,7 @@ def factory_sounds():
                arp=ArpSettings(bpm=96),
                sequence=_pattern((60,None,67,72,None,75,70,None,63,None,67,74,None,72,67,None),
                                  division='1/8',gate=.72)),
-    ) + improvisation_sounds()
+    ) + improvisation_sounds() + duet_sounds()
 
 
 def _contour_model(contour):
@@ -261,4 +262,30 @@ two presets that continue after release; no preset starts itself on loading.
                arp=ArpSettings(bpm=96),
                generative=GenerativeSettings(adaptive=True,predictive_fx=True,fx_influence=1.,seed=1108),
                model=_contour_model(((4,1.),(3,1.),(-7,2.),(0,1.)))),
+    )
+
+
+def duet_sounds():
+    return (
+        _sound('Wood and Lantern', 'marimba',
+               'Duet: your wooden marimba melody with soft keys improvising underneath.',
+               'Play a melody in C major; open Duet to change key, partner voice and busyness.',
+               voice=dict(output_db=-21,room=.4),
+               fx=FXSettings(enabled=True,reverb=.27,delay=.15,delay_ms=375,feedback=.28,delay_duck=.5),
+               generative=GenerativeSettings(predictive=True,adaptive=True,predictive_fx=True,arp_influence=.9),
+               demo_model=True,duet=DuetSettings(enabled=True,output_db=-24,density=.6)),
+        _sound('Glass and Moss', 'glass',
+               'Duet: a glass melody with a plucked-string counterline below it.',
+               'Play in C minor; the companion leaves space when your melody gets busy. Set your key in Duet.',
+               voice=dict(output_db=-22,room=.2,brightness=.9),
+               fx=FXSettings(enabled=True,reverb=.35,delay=.23,stereo_spread=.6,echo_pattern='orbit',delay_duck=.6),
+               generative=GenerativeSettings(predictive=True,adaptive=True,arp_influence=1.,surprise=.3,seed=1299),
+               demo_model=True,duet=DuetSettings(enabled=True,instrument='pluck',scale='Minor pentatonic',density=.65,output_db=-24,seed=1299)),
+        _sound('Reed and Tide', 'reed',
+               'Duet: your reed melody over a gentle, sparse pad companion.',
+               'Play a slow C-major melody. The pad stays below you; adjust key and partner level in Duet.',
+               voice=dict(output_db=-21,room=.2),
+               fx=FXSettings(enabled=True,reverb=.42,decay_seconds=5,delay=.17,bloom=.3,drift=.2),
+               generative=GenerativeSettings(predictive=True,predictive_fx=True,arp_influence=.85,seed=1239),
+               demo_model=True,duet=DuetSettings(enabled=True,instrument='pad',density=.35,output_db=-22,seed=1239)),
     )

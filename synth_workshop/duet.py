@@ -1,0 +1,190 @@
+"""Bounded companion voice. The audio owner schedules notes; no model training."""
+from dataclasses import dataclass, asdict
+from collections import deque
+import math
+import numpy as np
+from .engine import SR
+from .presets import factory, INSTRUMENTS
+from .realtime import RealtimeSynth
+
+SCALES = {'Major pentatonic': (0,2,4,7,9), 'Minor pentatonic': (0,3,5,7,10),
+          'Major': (0,2,4,5,7,9,11), 'Minor': (0,2,3,5,7,8,10), 'Dorian': (0,2,3,5,7,9,10)}
+KEYS = ('C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B')
+
+
+@dataclass(frozen=True)
+class DuetSettings:
+    enabled: bool = False
+    instrument: str = 'key'
+    key: int = 0
+    scale: str = 'Major pentatonic'
+    register: str = 'Below'
+    density: float = .5
+    adventure: float = .35
+    output_db: float = -25.
+    seed: int = 1217
+
+    def __post_init__(self):
+        if type(self.enabled) is not bool:
+            raise ValueError('Duet enabled must be boolean.')
+        if type(self.instrument) is not str or self.instrument not in INSTRUMENTS:
+            raise ValueError('Unknown duet instrument.')
+        if type(self.key) is not int or not 0 <= self.key <= 11:
+            raise ValueError('Duet key must be 0-11.')
+        if type(self.scale) is not str or self.scale not in SCALES:
+            raise ValueError('Unknown duet scale.')
+        if self.register not in ('Below','Above') or type(self.register) is not str:
+            raise ValueError('Choose a partner register above or below the melody.')
+        for name,low,high in (('density',0,1),('adventure',0,1),('output_db',-48,-18)):
+            value=getattr(self,name)
+            if type(value) not in (int,float) or not math.isfinite(value) or not low<=value<=high:
+                raise ValueError(f'Duet {name} must be between {low} and {high}.')
+        if type(self.seed) is not int or not 0<=self.seed<=2**32-1:
+            raise ValueError('Invalid duet seed.')
+
+    def to_dict(self):
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls,value):
+        if type(value) is not dict or set(value)!=set(cls.__dataclass_fields__):
+            raise ValueError('Expected complete duet settings.')
+        return cls(**value)
+
+
+class Duet:
+    """Serialized alongside MidiRuntime; separate voices and bounded history.
+
+    First human onset arms the partner; loading settings never does. Prediction
+    is an immutable plan supplied by the existing learner outside this module.
+    The partner stops scheduling two beats after the last onset if no key is held.
+    """
+    def __init__(self, synth=None, on_generated=None):
+        self.settings=DuetSettings()
+        self.synth=synth if synth is not None else RealtimeSynth(self._preset(),max_voices=8)
+        self.on_generated=on_generated
+        self._clock=0
+        self._bpm=96.
+        self._gain=self._gain_target=1.
+        self._gain_remaining=0
+        self._gain_step=0.
+        self._recent=deque(maxlen=16)
+        self.snapshot=(False,None)
+        self.panic()
+
+    def _preset(self):
+        voice=factory(self.settings.instrument)
+        return voice.changed(output_db=self.settings.output_db,room=.25,
+                             attack_ms=280 if voice.instrument=='pad' else voice.attack_ms)
+
+    def configure(self,settings):
+        if not isinstance(settings,DuetSettings):raise ValueError('Expected duet settings.')
+        restart=any(getattr(settings,k)!=getattr(self.settings,k)
+                    for k in ('enabled','instrument','key','scale','register','seed'))
+        self.settings=settings
+        self.synth.set_preset(self._preset())
+        if restart:self.panic()
+
+    def panic(self):
+        self.synth.panic()
+        self._recent.clear()
+        self._last_input=self._melody=self._previous=self._next=self._off=self._active=None
+        self._velocity=72
+        self._index=0
+        self._random=self.settings.seed
+        self.snapshot=(False,None)
+
+    def observe(self,note,velocity,frame):
+        if not self.settings.enabled:return
+        self._melody,self._velocity,self._last_input=note,velocity,frame
+        self._recent.append(frame)
+        if self._next is None:
+            self._next=frame+round(SR*60/self._bpm*.25)
+
+    def _rand(self):
+        self._random=(1664525*self._random+1013904223)&0xffffffff
+        return self._random/2**32
+
+    def _choose(self,plan,held):
+        settings=self.settings
+        interval=0
+        if plan is not None and plan.use and plan.use[self._index%len(plan.use)]:
+            interval=plan.intervals[self._index%len(plan.intervals)]
+        anchor=self._melody+(-12 if settings.register=='Below' else 12)
+        target=anchor if self._previous is None else (
+            .45*anchor+.55*self._previous-interval*settings.adventure)
+        target+=(self._rand()-.5)*16*settings.adventure
+        allowed=[n for n in range(36,97) if (n-settings.key)%12 in SCALES[settings.scale]]
+        side=[n for n in allowed if -24<=n-self._melody<=-3] if settings.register=='Below' else [
+            n for n in allowed if 3<=n-self._melody<=24]
+        pool=[n for n in (side or allowed) if n not in held] or side or allowed
+        return min(pool,key=lambda n:(abs(n-target)+
+            (0 if (n-self._melody)%12 in (0,3,4,5,7,8,9) else 7),n))
+
+    def _master(self,audio,db):
+        # The main Level remains the overall level. The partner's own control
+        # is calibrated at the factory -18 dB master; changes ramp over 20 ms.
+        target=10**((db+18)/20)
+        if target!=self._gain_target:
+            self._gain_target=target
+            self._gain_remaining=round(.02*SR)
+            self._gain_step=(target-self._gain)/self._gain_remaining
+        count=min(len(audio),self._gain_remaining)
+        if count:
+            gains=self._gain+self._gain_step*np.arange(1,count+1)
+            audio[:count]*=gains[:,None]
+            self._gain=float(gains[-1]);self._gain_remaining-=count
+        if count<len(audio):audio[count:]*=target
+        if not self._gain_remaining:self._gain=target
+        return audio
+
+    def render(self,frames,*,bpm=96.,held=(),prediction=None,master_db=-18.):
+        if type(frames) is not int or not 1<=frames<=16384:raise ValueError('Invalid duet block.')
+        if type(bpm) not in (int,float) or not math.isfinite(bpm) or not 60<=bpm<=160:
+            raise ValueError('Duet tempo must be 60-160 BPM.')
+        if type(master_db) not in (int,float) or not math.isfinite(master_db) or not -48<=master_db<=-6:
+            raise ValueError('Invalid duet master level.')
+        if bpm!=self._bpm:
+            if self._next is not None:
+                self._next=self._clock+max(1,round((self._next-self._clock)*self._bpm/bpm))
+            self._bpm=float(bpm)
+        if not self.settings.enabled:
+            self._clock+=frames
+            return self._master(np.zeros((frames,2),np.float32),master_db)
+        beat=SR*60/bpm
+        result=np.empty((frames,2),np.float32)
+        offset=0
+        while offset<frames:
+            if self._off is not None and self._clock>=self._off:
+                self.synth.note_off(self._active)
+                self._off=self._active=None
+            deadline=None if held or self._last_input is None else self._last_input+round(2*beat)
+            if deadline is not None and self._clock>=deadline:
+                self._next=None
+            if self._next is not None and self._clock>=self._next:
+                scale=1.
+                if prediction is not None and prediction.use and prediction.use[self._index%len(prediction.use)]:
+                    scale=prediction.rhythms[self._index%len(prediction.rhythms)]
+                spacing=max(1,round(beat*.5*scale))
+                busy=sum(frame>self._clock-round(beat*.5) for frame in self._recent)
+                probability=self.settings.density*(.55 if busy>=3 else 1.)
+                chance=self._rand()
+                if self.settings.enabled and self.settings.density>0 and (self._index==0 or chance<probability):
+                    note=self._choose(prediction,held)
+                    velocity=max(25,min(85,round(self._velocity*.72)))
+                    duration=max(1,round(spacing*.68))
+                    # A faster tempo can bring this onset ahead of the previous
+                    # gate. Release its key before replacing the scheduled off.
+                    if self._active is not None:self.synth.note_off(self._active)
+                    self.synth.note_on(note,velocity)
+                    self._active,self._off,self._previous=note,self._clock+duration,note
+                    if self.on_generated is not None:self.on_generated(note,self._clock,duration,velocity)
+                self._index+=1
+                self._next+=spacing
+            count=frames-offset
+            for boundary in (self._next,self._off,deadline):
+                if boundary is not None and boundary>self._clock:count=min(count,boundary-self._clock)
+            result[offset:offset+count]=self.synth.render(count)
+            offset+=count;self._clock+=count
+        self.snapshot=(self._next is not None,self._active)
+        return self._master(result,master_db)

@@ -40,7 +40,7 @@ class GenerativePanel:
         self.undo_button = None
         self._undo_available = False
         self.awesome_status = tk.StringVar(root, 'Make Awesome explores four distinct spaces and tempo-linked echoes. Click again for another take.')
-        self.status = tk.StringVar(root, 'Ready to learn as you play. Adaptive FX and Predictive Arp start off.')
+        self.status = tk.StringVar(root, 'Ready to learn as you play. Adaptive FX and note prediction start off.')
         self.effective_status = tk.StringVar(root, 'Effective effects appear here while you play.')
 
     def _toggle(self, parent, name, label, *, row, column=0):
@@ -87,10 +87,10 @@ class GenerativePanel:
                 row=2, column=0, columnspan=2, sticky='w', pady=(4, 2))
             for index, (name, label) in enumerate(LOCKS):
                 self._toggle(left, name, label, row=3 + index // 2, column=index % 2)
-            self._toggle(right, 'predictive', 'Predictive Arp', row=0)
+            self._toggle(right, 'predictive', 'Note prediction', row=0)
             self._slider(right, 'arp_influence', 'Prediction influence', row=1)
             self._slider(right, 'surprise', 'Surprise', row=2)
-            ttk.Label(right, text='Learns recurring interval/rhythm sequences. Variations use only the notes you hold and their octaves.',
+            ttk.Label(right, text='Learns recurring interval/rhythm sequences. Arp varies notes you hold and their octaves; Duet follows its chosen key and scale.',
                       style='Hint.TLabel', wraplength=420).grid(row=3, column=0, columnspan=2, sticky='w', pady=(6, 0))
 
             learning = ttk.Frame(frame, style='Card.TFrame')

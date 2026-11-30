@@ -3,10 +3,11 @@ from dataclasses import dataclass, replace
 import math
 from typing import TYPE_CHECKING
 import numpy as np
-from .engine import SR, RenderResult, cancel_check, render
+from .engine import SR, NoteEvent, RenderResult, cancel_check, render
 from .midi_runtime import ArpSettings, MidiRuntime, make_arp_events
 from .effects import FXSettings, StereoEffects
 from .sequencer import SequencePattern, Sequencer, sequence_events, checked_tempo
+from .duet import DuetSettings
 
 if TYPE_CHECKING:
     from .generative import PredictionPlan
@@ -34,12 +35,25 @@ class SequencePerformance:
 
 
 @dataclass(frozen=True)
+class DuetPerformance:
+    source: tuple
+    settings: DuetSettings
+    bpm: float = 96.
+    prediction: 'PredictionPlan | None' = None
+
+    def midi_events(self):
+        # Standard MIDI export remains the human melody guide. WAV carries both
+        # different instruments; this is not a recording of a live performance.
+        return self.source
+
+
+@dataclass(frozen=True)
 class EffectPerformance:
     source: object
     effects: FXSettings
 
     def midi_events(self):
-        return self.source.midi_events() if isinstance(self.source, (ArpPerformance, SequencePerformance)) else self.source
+        return self.source.midi_events() if isinstance(self.source, (ArpPerformance, SequencePerformance, DuetPerformance)) else self.source
 
 
 def render_performance(preset, events, cancel=None):
@@ -72,6 +86,37 @@ def render_performance(preset, events, cancel=None):
         audio[-fade:] *= np.linspace(1, 0, fade, dtype=np.float32)[:, None]
         peak = float(np.max(np.abs(audio)))
         return RenderResult(audio, 20*math.log10(max(peak, 1e-12)), original.attenuation_db)
+    if isinstance(events, DuetPerformance):
+        bpm=checked_tempo(events.bpm)
+        if not 1<=len(events.source)<=64:raise ValueError('Duet preview needs 1-64 melody notes.')
+        timeline=[]
+        for event in events.source:
+            if not isinstance(event,NoteEvent):raise ValueError('Expected validated melody events.')
+            timeline.extend(((round(event.start*SR),1,event.note,event.velocity),
+                             (round((event.start+event.duration)*SR),0,event.note,0)))
+        timeline.sort()
+        end=timeline[-1][0]
+        if end>24*SR:raise ValueError('Duet preview melody must fit within 24 seconds.')
+        frames=min(30*SR,end+round(2*60/bpm*SR)+5*SR)
+        runtime=MidiRuntime(preset)
+        runtime.set_arp(ArpSettings(bpm=bpm))
+        runtime.set_duet(events.settings)
+        runtime.set_prediction(events.prediction)
+        audio=np.empty((frames,2),np.float32)
+        offset=index=0
+        while offset<frames:
+            cancel_check(cancel)
+            while index<len(timeline) and timeline[index][0]<=offset:
+                when,on,note,velocity=timeline[index]
+                runtime.submit_message((0x90 if on else 0x80)|(note<<8)|(velocity<<16))
+                index+=1
+            count=min(512,frames-offset)
+            if index<len(timeline):count=min(count,timeline[index][0]-offset)
+            audio[offset:offset+count]=runtime.render(count)
+            offset+=count
+        audio[-2400:]*=np.linspace(1,0,2400,dtype=np.float32)[:,None]
+        peak=float(np.max(np.abs(audio)))
+        return RenderResult(audio,20*math.log10(max(peak,1e-12)),0.)
     if isinstance(events, SequencePerformance):
         bpm = checked_tempo(events.bpm)
         sequencer = Sequencer(preset)

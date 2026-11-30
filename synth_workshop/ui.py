@@ -11,9 +11,11 @@ from .controller import RenderController
 from .engine import make_preview
 from .presets import factory, INSTRUMENTS, PresetStore, load_preset
 from .live_panel import LivePanel
-from .performance import ArpPerformance, EffectPerformance, SequencePerformance, render_performance
+from .performance import ArpPerformance, EffectPerformance, SequencePerformance, DuetPerformance, render_performance
 from .sequencer import SequencePattern, DIVISIONS
 from .sequence_panel import SequencePanel
+from .duet import DuetSettings
+from .duet_panel import DuetPanel
 from .effects_panel import EffectsPanel
 from .effects import FXSettings
 from .generative import GenerativeSettings, make_awesome
@@ -130,6 +132,8 @@ class Workshop:
             on_compare=self.compare_awesome)
         self.sequence_panel = SequencePanel(root,self.bpm,self.sequence_changed,self.status.set,
                                             self.play_sequence,self.stop,self.export_sequence)
+        self.duet_panel = DuetPanel(root,self.duet_changed,self.status.set)
+        self.live.on_duet_state = self.duet_panel.apply
         self._build()
         self.apply_theme()
         self._fit_window()
@@ -165,6 +169,8 @@ class Workshop:
         self.page_buttons['generative'].pack(side='left', padx=(8, 0))
         self.page_buttons['sequence'] = ttk.Button(navigation, text='Sequence', command=lambda: self.show_page('sequence'))
         self.page_buttons['sequence'].pack(side='left', padx=(6, 0))
+        self.page_buttons['duet'] = ttk.Button(navigation,text='Duet',command=lambda:self.show_page('duet'))
+        self.page_buttons['duet'].pack(side='left',padx=(6,0))
         ttk.Label(navigation, text='Prediction', style='Muted.TLabel').pack(side='left', padx=(10, 4))
         self.prediction_combo = ttk.Combobox(navigation,
             textvariable=self.generative_panel.toggles['predictive'], values=('Off', 'On'),
@@ -272,7 +278,7 @@ class Workshop:
         edit_choices.grid(row=0, column=0, sticky='ew', pady=(0, 6))
         self.editor_section = tk.StringVar(self.root, 'Sound')
         editor_choice = ttk.Combobox(edit_choices, textvariable=self.editor_section,
-                                     values=('Sound', 'Effects', 'Generative', 'Sequencer', 'MIDI'), state='readonly', width=16)
+                                     values=('Sound', 'Effects', 'Generative', 'Sequencer', 'Duet', 'MIDI'), state='readonly', width=16)
         editor_choice.pack(side='left')
         editor_choice.bind('<<ComboboxSelected>>', lambda event: self.show_editor_section())
         ttk.Label(edit_choices, text='Detailed controls for this same sound', style='Muted.TLabel').pack(side='left', padx=12)
@@ -286,7 +292,7 @@ class Workshop:
         editor_window = self.editor_canvas.create_window(0, 0, window=self.editor_host, anchor='nw')
         self.editor_canvas.bind('<Configure>', lambda event: self.editor_canvas.itemconfigure(editor_window, width=event.width))
         self.editor_host.bind('<Configure>', lambda event: self.editor_canvas.configure(scrollregion=self.editor_canvas.bbox('all')))
-        self.editor_pages = {name: ttk.Frame(self.editor_host) for name in ('Sound', 'Effects', 'Generative', 'Sequencer', 'MIDI')}
+        self.editor_pages = {name: ttk.Frame(self.editor_host) for name in ('Sound', 'Effects', 'Generative', 'Sequencer', 'Duet', 'MIDI')}
         for page in self.editor_pages.values():
             page.columnconfigure(0, weight=1)
             page.grid(row=0, column=0, sticky='nsew')
@@ -320,6 +326,7 @@ class Workshop:
         self.presets_combo.grid(row=0, column=1, sticky='ew')
         self.presets_combo.bind('<<ComboboxSelected>>', self.select_preset)
         self.sequence_panel.build(self.editor_pages['Sequencer'])
+        self.duet_panel.build(self.editor_pages['Duet'])
         self.effects.build(self.editor_pages['Effects'], row=0)
         self.generative_panel.build(self.editor_pages['Generative'], row=0, show_actions=False)
         self.live.build_midi(self.editor_pages['MIDI'], row=0)
@@ -378,11 +385,11 @@ class Workshop:
         self.root.geometry(f'{max(980, width)}x{max(760, height)}')
 
     def show_page(self, page):
-        if page not in ('pedal', 'edit', 'generative', 'sequence'):
+        if page not in ('pedal', 'edit', 'generative', 'sequence', 'duet'):
             raise ValueError('Unknown MES page.')
         self._visible_page = page
         if page != 'pedal':
-            self.editor_section.set({'generative':'Generative', 'sequence':'Sequencer', 'edit':'Sound'}[page])
+            self.editor_section.set({'generative':'Generative', 'sequence':'Sequencer', 'duet':'Duet', 'edit':'Sound'}[page])
             self.show_editor_section()
         self.pedal_page.grid() if page == 'pedal' else self.pedal_page.grid_remove()
         self.editor_page.grid_remove() if page == 'pedal' else self.editor_page.grid()
@@ -393,6 +400,7 @@ class Workshop:
         section = self.editor_section.get()
         selected = ('pedal' if page == 'pedal' else
                     'sequence' if section == 'Sequencer' else
+                    'duet' if section == 'Duet' else
                     'generative' if section == 'Generative' else
                     'edit' if section == 'Sound' else None)
         for name, button in self.page_buttons.items():
@@ -614,6 +622,7 @@ class Workshop:
         self.apply_preset(factory(self.base_preset.instrument))
 
     def restore_approved(self):
+        self.live.set_duet(DuetSettings())
         self.live.sequencer.stop()
         self.sequence_panel.apply(SequencePattern(), notify=False)
         self.bpm.set('96')
@@ -779,7 +788,7 @@ class Workshop:
         self.live.generative.process_pending()
         return Pipeline(self.preset_name.get().strip() or 'My MES pipeline', self.current(),
                         self.effects.current(), self.live.settings(), self.generative_panel.current(),
-                        self.live.generative.export_model(), self.sequence_panel.current())
+                        self.live.generative.export_model(), self.sequence_panel.current(), self.live.duet_settings)
 
     def save_pipeline(self):
         treatment = self._awesome_description.split(':', 1)[0] if self._awesome_undo else ''
@@ -824,6 +833,7 @@ class Workshop:
         self.live.arp_gate = pipeline.arp.gate
         self.live._arp_was_enabled = pipeline.arp.enabled
         self.live.runtime.set_arp(pipeline.arp)
+        self.live.set_duet(pipeline.duet)
         self.generative_panel.apply(pipeline.generative, notify=False)
         self.live.set_generative(pipeline.generative)
         self.live.sync_generative()
@@ -910,6 +920,16 @@ class Workshop:
     def sequence_changed(self, pattern):
         self.live.sequencer.configure(pattern,float(self.bpm.get()))
         self._mark_sound_edited()
+
+    def duet_changed(self, settings):
+        try:
+            if settings.enabled and not self.live.duet_settings.enabled:
+                self.generative_panel.apply(replace(self.generative_panel.current(),predictive=True))
+            self.live.set_duet(settings)
+            self._mark_sound_edited()
+            self.status.set('Duet ready. Play a melody; set the partner key and scale to match your music.'
+                            if settings.enabled else 'Duet off. The partner is silent.')
+        except (ValueError,tk.TclError) as error:self.show_error(error)
 
     def play_sequence(self):
         try:
@@ -1010,7 +1030,10 @@ class Workshop:
         preset = self.current()
         bpm = float(self.bpm.get())
         events = make_preview(preset, self.root_note, self.shape.get(), bpm)
-        if self.live.arp_on:
+        if self.live.duet_settings.enabled:
+            self.live.sync_generative()
+            events = DuetPerformance(tuple(events),self.live.duet_settings,bpm,self.live.prediction_plan)
+        elif self.live.arp_on:
             self.live.sync_generative()
             events = ArpPerformance(tuple(dict.fromkeys(e.note for e in events)), self.live.settings(),
                                     prediction=self.live.prediction_plan)
@@ -1033,6 +1056,8 @@ class Workshop:
             try:
                 preset, events, bpm = self.snapshot()
                 if isinstance(events, EffectPerformance):
+                    events = events.source
+                if isinstance(events, DuetPerformance):
                     events = events.source
                 self._stop_preview()
                 self.live.set_preset(preset)
@@ -1060,12 +1085,14 @@ class Workshop:
         try:
             preset, events, bpm = self.snapshot()
             self.stop(announce=False, disconnect=True)
-            if isinstance(events, (ArpPerformance, EffectPerformance)):
+            if isinstance(events, (ArpPerformance, EffectPerformance, DuetPerformance)):
                 events = events.midi_events()
             path = filedialog.asksaveasfilename(parent=self.root, title='Export editable MIDI notes', defaultextension='.mid', filetypes=[('Standard MIDI', '*.mid')], initialfile='MES-phrase.mid')
             if path:
                 write_midi(path, events, preset.instrument, bpm)
                 self.status.set('MIDI exported. Notes and timing are included; the MES timbre stays in your JSON preset and WAV.')
+                if self.live.duet_settings.enabled:
+                    self.status.set('MIDI saved: melody guide only. Export WAV includes the melody and duet partner.')
         except (ValueError, OSError, tk.TclError) as error:
             self.show_error(error)
 
@@ -1085,6 +1112,7 @@ class Workshop:
             self.draw_keyboard()
         self.generative_panel.update_status(self.live.generative.snapshot())
         self.sequence_panel.update_status(self.live.sequencer.snapshot)
+        self.duet_panel.update_status(self.live.runtime.duet.snapshot)
         self._sync_pedal()
         for action, result, error in self.controller.drain():
             if error is not None:

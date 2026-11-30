@@ -15,8 +15,8 @@ from test_pipeline import WorkshopFixture
 class FactorySoundTests(unittest.TestCase):
     def test_all_voices_covered_reference_intact_and_models_detached(self):
         entries = factory_sounds()
-        self.assertEqual(len(entries), 22)
-        self.assertEqual(len({e.label for e in entries}), 22)
+        self.assertEqual(len(entries), 25)
+        self.assertEqual(len({e.label for e in entries}), 25)
         self.assertEqual({e.pipeline.instrument.instrument for e in entries}, set(INSTRUMENTS))
         original = entries[0].pipeline
         self.assertEqual(original.instrument, factory())
@@ -54,7 +54,7 @@ class FactorySoundTests(unittest.TestCase):
                 saved = replace(original, instrument=original.instrument.changed(brightness=.5))
                 app.sound_library.save(saved)
                 app.refresh_sounds()
-                self.assertEqual(len(app.sound_options), 23)
+                self.assertEqual(len(app.sound_options), 26)
                 self.assertEqual(app.sound_options['Factory: '+original.name], original)
                 self.assertEqual(app.sound_options['Saved: '+original.name], saved)
                 for entry in factory_sounds():
