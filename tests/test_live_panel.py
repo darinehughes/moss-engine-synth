@@ -163,6 +163,53 @@ class LivePanelTests(unittest.TestCase):
         self.assertFalse(self.panel.active)
         self.assertIsNone(self.panel.input)
 
+    def test_performance_stop_keeps_midi_and_restarts_only_on_fresh_notes(self):
+        midi = self.fixture.connect()
+        output = self.panel.output
+        generation = self.panel.generation
+        self.panel.set_effects(FXSettings(enabled=True, bloom=.4, mist=.1))
+        for arp, latch in (('Off', 'Off'), ('On', 'Off'), ('On', 'On')):
+            with self.subTest(arp=arp, latch=latch):
+                self.panel.arp_enabled.set(arp)
+                self.panel.latch.set(latch)
+                self.panel.update_arp()
+                midi.send(message(0xB0, 64, 127))
+                midi.send(message(0x90, 60, 96))
+                self.assertGreater(np.max(np.abs(output.render(480))), .001)
+                midi.send(message(0x80, 60))
+                output.render(480)
+                self.panel.silence()
+                self.assertIs(self.panel.input, midi)
+                self.assertIs(self.panel.output, output)
+                self.assertEqual(self.panel.generation, generation)
+                self.assertFalse(midi.closed or output.closed)
+                # Sustain, latch, preview and atmosphere tails must not restart.
+                for _ in range(40):
+                    self.assertFalse(output.render(480).any())
+                midi.send(message(0x90, 65, 96))
+                self.assertGreater(np.max(np.abs(output.render(480))), .001)
+                # A note arriving after Stop but before the next render survives.
+                self.panel.silence()
+                midi.send(message(0x90, 67, 96))
+                self.assertGreater(np.max(np.abs(output.render(480))), .001)
+                self.panel.silence()
+                self.assertFalse(output.render(480).any())
+        self.panel.arp_enabled.set('Off')
+        self.panel.update_arp()
+        midi.send(message(0x90, 72, 96))
+        self.assertGreater(np.max(np.abs(output.render(480))), .001)
+        self.panel.toggle_midi()
+        self.assertTrue(midi.closed and output.closed)
+
+    def test_performance_stop_when_idle_opens_no_devices(self):
+        self.panel.schedule_auto_connect()
+        self.panel.runtime.set_preview_notes([60])
+        self.panel.silence()
+        self.assertFalse(self.fixture.root.timers)
+        self.assertFalse(self.panel.runtime.render(480).any())
+        self.fixture.create_input.assert_not_called()
+        self.fixture.create_output.assert_not_called()
+
     def test_generative_off_preserves_audio_exactly_and_does_not_train(self):
         ordinary = MidiRuntime(factory())
         for runtime in (self.panel.runtime, ordinary):

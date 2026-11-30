@@ -774,7 +774,7 @@ class Workshop:
         if not isinstance(pipeline, Pipeline):
             raise ValueError('Expected a validated MES pipeline.')
         reconnect = self.live.input is not None and self.live.auto_connect_enabled.get() == 'On'
-        self.stop(announce=False)
+        self.stop(announce=False, disconnect=True)
         if self.live._cleanup_failed:
             raise RuntimeError('Device cleanup must finish before loading a pipeline. Press Stop and try again.')
         self.live.set_generative(GenerativeSettings())
@@ -857,7 +857,7 @@ class Workshop:
             self.show_error(error)
 
     def load_json(self):
-        self.stop(announce=False)
+        self.stop(announce=False, disconnect=True)
         path = filedialog.askopenfilename(parent=self.root, title='Load a MES preset', filetypes=[('MES preset', '*.json')], initialdir=self.store.directory if self.store.directory.exists() else APP_ROOT)
         if path:
             try:
@@ -938,7 +938,7 @@ class Workshop:
     def start_render(self, action, snapshot=None):
         try:
             preset, events, bpm = snapshot if snapshot is not None else self.snapshot()
-            self.stop(announce=False)
+            self.stop(announce=False, disconnect=True)
             self.controller.submit(preset, events, action)
             self.status.set('Growing a sound… Stop cancels this preview.')
         except (ValueError, tk.TclError) as error:
@@ -965,7 +965,7 @@ class Workshop:
     def export_wav(self):
         try:
             snapshot = self.snapshot()
-            self.stop(announce=False)
+            self.stop(announce=False, disconnect=True)
             path = filedialog.asksaveasfilename(parent=self.root, title='Export 48 kHz stereo WAV', defaultextension='.wav', filetypes=[('24-bit WAV', '*.wav')], initialfile='MES-preview.wav')
             if path:
                 self.start_render(('wav', path), snapshot=snapshot)
@@ -975,7 +975,7 @@ class Workshop:
     def export_midi(self):
         try:
             preset, events, bpm = self.snapshot()
-            self.stop(announce=False)
+            self.stop(announce=False, disconnect=True)
             if isinstance(events, (ArpPerformance, EffectPerformance)):
                 events = events.midi_events()
             path = filedialog.asksaveasfilename(parent=self.root, title='Export editable MIDI notes', defaultextension='.mid', filetypes=[('Standard MIDI', '*.mid')], initialfile='MES-phrase.mid')
@@ -1035,14 +1035,15 @@ class Workshop:
             self.root.after_cancel(self.finish_after)
             self.finish_after = None
 
-    def stop(self, announce=True):
+    def stop(self, announce=True, *, disconnect=False):
         self._stop_preview()
-        self.live.stop()
+        self.live.stop() if disconnect else self.live.silence()
         self.active_midi_notes.clear()
         self.draw_keyboard()
         self._sync_pedal()
         if announce:
-            self.status.set('Stopped. MIDI and latch are cleared. Connect MIDI or Play to resume.')
+            self.status.set('Stopped. Notes and latch cleared; MIDI is ready for your next keypress.'
+                            if self.live.input is not None else 'Stopped. Click a key, Play, or Connect MIDI to resume.')
 
     def midi_parameter(self, parameter, value):
         if parameter not in self.values:

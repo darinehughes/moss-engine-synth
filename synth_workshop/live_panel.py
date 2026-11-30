@@ -388,7 +388,7 @@ class LivePanel:
             self._session_info['input'] = self.input_name.get()
             self._save_device_preferences()
             self.connect_button.configure(text='Disconnect MIDI')
-            self.midi_status.set('Connected. Play your controller; Stop disconnects and clears all notes.')
+            self.midi_status.set('Connected. Stop clears notes and latch; your next keypress still plays.')
             self.on_status('MIDI ready. Notes, velocity, sustain (CC64), and learned controls are active.')
         except (OSError, RuntimeError, ValueError) as error:
             if had_output and self.input is not None:
@@ -672,6 +672,32 @@ class LivePanel:
                 self.stop()
                 self.on_status('MIDI traffic exceeded the queue limit. Notes were cleared; reconnect to resume.')
         return changed
+
+    def silence(self):
+        """Stop this performance while keeping connected MIDI ready for fresh notes.
+
+        With a running output, only its worker touches DSP. The panic command
+        clears physical/sustained/latched/preview notes at the next block; the
+        effect reset clears tails on that same worker. Device callbacks retain
+        their session generation and keep accepting later human note-ons.
+        """
+        if self._cleanup_failed:
+            return self.stop()
+        self._cancel_auto_connect()
+        self._auto_suppressed = True
+        self.clear_preview()
+        self.runtime.cancel_learn()
+        self.runtime.panic()
+        self.generative.reset_activity()
+        with self._effects_lock:
+            self._effective_fx = self._effects_settings
+            self._effects_pending = self._effects_settings
+            self._effects_reset = True
+        if self.output is None:
+            self._render_audio(1)
+        self.midi_status.set('Stopped notes and latch. MIDI remains connected for new notes.'
+                             if self.input is not None else 'Stopped. Play or Connect MIDI to resume.')
+        return True
 
     def stop(self, *, suppress_auto=True):
         self._cancel_auto_connect()

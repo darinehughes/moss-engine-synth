@@ -8,6 +8,21 @@ from synth_workshop.ui import Workshop, KEYBOARD_OCTAVES, keyboard_base
 
 
 class RecoveryTests(TestCase):
+    def test_stop_button_silences_but_internal_disconnect_still_closes_devices(self):
+        app = Workshop.__new__(Workshop)
+        app._stop_preview = Mock()
+        app.live = Mock()
+        app.active_midi_notes = {(0, 60)}
+        app.draw_keyboard = Mock()
+        app._sync_pedal = Mock()
+        app.status = Mock()
+        app.stop()
+        app.live.silence.assert_called_once()
+        app.live.stop.assert_not_called()
+        self.assertFalse(app.active_midi_notes)
+        app.stop(announce=False, disconnect=True)
+        app.live.stop.assert_called_once()
+
     def test_each_menu_octave_draws_complete_keyboard(self):
         app = Workshop.__new__(Workshop)
         app.keyboard = Mock()
