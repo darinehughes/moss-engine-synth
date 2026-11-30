@@ -4,6 +4,9 @@ Construction never accesses native devices. The GUI schedules auto_start when
 enabled; silent mode and a prior Stop suppress it. Native callbacks never call Tk.
 """
 from collections import Counter
+import numpy as np
+from .sequencer import Sequencer
+from .engine import PEAK_CEILING
 import json
 from pathlib import Path
 from queue import Empty, Queue
@@ -38,6 +41,7 @@ class LivePanel:
         self.generative_settings = GenerativeSettings()
         self._prediction_plan = None
         self.runtime = MidiRuntime(preset, on_note=self.generative.observe, on_advance=self.generative.advance)
+        self.sequencer = Sequencer(preset)
         self.preset = preset
         self._effects = StereoEffects()
         self._effects_settings = FXSettings()
@@ -405,6 +409,14 @@ class LivePanel:
             if automatic:
                 self.schedule_auto_connect(3000)
 
+    def start_sequence(self, pattern):
+        self.before_start()
+        self.clear_preview()
+        self.ensure_output()
+        self.sequencer.play(pattern, float(self.bpm.get()))
+        self.schedule_auto_connect(resume=True)
+        self.on_status('Sequence playing. MIDI and the arpeggiator can play alongside it; Stop clears all notes.')
+
     def start_arp(self, notes):
         self.clear_preview()
         self.ensure_output()
@@ -440,6 +452,7 @@ class LivePanel:
         if reset_notes:
             self.clear_preview()
             self.runtime.panic()
+            self.sequencer.stop()
             with self._effects_lock:
                 self._effects_reset = True
         self.runtime.set_preset(preset)
@@ -517,7 +530,11 @@ class LivePanel:
             self._effects.reset()
         if settings is not None:
             self._effects.set_settings(settings)
-        return self._effects.process(self.runtime.render(frames))
+        audio = self.runtime.render(frames)
+        sequence = self.sequencer.render(frames, self.runtime.preset)
+        if np.any(sequence):
+            audio = np.clip(audio+sequence, -PEAK_CEILING, PEAK_CEILING)
+        return self._effects.process(audio)
 
     def begin_learn(self):
         if self.input is None:
@@ -688,6 +705,7 @@ class LivePanel:
         self.clear_preview()
         self.runtime.cancel_learn()
         self.runtime.panic()
+        self.sequencer.stop()
         self.generative.reset_activity()
         with self._effects_lock:
             self._effective_fx = self._effects_settings
@@ -722,8 +740,10 @@ class LivePanel:
         self.clear_preview()
         self.runtime.cancel_learn()
         self.runtime.panic()
+        self.sequencer.stop()
         if self.output is None:
             self.runtime.render(1)
+            self.sequencer.render(1)
             self.generative.reset_activity()
             with self._effects_lock:
                 self._effective_fx = self._effects_settings

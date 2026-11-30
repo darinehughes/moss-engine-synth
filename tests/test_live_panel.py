@@ -210,6 +210,30 @@ class LivePanelTests(unittest.TestCase):
         self.fixture.create_input.assert_not_called()
         self.fixture.create_output.assert_not_called()
 
+    def test_sequence_can_play_beside_midi_without_training_or_cutting_held_notes(self):
+        from synth_workshop.sequencer import SequencePattern, Step
+        midi=self.fixture.connect()
+        output=self.panel.output
+        self.panel.set_generative(GenerativeSettings(predictive=True))
+        pattern=SequencePattern(steps=(Step(60),Step())*8,gate=.2)
+        self.panel.start_sequence(pattern)
+        for _ in range(10):output.render(480)
+        self.panel.generative.process_pending()
+        self.assertEqual(self.panel.generative.snapshot().notes_seen,0)
+        midi.send(message(0x90,60,100))
+        output.render(480)
+        for _ in range(10):output.render(480)
+        self.assertIn((0,60),self.panel.runtime._physical)
+        self.assertGreater(self.panel.runtime.active_voice_count,0)
+        self.panel.sequencer.stop()
+        self.assertGreater(np.max(abs(output.render(480))),.001)
+        self.panel.silence()
+        self.assertFalse(output.render(480).any())
+        self.assertFalse(self.panel.sequencer.snapshot[0])
+        self.assertFalse(midi.closed)
+        midi.send(message(0x90,64,100))
+        self.assertGreater(np.max(abs(output.render(480))),.001)
+
     def test_generative_off_preserves_audio_exactly_and_does_not_train(self):
         ordinary = MidiRuntime(factory())
         for runtime in (self.panel.runtime, ordinary):

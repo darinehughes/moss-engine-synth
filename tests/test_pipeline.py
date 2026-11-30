@@ -104,6 +104,9 @@ class WorkshopFixture:
             on_awesome=app.make_awesome, on_undo=app.undo_awesome, on_forget=app.forget_learning,
             on_save_pipeline=app.save_pipeline, on_load_pipeline=app.load_pipeline,
             on_compare=app.compare_awesome)
+        from synth_workshop.sequence_panel import SequencePanel
+        app.sequence_panel = SequencePanel(app.root,app.bpm,app.sequence_changed,app.status.set,
+                                           app.play_sequence,app.stop,app.export_sequence)
         app.live.set_preset(app.base_preset)
         app.live.runtime.render(1)
 
@@ -139,7 +142,7 @@ class PipelineFileTests(unittest.TestCase):
         self.assertEqual(loaded.generative.seed, 294731)
         self.assertGreater(sum(item['count'] for item in loaded.model['counts']), 4)
         self.assertEqual(json.loads(self.path.read_text())['routing'], ['instrument', 'room', 'deep_sea'])
-        self.assertEqual(json.loads(self.path.read_text())['schema_version'], 4)
+        self.assertEqual(json.loads(self.path.read_text())['schema_version'], 5)
         self.assertEqual(loaded.effects.stereo_spread, .67)
         self.assertEqual(loaded.effects.echo_pattern, 'orbit')
         self.assertEqual((loaded.effects.bloom, loaded.effects.drift, loaded.effects.mist), (.74, .62, .29))
@@ -147,6 +150,7 @@ class PipelineFileTests(unittest.TestCase):
     def test_legacy_v1_pipeline_gains_neutral_defaults_and_saves_as_v3(self):
         legacy = self.pipeline.to_dict()
         legacy['schema_version'] = 1
+        legacy.pop('sequence')
         for field in _PEDAL_DEFAULTS: legacy['effects'].pop(field)
         for field in ('stereo_spread', 'echo_pattern', 'bloom', 'drift', 'mist'):
             legacy['effects'].pop(field)
@@ -160,7 +164,7 @@ class PipelineFileTests(unittest.TestCase):
             self.assertEqual(getattr(loaded, field), getattr(self.pipeline, field))
         save_pipeline(self.path, loaded)
         upgraded = json.loads(self.path.read_text(encoding='utf-8'))
-        self.assertEqual(upgraded['schema_version'], 4)
+        self.assertEqual(upgraded['schema_version'], 5)
         self.assertEqual(upgraded['effects']['stereo_spread'], 0.)
         self.assertEqual(upgraded['effects']['echo_pattern'], 'pingpong')
         self.assertTrue(all(upgraded['effects'][field] == 0 for field in ('bloom', 'drift', 'mist')))
@@ -170,6 +174,7 @@ class PipelineFileTests(unittest.TestCase):
     def test_legacy_v2_pipeline_keeps_stereo_and_gains_neutral_atmosphere(self):
         legacy = self.pipeline.to_dict()
         legacy['schema_version'] = 2
+        legacy.pop('sequence')
         for field in _PEDAL_DEFAULTS: legacy['effects'].pop(field)
         for field in ('bloom', 'drift', 'mist'):
             legacy['effects'].pop(field)
@@ -183,7 +188,7 @@ class PipelineFileTests(unittest.TestCase):
             self.assertEqual(getattr(loaded, field), getattr(self.pipeline, field))
         save_pipeline(self.path, loaded)
         upgraded = json.loads(self.path.read_text(encoding='utf-8'))
-        self.assertEqual(upgraded['schema_version'], 4)
+        self.assertEqual(upgraded['schema_version'], 5)
         self.assertEqual(upgraded['effects']['stereo_spread'], .67)
         self.assertEqual(upgraded['effects']['echo_pattern'], 'orbit')
         self.assertTrue(all(upgraded['effects'][field] == 0 for field in ('bloom', 'drift', 'mist')))
@@ -193,12 +198,14 @@ class PipelineFileTests(unittest.TestCase):
     def test_legacy_and_current_fx_field_sets_remain_strict(self):
         legacy = self.pipeline.to_dict()
         legacy['schema_version'] = 1
+        legacy.pop('sequence')
         for field in _PEDAL_DEFAULTS: legacy['effects'].pop(field)
         for field in ('stereo_spread', 'echo_pattern', 'bloom', 'drift', 'mist'):
             legacy['effects'].pop(field)
         legacy['generative'].pop('predictive_fx')
         stereo = self.pipeline.to_dict()
         stereo['schema_version'] = 2
+        stereo.pop('sequence')
         for field in _PEDAL_DEFAULTS: stereo['effects'].pop(field)
         for field in ('bloom', 'drift', 'mist'):
             stereo['effects'].pop(field)
@@ -258,7 +265,7 @@ class PipelineFileTests(unittest.TestCase):
             ('missing top-level field', lambda d: d.pop('model')),
             ('wrong format', lambda d: d.update(kind='other')),
             ('boolean schema', lambda d: d.update(schema_version=True)),
-            ('future schema', lambda d: d.update(schema_version=5)),
+            ('future schema', lambda d: d.update(schema_version=6)),
             ('routing order', lambda d: d.update(routing=['deep_sea', 'instrument', 'room'])),
             ('routing type', lambda d: d.update(routing='instrument,room,deep_sea')),
             ('control character name', lambda d: d.update(name='bad\nname')),

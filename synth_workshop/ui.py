@@ -11,7 +11,9 @@ from .controller import RenderController
 from .engine import make_preview
 from .presets import factory, INSTRUMENTS, PresetStore, load_preset
 from .live_panel import LivePanel
-from .performance import ArpPerformance, EffectPerformance, render_performance
+from .performance import ArpPerformance, EffectPerformance, SequencePerformance, render_performance
+from .sequencer import SequencePattern, DIVISIONS
+from .sequence_panel import SequencePanel
 from .effects_panel import EffectsPanel
 from .effects import FXSettings
 from .generative import GenerativeSettings, make_awesome
@@ -124,6 +126,8 @@ class Workshop:
             on_awesome=self.make_awesome, on_undo=self.undo_awesome, on_forget=self.forget_learning,
             on_save_pipeline=self.save_pipeline, on_load_pipeline=self.load_pipeline,
             on_compare=self.compare_awesome)
+        self.sequence_panel = SequencePanel(root,self.bpm,self.sequence_changed,self.status.set,
+                                            self.play_sequence,self.stop,self.export_sequence)
         self._build()
         self.apply_theme()
         self._fit_window()
@@ -157,6 +161,8 @@ class Workshop:
             self.page_buttons[key] = button
         self.page_buttons['generative'] = ttk.Button(navigation, text='Generative', command=self.show_generative)
         self.page_buttons['generative'].pack(side='left', padx=(8, 0))
+        self.page_buttons['sequence'] = ttk.Button(navigation, text='Sequence', command=lambda: self.show_page('sequence'))
+        self.page_buttons['sequence'].pack(side='left', padx=(6, 0))
         ttk.Label(navigation, text='Prediction', style='Muted.TLabel').pack(side='left', padx=(10, 4))
         self.prediction_combo = ttk.Combobox(navigation,
             textvariable=self.generative_panel.toggles['predictive'], values=('Off', 'On'),
@@ -263,7 +269,7 @@ class Workshop:
         edit_choices.grid(row=0, column=0, sticky='ew', pady=(0, 6))
         self.editor_section = tk.StringVar(self.root, 'Sound')
         editor_choice = ttk.Combobox(edit_choices, textvariable=self.editor_section,
-                                     values=('Sound', 'Effects', 'Generative', 'MIDI'), state='readonly', width=16)
+                                     values=('Sound', 'Effects', 'Generative', 'Sequencer', 'MIDI'), state='readonly', width=16)
         editor_choice.pack(side='left')
         editor_choice.bind('<<ComboboxSelected>>', lambda event: self.show_editor_section())
         ttk.Label(edit_choices, text='Detailed controls for this same sound', style='Muted.TLabel').pack(side='left', padx=12)
@@ -277,7 +283,7 @@ class Workshop:
         editor_window = self.editor_canvas.create_window(0, 0, window=self.editor_host, anchor='nw')
         self.editor_canvas.bind('<Configure>', lambda event: self.editor_canvas.itemconfigure(editor_window, width=event.width))
         self.editor_host.bind('<Configure>', lambda event: self.editor_canvas.configure(scrollregion=self.editor_canvas.bbox('all')))
-        self.editor_pages = {name: ttk.Frame(self.editor_host) for name in ('Sound', 'Effects', 'Generative', 'MIDI')}
+        self.editor_pages = {name: ttk.Frame(self.editor_host) for name in ('Sound', 'Effects', 'Generative', 'Sequencer', 'MIDI')}
         for page in self.editor_pages.values():
             page.columnconfigure(0, weight=1)
             page.grid(row=0, column=0, sticky='nsew')
@@ -310,6 +316,7 @@ class Workshop:
         self.presets_combo = ttk.Combobox(voices, textvariable=self.preset_choice, state='readonly')
         self.presets_combo.grid(row=0, column=1, sticky='ew')
         self.presets_combo.bind('<<ComboboxSelected>>', self.select_preset)
+        self.sequence_panel.build(self.editor_pages['Sequencer'])
         self.effects.build(self.editor_pages['Effects'], row=0)
         self.generative_panel.build(self.editor_pages['Generative'], row=0, show_actions=False)
         self.live.build_midi(self.editor_pages['MIDI'], row=0)
@@ -368,11 +375,11 @@ class Workshop:
         self.root.geometry(f'{max(980, width)}x{max(760, height)}')
 
     def show_page(self, page):
-        if page not in ('pedal', 'edit', 'generative'):
+        if page not in ('pedal', 'edit', 'generative', 'sequence'):
             raise ValueError('Unknown MES page.')
         self._visible_page = page
         if page != 'pedal':
-            self.editor_section.set('Generative' if page == 'generative' else 'Sound')
+            self.editor_section.set({'generative':'Generative', 'sequence':'Sequencer', 'edit':'Sound'}[page])
             self.show_editor_section()
         self.pedal_page.grid() if page == 'pedal' else self.pedal_page.grid_remove()
         self.editor_page.grid_remove() if page == 'pedal' else self.editor_page.grid()
@@ -382,6 +389,7 @@ class Workshop:
         page = getattr(self, '_visible_page', 'pedal')
         section = self.editor_section.get()
         selected = ('pedal' if page == 'pedal' else
+                    'sequence' if section == 'Sequencer' else
                     'generative' if section == 'Generative' else
                     'edit' if section == 'Sound' else None)
         for name, button in self.page_buttons.items():
@@ -600,6 +608,8 @@ class Workshop:
         self.apply_preset(factory(self.base_preset.instrument))
 
     def restore_approved(self):
+        self.live.sequencer.stop()
+        self.sequence_panel.apply(SequencePattern(), notify=False)
         self.bpm.set('96')
         self.generative_panel.apply(GenerativeSettings(), notify=False)
         self.live.set_generative(GenerativeSettings())
@@ -763,7 +773,7 @@ class Workshop:
         self.live.generative.process_pending()
         return Pipeline(self.preset_name.get().strip() or 'My MES pipeline', self.current(),
                         self.effects.current(), self.live.settings(), self.generative_panel.current(),
-                        self.live.generative.export_model())
+                        self.live.generative.export_model(), self.sequence_panel.current())
 
     def save_pipeline(self):
         treatment = self._awesome_description.split(':', 1)[0] if self._awesome_undo else ''
@@ -797,6 +807,8 @@ class Workshop:
         self.apply_preset(pipeline.instrument)
         self.preset_name.set(pipeline.name)
         self.effects.apply(pipeline.effects)
+        self.sequence_panel.apply(pipeline.sequence, notify=False)
+        self.live.sequencer.configure(pipeline.sequence, pipeline.arp.bpm)
         self.bpm.set(str(pipeline.arp.bpm))
         self.live.arp_enabled.set('On' if pipeline.arp.enabled else 'Off')
         self.live.division.set(pipeline.arp.division)
@@ -880,10 +892,52 @@ class Workshop:
             except (OSError, ValueError) as error:
                 self.show_error(error)
 
+    def sequence_changed(self, pattern):
+        self.live.sequencer.configure(pattern,float(self.bpm.get()))
+        self._mark_sound_edited()
+
+    def play_sequence(self):
+        try:
+            pattern=self.sequence_panel.current()
+            bpm=float(self.bpm.get())
+            performance=SequencePerformance(pattern,bpm)
+            if self.live.effective_effects.enabled:
+                performance=EffectPerformance(performance,self.live.effective_effects)
+            if self.silent:
+                self.start_render(('preview',None),(self.current(),performance,bpm))
+            else:
+                self.live.set_preset(self.current())
+                self.live.start_sequence(pattern)
+        except (ValueError,RuntimeError,OSError,tk.TclError) as error:
+            self.show_error(error)
+
+    def export_sequence(self, kind):
+        try:
+            pattern=self.sequence_panel.current()
+            bpm=float(self.bpm.get())
+            performance=SequencePerformance(pattern,bpm)
+            notes=performance.midi_events()
+            if not notes:
+                raise ValueError('Add at least one note before exporting a sequence.')
+            preset=self.current()
+            if self.live.effective_effects.enabled:
+                performance=EffectPerformance(performance,self.live.effective_effects)
+            self.stop(announce=False,disconnect=True)
+            path=filedialog.asksaveasfilename(parent=self.root,title='Export one sequence cycle',
+                defaultextension='.'+kind,filetypes=[('Sequence '+kind.upper(),'*.'+kind)],initialfile='MES-sequence.'+kind)
+            if path:
+                if kind=='wav':self.start_render(('wav',path),(preset,performance,bpm))
+                else:
+                    write_midi(path,notes,preset.instrument,bpm,end_beats=16*DIVISIONS[pattern.division])
+                    self.status.set('Sequence MIDI saved: one cycle, including rests, velocity, gate and swing.')
+        except (ValueError,RuntimeError,OSError,tk.TclError) as error:
+            self.show_error(error)
+
     def preview_changed(self):
         self._stop_preview()
         self.live.clear_preview()
         self.live.update_arp()
+        self.sequence_panel.changed()
         self.status.set('Preview updated. Click a key or Play when ready.')
         self._sync_pedal()
 
@@ -1015,6 +1069,7 @@ class Workshop:
         if self.live.poll():
             self.draw_keyboard()
         self.generative_panel.update_status(self.live.generative.snapshot())
+        self.sequence_panel.update_status(self.live.sequencer.snapshot)
         self._sync_pedal()
         for action, result, error in self.controller.drain():
             if error is not None:

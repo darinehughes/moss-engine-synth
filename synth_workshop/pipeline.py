@@ -1,5 +1,5 @@
 """Portable, data-only snapshots of the complete MES sound/control pipeline."""
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 import json
 from pathlib import Path
 
@@ -8,6 +8,10 @@ from .fx_format import FX_FORMAT_VERSION, decode_effects
 from .generative import GenerativeSettings, validate_model_state
 from .midi_runtime import ArpSettings
 from .presets import Preset, atomic_write
+
+from .sequencer import SequencePattern
+
+PIPELINE_FORMAT_VERSION = 5
 
 ROUTING = ('instrument', 'room', 'deep_sea')
 MAX_BYTES = 131072
@@ -39,12 +43,13 @@ class Pipeline:
     arp: ArpSettings
     generative: GenerativeSettings
     model: dict
+    sequence: SequencePattern = field(default_factory=SequencePattern)
 
     def __post_init__(self):
         if not isinstance(self.name, str) or not 1 <= len(self.name.strip()) <= 64 or any(ord(c) < 32 for c in self.name):
             raise ValueError('Pipeline names need 1-64 characters without control characters.')
         for field, cls in (('instrument', Preset), ('effects', FXSettings),
-                           ('arp', ArpSettings), ('generative', GenerativeSettings)):
+                           ('arp', ArpSettings), ('generative', GenerativeSettings), ('sequence', SequencePattern)):
             if not isinstance(getattr(self, field), cls):
                 raise ValueError(f'Expected validated {field} settings.')
         # Validation also creates a detached representation, so caller mutation
@@ -52,23 +57,27 @@ class Pipeline:
         object.__setattr__(self, 'model', validate_model_state(self.model))
 
     def to_dict(self):
-        return {'kind': 'mes-pipeline', 'schema_version': FX_FORMAT_VERSION, 'name': self.name,
+        return {'kind': 'mes-pipeline', 'schema_version': PIPELINE_FORMAT_VERSION, 'name': self.name,
                 'routing': list(ROUTING), 'instrument': self.instrument.to_dict(),
                 'effects': asdict(self.effects), 'arp': asdict(self.arp),
-                'generative': asdict(self.generative), 'model': validate_model_state(self.model)}
+                'generative': asdict(self.generative), 'model': validate_model_state(self.model),
+                'sequence': self.sequence.to_dict()}
 
     @classmethod
     def from_dict(cls, data):
         fields = {'kind', 'schema_version', 'name', 'routing', 'instrument', 'effects', 'arp', 'generative', 'model'}
+        if isinstance(data, dict) and data.get('schema_version') == 5:
+            fields.add('sequence')
         if not isinstance(data, dict) or set(data) != fields:
             raise ValueError('Expected a complete MES pipeline snapshot.')
-        if data['kind'] != 'mes-pipeline' or type(data['schema_version']) is not int or data['schema_version'] not in (1, 2, 3, FX_FORMAT_VERSION):
-            raise ValueError('Unsupported pipeline format; expected MES pipeline version 1, 2, 3 or 4.')
+        if data['kind'] != 'mes-pipeline' or type(data['schema_version']) is not int or data['schema_version'] not in (1, 2, 3, 4, PIPELINE_FORMAT_VERSION):
+            raise ValueError('Unsupported pipeline format; expected MES pipeline versions 1 through 5.')
         if data['routing'] != list(ROUTING):
             raise ValueError('Unsupported effect routing order.')
         return cls(data['name'], Preset.from_dict(data['instrument']),
-                   decode_effects(data['effects'], data['schema_version']), _settings(ArpSettings, data['arp']),
-                   _generative_settings(data['generative'], data['schema_version']), data['model'])
+                   decode_effects(data['effects'], min(data['schema_version'], FX_FORMAT_VERSION)), _settings(ArpSettings, data['arp']),
+                   _generative_settings(data['generative'], data['schema_version']), data['model'],
+                   SequencePattern.from_dict(data['sequence']) if data['schema_version'] == 5 else SequencePattern())
 
 
 def save_pipeline(path, pipeline):

@@ -97,21 +97,24 @@ def vlq(value):
     return bytes(result)
 
 
-def midi_track(events):
+def midi_track(events, end_tick=None):
     data, previous = bytearray(), 0
     for tick, priority, message in sorted(events, key=lambda e: (e[0], e[1])):
         data.extend(vlq(tick-previous))
         data.extend(message)
         previous = tick
-    data.extend(b'\x00\xff\x2f\x00')
+    data.extend(vlq(max(previous, end_tick or 0)-previous))
+    data.extend(b'\xff\x2f\x00')
     return b'MTrk' + struct.pack('>I', len(data)) + data
 
 
-def write_midi(path, events, instrument, bpm=96):
+def write_midi(path, events, instrument, bpm=96, *, end_beats=None):
     """Editable notes only. A GM guide cannot carry MES synthesis parameters."""
     import math
     if not isinstance(bpm, (int, float)) or not math.isfinite(bpm) or not 60 <= bpm <= 160:
         raise ValueError('Tempo must be 60–160 BPM.')
+    if end_beats is not None and (type(end_beats) not in (int, float) or not math.isfinite(end_beats) or not 0 < end_beats <= 1024):
+        raise ValueError('MIDI length must be between 0 and 1024 beats.')
     programs = {'marimba': 12, 'key': 4, 'glass': 8, 'pad': 89, 'pluck': 24, 'bass': 38, 'reed': 71}
     if instrument not in programs:
         raise ValueError('Unknown MIDI instrument.')
@@ -140,5 +143,7 @@ def write_midi(path, events, instrument, bpm=96):
             end = min(end, following)
         notes += [(start, 4, bytes([0x90, pitch, event.velocity])),
                   (end, 3, bytes([0x80, pitch, 0]))]
-    tracks = [midi_track(meta), midi_track(notes)]
+    # Preserve the complete sequence loop, including rests after its last note.
+    end_tick = None if end_beats is None else round(end_beats*ppq)
+    tracks = [midi_track(meta, end_tick), midi_track(notes, end_tick)]
     atomic_write(Path(path), b'MThd' + struct.pack('>IHHH', 6, 1, 2, ppq) + b''.join(tracks))
