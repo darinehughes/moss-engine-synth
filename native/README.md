@@ -1,9 +1,9 @@
 # MES native marimba foundation
 
-This C++17 library prepares the approved wooden marimba for a future plug-in
-adapter. It builds a static library and a quiet console test program. The desktop
-MES application continues to use its existing Python renderer. A VST3 adapter,
-host validation, and a plug-in editor remain future work.
+This C++17 library implements the approved wooden marimba. It builds a static
+library and quiet console tests. A validated x64 VST3 marimba preview now lives
+in `vst3/`; see its README for scope, build instructions and remaining gaps.
+The desktop MES application continues to use its existing Python renderer.
 
 ## Implemented
 
