@@ -35,7 +35,12 @@ See [requirements.txt](requirements.txt) and the [full guide](README.txt).
 python mes.py
 ```
 
-You can also run `Launch MES.cmd`. MIDI reconnects automatically; sound requires
+You can also run `Launch MES.cmd`. The new moss M/leaf icon identifies the app
+window. On this workstation, `Moss Engine Synth.lnk` opens MES with that icon
+and no console window. After moving the folder or on another PC, run
+`Create MES Shortcut.cmd` to make a new local shortcut using the installed Python.
+It writes beside MES, not to your Desktop or Start menu. The ZIP includes the
+creator, not a shortcut tied to this workstation. MIDI reconnects automatically; sound requires
 incoming MIDI notes or an explicit key/Play action.
 With Auto connect On, mouse previews and MIDI share the selected live output,
 including a MOTU endpoint exposed by its driver. With Auto connect Off and no
@@ -124,7 +129,10 @@ instrument presets. **Restore approved wooden marimba** also bypasses Deep Sea F
 
 ## Generative and Make Awesome
 
-Scroll to **06 GENERATIVE**. Both modes start Off. Everything runs locally;
+**Make Awesome**, **Hear original / Hear awesome**, **Undo**, and **Save/Load
+Pipeline** now stay beside the keyboard. Play a few notes, try a treatment,
+compare, and save the sound you like. The current treatment name stays visible.
+For detailed controls, scroll to **06 GENERATIVE**. Both modes start Off. Everything runs locally;
 there are no accounts, model downloads, recordings, or service calls.
 
 - **Adaptive FX** gently changes reverb, delay, tone and optionally feedback in
@@ -138,11 +146,22 @@ there are no accounts, model downloads, recordings, or service calls.
   least four learned transitions. **Prediction influence** blends predicted
   steps with the normal pattern; **Surprise** adds variety. It cannot start a
   performance without held, latched or explicitly previewed notes.
-- **Make Awesome** makes a restrained space/echo adjustment based on your recent
-  playing and enables Adaptive FX. If the arp is already on, it enables
-  prediction too. It respects locks and leaves instrument/output controls alone.
-  **Undo** restores the previous effects and generative settings. With no recent
-  playing, the button uses a modest general-purpose starting point.
+- **Make Awesome** chooses a pronounced treatment from recent note density,
+  velocity and register. **Moss Bloom** gives warm long space and eighth-note
+  echoes; **Prism Pulse** combines a short bright room with dotted-eighth echoes;
+  **Deep Drift** gives dark eight-second space and quarter-note echoes;
+  **Orbit** adds clear triplet echoes. Timing follows the BPM at the moment you
+  click (within the rack's 900 ms limit). Click again to explore another take.
+  Variations start from one original, so effects do not accumulate each click.
+  No recent playing is needed: the first take starts with Moss Bloom.
+- **Hear original / Hear awesome** switches between your starting settings and
+  the chosen take while you play. **Undo** returns to the starting settings and
+  clears the comparison. A manual FX or generative-control edit starts a new
+  experiment. Save Pipeline captures the side you are currently hearing.
+  Reverb locks also protect decay; delay locks also protect timing. Make Awesome
+  leaves the instrument and output controls alone, enables adaptive FX and, if
+  the arp is on, gives its learned predictions a fresh seed. These are curated
+  treatments guided by playing, not a subjective quality detector.
 - **Freeze learning** preserves the learned interval/rhythm distribution while
   you keep playing; Adaptive FX still follows current activity. **Clear learning**
   starts a fresh model. Learning depth shows accumulated evidence, not a musical
@@ -156,7 +175,8 @@ turns arp/latch off and restores the protected instrument.
 
 ## Save the whole pipeline
 
-Use the experiment name field above, then **Save Pipeline...** in Generative.
+Use **Save Pipeline...** beside the keyboard or in Generative and choose a name
+in the save dialog. The current treatment supplies a suggested filename.
 One portable JSON file contains the instrument and output level, original room,
 all Deep Sea FX settings and bypass, BPM/arp/gate/latch, generative controls,
 parameter locks, seed and learned interval/rhythm statistics. **Load Pipeline...**
@@ -207,8 +227,10 @@ checks are retained in [VERIFICATION.json](VERIFICATION.json).
 Version 0.2.2 repairs skipped automatic MIDI connection, including early previews,
 late controllers, and reconnection after device changes. Version 0.3.0 adds local
 adaptive effects, predictive arpeggiation, Make Awesome/Undo, and full pipeline
-presets. Headless validation is recorded in
-[VERIFICATION-0.3.0.json](VERIFICATION-0.3.0.json); the new panel and sound changes
+presets. Version 0.3.1 expands Make Awesome to four tempo-linked treatments,
+adds immediate comparison and keyboard-side patch controls, and gives MES its
+own icon and local shortcut. Latest headless validation is recorded in
+[VERIFICATION-0.3.1.json](VERIFICATION-0.3.1.json); the new panel and sound changes
 still need the owner's GUI and listening checks.
 
 ## Moss Engine family

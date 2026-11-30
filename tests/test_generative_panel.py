@@ -100,6 +100,23 @@ class GenerativePanelTests(unittest.TestCase):
         self.assertTrue(any('base values' in text for text in headings))
         self.assertTrue(any('keep playing' in text for text in headings))
 
+    def test_comparison_control_and_recipe_text_survive_learning_status_updates(self):
+        callback = Mock()
+        self.panel.on_compare = callback
+        self.panel.build(object())
+        compare = self.panel.buttons['compare']
+        compare.invoke()
+        callback.assert_not_called()
+        self.panel.set_awesome_state('Moss Bloom: long warm reverb', available=True)
+        compare.invoke()
+        callback.assert_called_once()
+        self.panel.update_status({'notes_seen': 12, 'transitions': 8})
+        self.assertEqual(self.panel.awesome_status.get(), 'Moss Bloom: long warm reverb')
+        self.panel.set_awesome_state('Original settings', available=True, original=True)
+        self.assertEqual(compare.options['text'], 'Hear awesome')
+        self.panel.set_awesome_state('Your current sound')
+        self.assertEqual(compare.options['state'], 'disabled')
+
     def test_apply_round_trip_is_silent_when_requested_before_or_after_build(self):
         settings = GenerativeSettings(adaptive=True, predictive=True, fx_influence=.35,
             arp_influence=.82, surprise=.19, freeze_learning=True, lock_reverb=True,

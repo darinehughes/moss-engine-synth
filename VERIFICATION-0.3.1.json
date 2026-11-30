@@ -1,0 +1,283 @@
+{
+  "application": "Moss Engine Synth",
+  "version": "0.3.1",
+  "verification_date": "2026-11-29",
+  "headless_tests": {
+    "passed": 242,
+    "failed": 0,
+    "seconds": 5.473,
+    "command": "python -m unittest discover -s tests -v"
+  },
+  "features": [
+    "Four pronounced curated Make Awesome treatments selected from recent playing",
+    "BPM-linked echo timings, different reverb lengths and wet tone",
+    "Repeat clicks explore from the original without accumulating effect levels",
+    "Original/awesome comparison and Undo preserve learned memory and output controls",
+    "Keyboard-side Make Awesome, comparison, Undo, treatment name and Save/Load Pipeline",
+    "Pipeline filename becomes its recalled name; auditioned side is saved",
+    "Fixed-tap delay transitions avoid the measured high-frequency sweep",
+    "Original M/leaf icon, Windows app identity and local pythonw shortcut creator"
+  ],
+  "regressions": [
+    "Whole-family locks preserve reverb decay and delay timing",
+    "All four targets are distinct at default feedback lock without boosting instrument output",
+    "Repeated clicks and comparison preserve a stable original and learned model",
+    "Manual FX/generative changes start a fresh comparison",
+    "Invalid tempo leaves the existing sound and comparison unchanged",
+    "Factory and pipeline recovery continue to clear held notes and tails",
+    "Static delay remains sample-exact; retargets are bounded and independent of block partition",
+    "Spectral regression rejects the former moving-tap pitch sweep",
+    "Icon sizes/hashes and mocked startup order are checked without native calls"
+  ],
+  "awesome_audio_numerical_checks": {
+    "sample_rate": 48000,
+    "frames": 288000,
+    "channels": 2,
+    "source": "Original Python marimba, four notes, velocity 80, room 0, fixed -18 dB output",
+    "default_feedback_lock": true,
+    "comparisons": {
+      "Default enabled FX": {
+        "peak_dbfs": -28.964855418251343,
+        "wet_rms_relative_to_dry": 0.2280494336546585,
+        "tail_rms_after_2s": 0.00011551683187894082,
+        "wet_energy_centroid_seconds": 0.9199157127437165,
+        "wet_spectral_centroid_hz": 370.8362957975318,
+        "wet_energy_above_1200hz_fraction": 0.0022831123680816822,
+        "settings": {
+          "enabled": true,
+          "reverb": 0.35,
+          "delay": 0.2,
+          "delay_ms": 375.0,
+          "feedback": 0.35,
+          "tone_hz": 4500.0,
+          "noise_cut_db": -75.0,
+          "decay_seconds": 3.5
+        },
+        "peak_guard_used": false
+      },
+      "Former balanced tweak": {
+        "peak_dbfs": -28.78973083945074,
+        "wet_rms_relative_to_dry": 0.2505420659621283,
+        "tail_rms_after_2s": 0.00012700161980148085,
+        "wet_energy_centroid_seconds": 0.9206409518752429,
+        "wet_spectral_centroid_hz": 370.8675247085384,
+        "wet_energy_above_1200hz_fraction": 0.0022783912802363886,
+        "settings": {
+          "enabled": true,
+          "reverb": 0.38,
+          "delay": 0.22,
+          "delay_ms": 375.0,
+          "feedback": 0.35,
+          "tone_hz": 4275,
+          "noise_cut_db": -75.0,
+          "decay_seconds": 3.5
+        },
+        "peak_guard_used": false
+      },
+      "Moss Bloom": {
+        "peak_dbfs": -26.77882386691223,
+        "wet_rms_relative_to_dry": 0.3758507481017377,
+        "tail_rms_after_2s": 0.00020044669621572769,
+        "wet_energy_centroid_seconds": 0.8840624371511011,
+        "wet_spectral_centroid_hz": 371.9582781925511,
+        "wet_energy_above_1200hz_fraction": 0.00327070696550817,
+        "settings": {
+          "enabled": true,
+          "reverb": 0.62,
+          "delay": 0.34,
+          "delay_ms": 312.5,
+          "feedback": 0.35,
+          "tone_hz": 2800,
+          "noise_cut_db": -75.0,
+          "decay_seconds": 6.5
+        },
+        "peak_guard_used": false,
+        "difference_from_default_relative_to_dry": 0.49197661886892763
+      },
+      "Prism Pulse": {
+        "peak_dbfs": -27.306147208029028,
+        "wet_rms_relative_to_dry": 0.4916549589952674,
+        "tail_rms_after_2s": 0.0004367026167498583,
+        "wet_energy_centroid_seconds": 1.0619321402861848,
+        "wet_spectral_centroid_hz": 372.51553574336555,
+        "wet_energy_above_1200hz_fraction": 0.002188195326546374,
+        "settings": {
+          "enabled": true,
+          "reverb": 0.18,
+          "delay": 0.46,
+          "delay_ms": 468.75,
+          "feedback": 0.35,
+          "tone_hz": 10000,
+          "noise_cut_db": -75.0,
+          "decay_seconds": 1.6
+        },
+        "peak_guard_used": false,
+        "difference_from_default_relative_to_dry": 0.5194806461729032
+      },
+      "Deep Drift": {
+        "peak_dbfs": -27.11759903000319,
+        "wet_rms_relative_to_dry": 0.4629220228838897,
+        "tail_rms_after_2s": 0.000788507889552443,
+        "wet_energy_centroid_seconds": 1.1908743907830437,
+        "wet_spectral_centroid_hz": 366.7327023204995,
+        "wet_energy_above_1200hz_fraction": 5.570146621521439e-05,
+        "settings": {
+          "enabled": true,
+          "reverb": 0.65,
+          "delay": 0.4,
+          "delay_ms": 625.0,
+          "feedback": 0.35,
+          "tone_hz": 1200,
+          "noise_cut_db": -75.0,
+          "decay_seconds": 8.0
+        },
+        "peak_guard_used": false,
+        "difference_from_default_relative_to_dry": 0.49042617189983195
+      },
+      "Orbit": {
+        "peak_dbfs": -26.65267011885462,
+        "wet_rms_relative_to_dry": 0.5133276243128981,
+        "tail_rms_after_2s": 4.422760788403561e-05,
+        "wet_energy_centroid_seconds": 0.7655041018105387,
+        "wet_spectral_centroid_hz": 373.70599118038405,
+        "wet_energy_above_1200hz_fraction": 0.0024981974495303216,
+        "settings": {
+          "enabled": true,
+          "reverb": 0.42,
+          "delay": 0.48,
+          "delay_ms": 208.33333333333331,
+          "feedback": 0.35,
+          "tone_hz": 6200,
+          "noise_cut_db": -75.0,
+          "decay_seconds": 3.8
+        },
+        "peak_guard_used": false,
+        "difference_from_default_relative_to_dry": 0.5393862370281355
+      }
+    },
+    "scope": "Numerical checks only; no device, playback, listening judgment, or loudness normalization.",
+    "former_tweak_rms_difference_relative_to_dry": 0.022505707664090633,
+    "live_transition_375_to_625ms": {
+      "comparison_window_ms": 25,
+      "reference_max_adjacent_sample_change": 0.0015896132681518793,
+      "transition_max_adjacent_sample_change": 0.0014868923462927341,
+      "adjacent_change_ratio": 0.9353799292462054,
+      "ramp_rms_difference_relative_to_dry": 0.5365502141454864
+    },
+    "live_transition_spectral_check": {
+      "reference": {
+        "wet_centroid_hz": 393.4126357456831,
+        "wet_power_above_1500_fraction": 0.0019700469006476004,
+        "wet_power_above_3000_fraction": 4.989114878488615e-07
+      },
+      "transition": {
+        "wet_centroid_hz": 332.3298689158149,
+        "wet_power_above_1500_fraction": 0.0007744847529296943,
+        "wet_power_above_3000_fraction": 5.840826349031646e-07
+      }
+    },
+    "cpu_seconds_for_shared_render": 0.96875,
+    "cpu_seconds_total_test_run": 1.125,
+    "delay_transition_method": "Two stationary readheads, 20 ms linear crossfade; latest retarget deferred until fade completes."
+  },
+  "compilation": "all application/test/tool Python files passed compile()",
+  "dependency_check": {
+    "application": "Moss Engine Synth",
+    "version": "0.3.1",
+    "python": "3.12.10",
+    "numpy": "2.4.3",
+    "soundfile": "0.13.1",
+    "tk": 8.6,
+    "windows_playback_available": true,
+    "factory_presets": 4,
+    "art_files_verified": 5,
+    "custom_app_icon": true,
+    "live_midi_backend": "Windows WinMM; devices not opened",
+    "live_audio_backends": [
+      "Windows WASAPI shared (default)",
+      "Windows WinMM compatibility"
+    ],
+    "arpeggiator": true,
+    "deep_sea_effects": true,
+    "generative_panel": true,
+    "adaptive_effects": true,
+    "predictive_arp": true,
+    "pipeline_presets": true,
+    "gui_opened": false,
+    "audio_played": false
+  },
+  "source_preservation": [
+    {
+      "source": "C:\\dev\\Pantheon\\tools\\tutorial\\compose_coastal_score.py",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\tools\\tutorial\\compose_coastal_score_v4.py",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\tools\\tutorial\\pcm_timeline.py",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\assets\\audio\\sources\\wood_marimba_v1\\preset.json",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\assets\\audio\\sources\\wood_marimba_v1\\README.md",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\assets\\audio\\sources\\wood_marimba_v1\\wood_marimba_v1_C4_dry.wav",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\assets\\audio\\sources\\wood_marimba_v1\\wood_marimba_v1_C4_room.wav",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:/dev/Pantheon/assets/branding/pantheon-title.png",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:/dev/Pantheon/assets/branding/PROVENANCE.json",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:/dev/Pantheon/artifacts/first-steps-tutorial/polish/stills/moss.jpg",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\artifacts\\first-steps-tutorial\\polish\\stills\\midnight.jpg",
+      "matches_read_only_snapshot": true
+    }
+  ],
+  "previous_verification": "VERIFICATION-0.3.0.json",
+  "local_shortcut": {
+    "file": "Moss Engine Synth.lnk",
+    "created_without_launch": true,
+    "machine_specific_shortcut_excluded_from_bundle_and_git": true,
+    "portable_creator": "Create MES Shortcut.cmd"
+  },
+  "agent_hardware_access": {
+    "devices_opened": false,
+    "device_enumeration_performed": false,
+    "audio_played": false,
+    "visible_windows_opened": false,
+    "audio_settings_changed": false,
+    "packages_installed": false,
+    "network_music_services_used": false
+  },
+  "pending": [
+    "Owner listening and playing acceptance of the four treatments and transitions",
+    "Owner native layout, icon, taskbar and shortcut visual check",
+    "Owner WASAPI latency and long-session listening acceptance"
+  ],
+  "limits": [
+    "Curated musical treatments; no claim of automatic subjective quality judgement",
+    "Tests establish numerical behavior, not audible quality or measured hardware latency",
+    "BPM is sampled when Make Awesome is clicked; delay times respect the 900 ms rack limit",
+    "Preset schema is unchanged; comparison history is session-only, saved pipelines store the current sound",
+    "Source bundle requires existing Python dependencies; not a self-contained executable or VST"
+  ]
+}

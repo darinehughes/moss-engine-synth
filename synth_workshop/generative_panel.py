@@ -9,7 +9,7 @@ from .generative import GenerativeSettings
 
 SLIDERS = (('fx_influence', 'FX influence'), ('arp_influence', 'Prediction influence'),
            ('surprise', 'Surprise'))
-LOCKS = (('lock_reverb', 'Reverb'), ('lock_delay', 'Delay'),
+LOCKS = (('lock_reverb', 'Reverb / tail'), ('lock_delay', 'Delay / time'),
          ('lock_tone', 'Tone'), ('lock_feedback', 'Feedback'))
 TOGGLES = ('adaptive', 'predictive', 'freeze_learning') + tuple(name for name, _ in LOCKS)
 
@@ -26,10 +26,11 @@ def _number(value, fallback=0.0):
 
 class GenerativePanel:
     def __init__(self, root, on_change, on_status, *, on_awesome, on_undo, on_forget,
-                 on_save_pipeline, on_load_pipeline):
+                 on_save_pipeline, on_load_pipeline, on_compare=None):
         self.root, self.on_change, self.on_status = root, on_change, on_status
         self.on_awesome, self.on_undo, self.on_forget = on_awesome, on_undo, on_forget
         self.on_save_pipeline, self.on_load_pipeline = on_save_pipeline, on_load_pipeline
+        self.on_compare = on_compare or (lambda: None)
         defaults = GenerativeSettings()
         self.toggles = {name: tk.StringVar(root, 'On' if getattr(defaults, name) else 'Off') for name in TOGGLES}
         self.values = {name: tk.DoubleVar(root, getattr(defaults, name)) for name, _ in SLIDERS}
@@ -38,6 +39,7 @@ class GenerativePanel:
         self.labels, self.buttons = {}, {}
         self.undo_button = None
         self._undo_available = False
+        self.awesome_status = tk.StringVar(root, 'Make Awesome explores four distinct spaces and tempo-linked echoes. Click again for another take.')
         self.status = tk.StringVar(root, 'Ready to learn as you play. Adaptive FX and Predictive Arp start off.')
         self.effective_status = tk.StringVar(root, 'Effective effects appear here while you play.')
 
@@ -100,8 +102,10 @@ class GenerativePanel:
 
             actions = ttk.Frame(frame, style='Card.TFrame')
             actions.grid(row=3, column=0, columnspan=2, sticky='ew', pady=(5, 8))
-            self.buttons['awesome'] = ttk.Button(actions, text='Make Awesome', command=self.on_awesome)
+            self.buttons['awesome'] = ttk.Button(actions, text='Make Awesome', style='Play.TButton', command=self.on_awesome)
             self.buttons['awesome'].pack(side='left', padx=(0, 8))
+            self.buttons['compare'] = ttk.Button(actions, text='Hear original', command=self.on_compare, state='disabled')
+            self.buttons['compare'].pack(side='left', padx=(0, 8))
             self.undo_button = ttk.Button(actions, text='Undo', command=self._undo)
             self.buttons['undo'] = self.undo_button
             self.undo_button.pack(side='left', padx=(0, 8))
@@ -110,12 +114,14 @@ class GenerativePanel:
             self.buttons['load'] = ttk.Button(actions, text='Load Pipeline...', command=self.on_load_pipeline)
             self.buttons['load'].pack(side='right', padx=(0, 8))
 
+            ttk.Label(frame, textvariable=self.awesome_status, style='CardAccent.TLabel', wraplength=930).grid(
+                row=4, column=0, columnspan=2, sticky='w', pady=(0, 6))
             ttk.Label(frame, textvariable=self.status, style='CardMuted.TLabel', wraplength=930).grid(
-                row=4, column=0, columnspan=2, sticky='w', pady=(0, 4))
-            ttk.Label(frame, textvariable=self.effective_status, style='CardMuted.TLabel', wraplength=930).grid(
                 row=5, column=0, columnspan=2, sticky='w', pady=(0, 4))
+            ttk.Label(frame, textvariable=self.effective_status, style='CardMuted.TLabel', wraplength=930).grid(
+                row=6, column=0, columnspan=2, sticky='w', pady=(0, 4))
             ttk.Label(frame, text='Your FX knobs stay at their base values. Adaptive FX shapes the sound around them; locks keep chosen effects fixed.',
-                      style='Hint.TLabel', wraplength=930).grid(row=6, column=0, columnspan=2, sticky='w')
+                      style='Hint.TLabel', wraplength=930).grid(row=7, column=0, columnspan=2, sticky='w')
             self._update_labels()
             self.set_undo_available(self._undo_available)
         finally:
@@ -171,6 +177,12 @@ class GenerativePanel:
         self._undo_available = bool(available)
         if self.undo_button is not None:
             self.undo_button.configure(state='normal' if self._undo_available else 'disabled')
+
+    def set_awesome_state(self, text, *, available=False, original=False):
+        self.awesome_status.set(text)
+        if 'compare' in self.buttons:
+            self.buttons['compare'].configure(state='normal' if available else 'disabled',
+                                               text='Hear awesome' if original else 'Hear original')
 
     def update_status(self, snapshot):
         if snapshot is None:

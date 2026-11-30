@@ -8,6 +8,8 @@ effects, not the dry signal. This is not a speech/noise-removal processor.
 
 The caller serializes process(), set_settings(), and reset(). Enabling fades the
 wet gains in over 20 ms. Disabling is an exact dry bypass and flushes old tails.
+Delay-time changes crossfade fixed taps over 20 ms instead of scanning a moving
+read head. A retarget during that fade defers only the latest requested delay.
 """
 from dataclasses import dataclass
 import math
@@ -80,6 +82,53 @@ class _Ramp:
         return result
 
 
+class _DelayTaps:
+    """At most two stationary read taps and one deferred target, in frames.
+
+    A convex crossfade also keeps the feedback return bounded. Progress uses an
+    integer sample count so fade completion and pending changes do not depend on
+    the caller's block partition or the reverb network's internal chunk sizes.
+    """
+    def __init__(self, samples):
+        self.current = self.target = self.pending = int(samples)
+        self.elapsed = _SMOOTH
+
+    @property
+    def remaining(self):
+        return _SMOOTH - self.elapsed
+
+    def _start_pending(self):
+        if not self.remaining and self.pending != self.current:
+            self.target = self.pending
+            self.elapsed = 0
+
+    def set(self, samples):
+        self.pending = int(samples)
+        self._start_pending()
+
+    def read(self, history, positions):
+        if not self.remaining:
+            return history[(positions - self.current) % len(history)]
+        result = np.empty((len(positions), 2), dtype=np.float64)
+        offset = 0
+        while offset < len(positions):
+            if not self.remaining:
+                result[offset:] = history[(positions[offset:] - self.current) % len(history)]
+                break
+            count = min(len(positions) - offset, self.remaining)
+            where = positions[offset:offset + count]
+            before = history[(where - self.current) % len(history)]
+            after = history[(where - self.target) % len(history)]
+            blend = ((self.elapsed + np.arange(1, count + 1)) / _SMOOTH)[:, None]
+            result[offset:offset + count] = before * (1 - blend) + after * blend
+            offset += count
+            self.elapsed += count
+            if not self.remaining:
+                self.current = self.target
+                self._start_pending()
+        return result
+
+
 def _lowpass_kernel(cutoff):
     positions = np.arange(_FIR_TAPS, dtype=np.float64)-(_FIR_TAPS-1)/2
     normalized = cutoff/SR
@@ -128,7 +177,7 @@ class StereoEffects:
             self._reverb_mix.set(self.settings.reverb)
             self._delay_mix.set(self.settings.delay)
         self._feedback = _Ramp(self.settings.feedback)
-        self._delay_samples = _Ramp(round(self.settings.delay_ms*SR/1000))
+        self._delay_taps = _DelayTaps(round(self.settings.delay_ms*SR/1000))
         self._comb_gains = [[_Ramp(self._comb_gain(length)) for length in pair] for pair in _COMB_LENGTHS]
         self._filter_from = self._filter_to = _lowpass_kernel(self.settings.tone_hz)
         self._filter_blend = _Ramp(1)
@@ -146,7 +195,7 @@ class StereoEffects:
         self._reverb_mix.set(settings.reverb if settings.enabled else 0)
         self._delay_mix.set(settings.delay if settings.enabled else 0)
         self._feedback.set(settings.feedback)
-        self._delay_samples.set(round(settings.delay_ms*SR/1000))
+        self._delay_taps.set(round(settings.delay_ms*SR/1000))
         for ramps, lengths in zip(self._comb_gains, _COMB_LENGTHS):
             for ramp, length in zip(ramps, lengths):
                 ramp.set(self._comb_gain(length))
@@ -167,11 +216,7 @@ class StereoEffects:
 
         # Read all taps before writing the current chunk. The minimum delay is
         # longer than each chunk, so no per-sample Python recursion is necessary.
-        delayed_position = position-self._delay_samples.take(count)
-        left_index = np.floor(delayed_position).astype(np.int64)
-        fraction = (delayed_position-left_index)[:, None]
-        echo = (self._delay[left_index % _DELAY_SIZE]*(1-fraction)
-                + self._delay[(left_index+1) % _DELAY_SIZE]*fraction)
+        echo = self._delay_taps.read(self._delay, position)
         self._delay[position % _DELAY_SIZE] = excitation + echo*self._feedback.take(count)[:, None]
 
         room = np.zeros((count, 2), dtype=np.float64)

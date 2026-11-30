@@ -316,26 +316,151 @@ class GenerativeTests(unittest.TestCase):
                 model.configure(settings)
 
     def test_make_awesome_is_pure_reversible_and_respects_locks(self):
-        settings = GenerativeSettings(lock_reverb=True, lock_feedback=True)
+        settings = GenerativeSettings(lock_reverb=True, lock_feedback=True, freeze_learning=True)
         base = deep_sea()
         model = controller(settings, base)
         snapshot = model.snapshot()
+        memory = model.export_model()
         new_fx, new_settings, explanation = make_awesome(base, settings, snapshot, False)
         self.assertEqual(new_fx.reverb, base.reverb)
+        self.assertEqual(new_fx.decay_seconds, base.decay_seconds)
         self.assertEqual(new_fx.feedback, base.feedback)
         self.assertTrue(new_settings.adaptive)
         self.assertFalse(new_settings.predictive)
+        self.assertTrue(new_settings.freeze_learning)
         self.assertEqual(model.snapshot(), snapshot)
+        self.assertEqual(model.export_model(), memory)
         self.assertEqual(snapshot.settings, settings)
-        self.assertIn('Balanced', explanation)
+        self.assertIn('Moss Bloom', explanation)
+        self.assertIn('reverb + decay', explanation)
+        self.assertIn('feedback', explanation)
         for density, label in ((.5, 'Sparse'), (8, 'Dense')):
             proposal, enabled, why = make_awesome(base, settings, replace(snapshot, density=density), True)
             self.assertTrue(enabled.predictive)
             self.assertIn(label, why)
-            for field in ('enabled', 'delay_ms', 'decay_seconds', 'noise_cut_db'):
+            for field in ('enabled', 'decay_seconds', 'noise_cut_db'):
                 self.assertEqual(getattr(proposal, field), getattr(base, field))
         bypass, _, _ = make_awesome(FXSettings(), settings, snapshot, True)
         self.assertFalse(bypass.enabled)
+
+    def test_make_awesome_default_is_a_pronounced_target_without_click_creep(self):
+        settings, base = GenerativeSettings(), FXSettings()
+        snapshot = controller(settings, base).snapshot()
+        proposed, enabled, explanation = make_awesome(base, settings, snapshot, False)
+        # Previous neutral nudges were +.03 reverb, +.02 delay, and -5% tone.
+        # A curated treatment changes several independent dimensions strongly.
+        self.assertGreater(proposed.reverb - base.reverb, .03 * 5)
+        self.assertGreater(proposed.delay - base.delay, .02 * 5)
+        self.assertGreater(base.tone_hz - proposed.tone_hz, base.tone_hz * .05 * 5)
+        self.assertGreater(proposed.decay_seconds - base.decay_seconds, 2)
+        self.assertGreaterEqual(enabled.fx_influence, .7)
+        self.assertGreaterEqual(enabled.arp_influence, .8)
+        self.assertIn('eighth-note', explanation)
+        for _ in range(8):
+            repeated, enabled, _ = make_awesome(proposed, enabled, snapshot, False)
+            self.assertEqual(repeated, proposed)
+        self.assertFalse(proposed.enabled)
+
+    def test_make_awesome_four_distinct_tempo_linked_textures(self):
+        settings = GenerativeSettings(lock_feedback=False)
+        base = FXSettings(enabled=True)
+        snapshot = controller(settings, base).snapshot()
+        outputs = [make_awesome(base, settings, snapshot, False, bpm=120, variation=index)
+                   for index in range(4)]
+        self.assertEqual([item[2].split(':')[0] for item in outputs],
+                         ['Moss Bloom', 'Prism Pulse', 'Deep Drift', 'Orbit'])
+        for result, expected in zip(outputs, (250, 375, 500, 500 / 3)):
+            self.assertAlmostEqual(result[0].delay_ms, expected)
+        self.assertEqual(len({result[0].decay_seconds for result in outputs}), 4)
+        self.assertEqual(len({result[0].tone_hz for result in outputs}), 4)
+        self.assertEqual(len({result[0].reverb for result in outputs}), 4)
+        self.assertEqual(len({result[0].delay for result in outputs}), 4)
+        self.assertEqual(len({result[0].feedback for result in outputs}), 4)
+        self.assertEqual(len({result[1].seed for result in outputs}), 4)
+        for index in range(4):
+            exact = make_awesome(base, settings, snapshot, False, bpm=120, variation=index)
+            cycled = make_awesome(base, settings, snapshot, False, bpm=120, variation=index + 4)
+            self.assertEqual(exact, outputs[index])
+            self.assertEqual(cycled, exact)
+            faster = make_awesome(base, settings, snapshot, False, bpm=160, variation=index)[0]
+            self.assertAlmostEqual(faster.delay_ms / exact[0].delay_ms, .75)
+
+    def test_make_awesome_activity_chooses_the_initial_treatment(self):
+        settings, base = GenerativeSettings(), FXSettings()
+        snapshot = controller(settings, base).snapshot()
+        cases = (({'density': 5, 'mean_velocity': 75, 'mean_note': 60}, 'Prism Pulse'),
+                 ({'density': 1, 'mean_velocity': 110, 'mean_note': 60}, 'Prism Pulse'),
+                 ({'density': 1, 'mean_velocity': 75, 'mean_note': 48}, 'Deep Drift'),
+                 ({'density': 1, 'mean_velocity': 45, 'mean_note': 60}, 'Deep Drift'),
+                 ({'density': 1, 'mean_velocity': 75, 'mean_note': 84}, 'Orbit'),
+                 ({'density': 1, 'mean_velocity': 75, 'mean_note': 60}, 'Moss Bloom'))
+        for features, expected in cases:
+            with self.subTest(features=features):
+                result = make_awesome(base, settings, replace(snapshot, **features), False)
+                self.assertTrue(result[2].startswith(expected + ':'))
+
+    def test_make_awesome_family_locks_preserve_timing_and_decay(self):
+        base = FXSettings(enabled=True, reverb=.07, decay_seconds=.7, delay=.09,
+                          delay_ms=123, tone_hz=3333, feedback=.13, noise_cut_db=-67)
+        settings = GenerativeSettings(lock_feedback=False)
+        snapshot = controller(settings, base).snapshot()
+        families = (('lock_reverb', ('reverb', 'decay_seconds')),
+                    ('lock_delay', ('delay', 'delay_ms')),
+                    ('lock_tone', ('tone_hz',)), ('lock_feedback', ('feedback',)))
+        for lock, preserved in families:
+            for variation in range(4):
+                locked = replace(settings, **{lock: True})
+                result, _, explanation = make_awesome(base, locked, snapshot, True, variation=variation)
+                for field in preserved:
+                    self.assertEqual(getattr(result, field), getattr(base, field))
+                self.assertIn('Kept locked:', explanation)
+                self.assertEqual(result.noise_cut_db, base.noise_cut_db)
+                self.assertEqual(result.enabled, base.enabled)
+        all_locked = replace(settings, **{lock: True for lock, _ in families})
+        for variation in range(4):
+            self.assertEqual(make_awesome(base, all_locked, snapshot, True, variation=variation)[0], base)
+
+    def test_make_awesome_bounds_and_tempo_validation(self):
+        settings = GenerativeSettings(seed=2**32 - 1, fx_influence=1, arp_influence=1,
+                                      lock_feedback=False, freeze_learning=True)
+        base = FXSettings()
+        snapshot = controller(settings, base).snapshot()
+        for bpm in (60, 96, 160):
+            for variation in range(4):
+                effect, updated, explanation = make_awesome(base, settings, snapshot, True,
+                                                           bpm=bpm, variation=variation)
+                self.assertEqual(FXSettings(**effect.__dict__), effect)
+                self.assertEqual(GenerativeSettings.from_dict(updated.to_dict()), updated)
+                self.assertEqual(updated.fx_influence, 1)
+                self.assertEqual(updated.arp_influence, 1)
+                self.assertTrue(updated.freeze_learning)
+                self.assertEqual(updated.surprise, settings.surprise)
+                if bpm == 60 and variation == 2:
+                    self.assertEqual(effect.delay_ms, 900)
+                    self.assertIn('capped at 900', explanation)
+        for bpm in (59, 161, True, float('nan'), float('inf'), '96'):
+            with self.assertRaises(ValueError):
+                make_awesome(base, settings, snapshot, False, bpm=bpm)
+        for variation in (-1, True, .5, '1'):
+            with self.assertRaises(ValueError):
+                make_awesome(base, settings, snapshot, False, variation=variation)
+
+    def test_make_awesome_seed_variation_preserves_learned_statistics(self):
+        settings = GenerativeSettings(predictive=True, surprise=.4)
+        model = controller(settings)
+        learned = train(model)
+        memory = model.export_model()
+        plans = []
+        for variation in range(4):
+            _, updated, _ = make_awesome(FXSettings(), settings, learned, False, variation=variation)
+            self.assertTrue(updated.predictive)
+            restored = controller(updated)
+            restored.import_model(memory)
+            plans.append(restored.snapshot().plan.intervals)
+            self.assertEqual(restored.export_model(), memory)
+        self.assertEqual(len(set(plans)), 4)
+        self.assertEqual(model.snapshot(), learned)
+        self.assertEqual(model.export_model(), memory)
 
 
 if __name__ == '__main__':

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="Moss Engine Synth: moss waveform M and cream leaf">
+  <title>Moss Engine Synth</title>
+  <desc>Original geometric MES icon. A lime M waveform and cream leaf on a deep green rounded tile.</desc>
+  <rect x="9.5" y="9.5" width="237" height="237" rx="50.5" fill="#102A20" stroke="#34533B" stroke-width="3"/>
+  <path d="M38 177 H63 V84 L128 145 L193 84 V177 H218" fill="none" stroke="#C5E787" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M139 50 C159 29 194 29 211 39 C200 64 165 79 139 50 Z" fill="#F5EAC7"/>
+</svg>

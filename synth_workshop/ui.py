@@ -15,6 +15,7 @@ from .effects import FXSettings
 from .generative import GenerativeSettings, make_awesome
 from .generative_panel import GenerativePanel
 from .pipeline import Pipeline, load_pipeline, save_pipeline
+from .branding import set_app_user_model_id, apply_window_icon
 
 APP_ROOT = Path(__file__).resolve().parents[1]
 THEMES = {
@@ -82,9 +83,18 @@ class Workshop:
                               on_status=self.status.set, before_start=self._stop_preview)
         self.effects = EffectsPanel(root, self.effects_changed, self.status.set)
         self._awesome_undo = None
+        self._awesome_result = None
+        self._awesome_variant = 0
+        self._awesome_context = None
+        self._awesome_original_active = False
+        self._awesome_description = ''
+        self._applying_awesome = False
+        self.awesome_compare_button = self.awesome_undo_button = None
+        self.awesome_take = tk.StringVar(root, 'Your current sound')
         self.generative_panel = GenerativePanel(root, self.generative_changed, self.status.set,
             on_awesome=self.make_awesome, on_undo=self.undo_awesome, on_forget=self.forget_learning,
-            on_save_pipeline=self.save_pipeline, on_load_pipeline=self.load_pipeline)
+            on_save_pipeline=self.save_pipeline, on_load_pipeline=self.load_pipeline,
+            on_compare=self.compare_awesome)
         self._build()
         self.apply_theme()
         self.refresh_presets()
@@ -213,6 +223,16 @@ class Workshop:
         ttk.Button(transport, text='■  STOP  ·  Esc', style='Stop.TButton', command=self.stop).pack(side='left')
         ttk.Button(transport, text='Export MIDI…', command=self.export_midi).pack(side='right')
         ttk.Button(transport, text='Export WAV…', command=self.export_wav).pack(side='right', padx=(8, 8))
+        ttk.Button(transport, text='Make Awesome', style='Play.TButton', command=self.make_awesome).pack(side='left', padx=(12, 6))
+        self.awesome_compare_button = ttk.Button(transport, text='Hear original', command=self.compare_awesome, state='disabled')
+        self.awesome_compare_button.pack(side='left', padx=(0, 6))
+        self.awesome_undo_button = ttk.Button(transport, text='Undo', command=self.undo_awesome, state='disabled')
+        self.awesome_undo_button.pack(side='left')
+        patch_bar = ttk.Frame(play, style='Card.TFrame')
+        patch_bar.grid(row=5, column=0, sticky='ew', pady=(8, 0))
+        ttk.Label(patch_bar, textvariable=self.awesome_take, style='CardAccent.TLabel').pack(side='left')
+        ttk.Button(patch_bar, text='Load Pipeline...', command=self.load_pipeline).pack(side='right')
+        ttk.Button(patch_bar, text='Save Pipeline...', command=self.save_pipeline).pack(side='right', padx=(8, 8))
         ttk.Label(self.root, textvariable=self.status, style='Muted.TLabel', wraplength=940).grid(row=2, column=0, sticky='w', padx=20, pady=(0, 12))
 
     def apply_theme(self):
@@ -327,11 +347,15 @@ class Workshop:
         self.apply_preset(factory())
 
     def effects_changed(self, settings):
+        if not getattr(self, '_applying_awesome', False):
+            self._clear_awesome()
         self._stop_preview()
         self.live.set_effects(settings)
         self.status.set('Deep Sea effects enabled. Click Play or use connected MIDI.' if settings.enabled else 'Deep Sea effects bypassed; extra tails cleared.')
 
     def generative_changed(self, settings):
+        if not getattr(self, '_applying_awesome', False):
+            self._clear_awesome()
         previous = self.live.generative_settings
         if settings.adaptive and not previous.adaptive and not self.effects.current().enabled:
             self.effects.apply(replace(self.effects.current(), enabled=True))
@@ -343,31 +367,78 @@ class Workshop:
 
     def make_awesome(self):
         try:
-            base, settings = self.effects.current(), self.generative_panel.current()
+            bpm = float(self.bpm.get())
             snapshot = self.live.generative.process_pending()
-            enhanced, generated, explanation = make_awesome(base, settings, snapshot, self.live.arp_on)
-            self._awesome_undo = (base, settings)
-            self.effects.apply(enhanced)
-            self.generative_panel.apply(generated, notify=False)
-            # Make Awesome is an explicit request to hear its adaptive effects.
-            if generated.adaptive and not self.effects.current().enabled:
-                self.effects.apply(replace(self.effects.current(), enabled=True))
-            self.generative_changed(generated)
-            self.generative_panel.set_undo_available(True)
-            self.status.set(explanation + ' Undo restores your previous effects and generative controls.')
+            original = self._awesome_undo or (self.effects.current(), self.generative_panel.current())
+            variation = self._awesome_variant + 1 if self._awesome_undo else 0
+            context = self._awesome_context if self._awesome_undo else snapshot
+            enhanced, generated, explanation = make_awesome(*original, context, self.live.arp_on,
+                                                           bpm=bpm, variation=variation)
+            # Audition variations from one stable original, never cumulative boosts.
+            result = (replace(enhanced, enabled=True), generated)
+            self._apply_awesome(result)
+            self._awesome_undo, self._awesome_result = original, result
+            self._awesome_variant = variation
+            self._awesome_context = context
+            self._awesome_original_active = False
+            self._awesome_description = explanation
+            self._show_awesome_state(explanation + ' Click Make Awesome again for another take.')
+            self.status.set(explanation + ' Compare with Hear original; Undo restores your starting settings.')
         except (ValueError, tk.TclError) as error:
             self.show_error(error)
+
+    def _apply_awesome(self, pair):
+        self._applying_awesome = True
+        try:
+            effects, settings = pair
+            self.effects.apply(effects)
+            self.generative_panel.apply(settings, notify=False)
+            self.live.set_generative(settings)
+            self.live.sync_generative()
+        finally:
+            self._applying_awesome = False
+
+    def _show_awesome_state(self, text):
+        available = self._awesome_undo is not None
+        original = self._awesome_original_active
+        self.generative_panel.set_undo_available(available)
+        self.generative_panel.set_awesome_state(text, available=available, original=original)
+        compare = getattr(self, 'awesome_compare_button', None)
+        undo = getattr(self, 'awesome_undo_button', None)
+        if compare is not None:
+            compare.configure(state='normal' if available else 'disabled',
+                              text='Hear awesome' if original else 'Hear original')
+        if undo is not None:
+            undo.configure(state='normal' if available else 'disabled')
+        take = getattr(self, 'awesome_take', None)
+        if take is not None:
+            take.set('Original settings' if available and original else
+                     self._awesome_description.split(':', 1)[0] if available else 'Your current sound')
+
+    def _clear_awesome(self):
+        self._awesome_undo = self._awesome_result = None
+        self._awesome_variant = 0
+        self._awesome_context = None
+        self._awesome_original_active = False
+        self._awesome_description = ''
+        self._show_awesome_state('Make Awesome explores four distinct spaces and tempo-linked echoes. Click again for another take.')
+
+    def compare_awesome(self):
+        if self._awesome_undo is None or self._awesome_result is None:
+            return
+        self._awesome_original_active = not self._awesome_original_active
+        self._apply_awesome(self._awesome_undo if self._awesome_original_active else self._awesome_result)
+        text = ('Original settings. Hear awesome returns to your chosen take.' if self._awesome_original_active
+                else self._awesome_description)
+        self._show_awesome_state(text)
+        self.status.set(text)
 
     def undo_awesome(self):
         if self._awesome_undo is None:
             return
-        effects, settings = self._awesome_undo
-        self._awesome_undo = None
-        self.generative_panel.apply(settings, notify=False)
-        self.live.set_generative(settings)
-        self.effects.apply(effects)
-        self.generative_panel.set_undo_available(False)
-        self.status.set('Make Awesome undone. Previous effects and generative controls restored.')
+        self._apply_awesome(self._awesome_undo)
+        self._clear_awesome()
+        self.status.set('Make Awesome undone. Original effects and generative controls restored.')
 
     def forget_learning(self):
         self.live.forget_learning()
@@ -380,12 +451,16 @@ class Workshop:
                         self.live.generative.export_model())
 
     def save_pipeline(self):
+        treatment = self._awesome_description.split(':', 1)[0] if self._awesome_undo else ''
         path = filedialog.asksaveasfilename(parent=self.root, title='Save entire MES pipeline',
-            defaultextension='.json', filetypes=[('MES pipeline', '*.json')], initialfile='MES-pipeline.json')
+            defaultextension='.json', filetypes=[('MES pipeline', '*.json')],
+            initialfile=treatment.replace(' ', '-')+'.json' if treatment else 'MES-pipeline.json')
         if path:
             try:
-                save_pipeline(path, self.pipeline_snapshot())
-                self.status.set('Saved instrument, room, effects, arp, generative controls and learned model together.')
+                pipeline = replace(self.pipeline_snapshot(), name=Path(path).stem[:64])
+                save_pipeline(path, pipeline)
+                self.preset_name.set(pipeline.name)
+                self.status.set(f'Saved {pipeline.name}: instrument, room, effects, arp, generative controls and learned model.')
             except (OSError, ValueError, tk.TclError) as error:
                 self.show_error(error)
 
@@ -418,6 +493,9 @@ class Workshop:
         if reconnect:
             self.live.schedule_auto_connect(resume=True)
         self.status.set(f'Loaded pipeline: {pipeline.name}. Held notes and old effect tails cleared.')
+        take = getattr(self, 'awesome_take', None)
+        if take is not None:
+            take.set('Pipeline: ' + pipeline.name)
 
     def load_pipeline(self):
         path = filedialog.askopenfilename(parent=self.root, title='Load entire MES pipeline',
@@ -657,6 +735,8 @@ class Workshop:
 
 
 def main(silent=False, data_dir=None):
+    set_app_user_model_id()
     root = tk.Tk()
+    apply_window_icon(root)
     Workshop(root, silent=silent, data_dir=data_dir)
     root.mainloop()

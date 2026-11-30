@@ -38,7 +38,7 @@ def main():
         from PIL import Image
         import tkinter
         root = Path(__file__).resolve().parent
-        for name in ('moss.jpg', 'pantheon-title.png', 'deep-sea.jpg'):
+        for name in ('moss.jpg', 'pantheon-title.png', 'deep-sea.jpg', 'moss-engine.png', 'moss-engine.ico'):
             with Image.open(root/'art'/name) as art:
                 art.verify()
         for instrument in ('marimba', 'key', 'glass', 'pad'):
@@ -48,7 +48,7 @@ def main():
                           'python': sys.version.split()[0], 'numpy': numpy.__version__,
                           'soundfile': soundfile.__version__, 'tk': tkinter.TkVersion,
                           'windows_playback_available': importlib.util.find_spec('winsound') is not None,
-                          'factory_presets': 4, 'art_files_verified': 3,
+                          'factory_presets': 4, 'art_files_verified': 5, 'custom_app_icon': True,
                           'live_midi_backend': 'Windows WinMM; devices not opened',
                           'live_audio_backends': ['Windows WASAPI shared (default)', 'Windows WinMM compatibility'],
                           'arpeggiator': True, 'deep_sea_effects': True,

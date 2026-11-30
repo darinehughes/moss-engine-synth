@@ -1,4 +1,4 @@
-MOSS ENGINE SYNTH (MES) - 0.3.0
+MOSS ENGINE SYNTH (MES) - 0.3.1
 Powered by MOSS!
 Make a little musical mess.
 
@@ -12,6 +12,12 @@ START WHEN YOU ARE READY
 On the current Windows workstation, double-click Launch MES.cmd, or run:
 
     python mes.py
+
+For the new moss M/leaf icon and no console window, use Moss Engine Synth.lnk
+on this workstation. After moving the application, run Create MES Shortcut.cmd
+to generate a shortcut beside MES using the installed Python. The portable ZIP
+includes the creator, not a machine-specific shortcut. Nothing is installed in
+the Start menu, Desktop or registry. Launch MES.cmd remains the diagnostic fallback.
 
 MIDI connects automatically to your remembered device (or first available
 input and Windows default output). No notes are generated automatically.
@@ -119,12 +125,22 @@ steps with the normal arp; Surprise adds variety. Generated notes never train
 the model. This is bounded local statistical learning, with no cloud calls,
 model downloads, recordings, account or credentials.
 
-Make Awesome adjusts space/echo to recent playing and enables Adaptive FX. If
-the arp is already on, prediction is enabled too. It respects parameter locks
-and never raises the output control. Undo restores the previous effects and
-generative settings. Without recent notes it uses a restrained general starting
-point. Adaptive FX On and Make Awesome explicitly enable the effect rack; Dry /
-clear tails can still bypass it.
+Make Awesome now explores four distinct tempo-linked treatments: Moss Bloom
+(long warm space/eighth echoes), Prism Pulse (short bright room/dotted echoes),
+Deep Drift (dark eight-second space/quarter echoes), and Orbit (triplet echoes).
+Recent note density, velocity and register choose the first treatment. No recent
+notes starts with Moss Bloom. Click again for another take, always calculated
+from your starting settings rather than accumulating effects. Echo time uses
+the BPM at the click and is capped at 900 ms by the existing rack.
+
+Make Awesome, Hear original / Hear awesome, Undo, and Save/Load Pipeline remain
+beside the keyboard. Play, try, compare, save. The current treatment stays visible.
+Comparison switches settings while you play; Undo restores the starting FX and
+generative controls. Manual FX or generative edits start a fresh experiment.
+Reverb locks also preserve decay; delay locks preserve timing. The instrument
+and output controls remain unchanged. Adaptive FX is enabled and, when the arp
+is on, its learned predictions get a fresh seed. No listening-quality judgement
+or cloud service is involved. Dry / clear tails still bypasses the effect rack.
 
 Freeze learning preserves the learned distribution; adaptive effects still
 respond to current activity. Clear learning starts fresh. Learning depth measures
@@ -135,7 +151,8 @@ and restores the protected original instrument.
 
 SAVE THE ENTIRE PIPELINE
 
-Set the experiment name above, then use Save Pipeline in the Generative panel.
+Use Save Pipeline beside the keyboard or in Generative and name it in the save
+dialog. The current treatment supplies a suggested filename.
 The JSON stores instrument/output, original room, every Deep Sea control and
 bypass, BPM/arp/gate/latch, generative settings, locks, seed and learned interval/
 rhythm statistics. Load Pipeline restores everything together. Loading clears
@@ -267,6 +284,10 @@ VERIFICATION-0.3.0.json covers the local learner, predictive note timing,
 adaptive FX, pipeline recovery, and Make Awesome/Undo. The new panel has only
 headless UI tests; visible layout and listening acceptance remain the owner's
 next checks. No desktop access or audio playback was used to prepare this update.
+VERIFICATION-0.3.1.json covers stronger distinct treatments, comparison/Undo,
+portable pipeline recall, icon assets and mocked startup identity. Synthetic
+audio checks measure differences and conservative peaks; listening quality
+and the native taskbar/shortcut appearance still need the owner's acceptance.
 
 See ROADMAP.txt for ME / MES / MEE and the future VST direction.
 See PROVENANCE.json and art/pantheon-branding-provenance.json for source lineage.

@@ -16,6 +16,9 @@ sample-clock arpeggiation, and a separate Deep Sea reverb/delay/filter rack.
 Version 0.3 adds a local interval/rhythm learner, predictive held-note arp,
 adaptive space/echo/tone, Make Awesome with locks and Undo, and full pipeline
 save/load including the learned model. No external model or service is used.
+Version 0.3.1 adds four pronounced tempo-aware Make Awesome treatments, immediate
+original/awesome comparison, keyboard-side patch controls, a custom app icon and
+local shortcut. Delay-time changes crossfade stationary taps to avoid pitch sweeps.
 
 NEXT: DESKTOP HANDOFF
 

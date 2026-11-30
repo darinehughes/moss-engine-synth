@@ -337,6 +337,8 @@ class HeadlessUIWiringTests(unittest.TestCase):
                 workshop.select_instrument()
                 self.assertEqual(workshop.current(), factory(kind))
             self.assertTrue(any('STOP' in b['text'] for b in buttons))
+            self.assertEqual(sum(b['text'] == 'Make Awesome' for b in buttons), 2)
+            self.assertEqual(sum(b['text'] == 'Save Pipeline...' for b in buttons), 2)
             stop = next(b for b in buttons if 'STOP' in b['text'])
             stop['command']()
             workshop.bpm.set('bad input')

@@ -1,0 +1,33 @@
+{
+  "name": "Moss Engine Synth icon",
+  "origin": "Original geometric artwork authored directly in SVG and Pillow drawing code for MES.",
+  "source": "tools/build_icon.py",
+  "external_artwork": [],
+  "fonts": [],
+  "design": "Bold moss M waveform, small cream leaf, deep green rounded tile; transparent outer corners.",
+  "palette": {
+    "tile": "#102A20",
+    "border": "#34533B",
+    "moss": "#C5E787",
+    "cream": "#F5EAC7"
+  },
+  "png_size": [
+    512,
+    512
+  ],
+  "ico_sizes": [
+    16,
+    24,
+    32,
+    48,
+    64,
+    128,
+    256
+  ],
+  "rebuild": "python tools/build_icon.py",
+  "sha256": {
+    "moss-engine.svg": "2b6567a1dff1f70fb08057bc6b66c2f50dc9dd67c9087757cb907b000ab8f093",
+    "moss-engine.png": "4b84f86ab11e4fcf42caaf131bca055fc1291faba4d7e50c84c988e88f96ee1b",
+    "moss-engine.ico": "6acbba257b429b0d5458e71fa9428c5e8d7b379fe6f6270b206e95e91d351fbc"
+  }
+}

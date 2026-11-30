@@ -420,23 +420,84 @@ class GenerativeController:
             thread.join(timeout=1.0)
 
 
-def make_awesome(base_fx, settings, snapshot, arp_enabled):
-    """Return a reversible, restrained proposal; this function changes no state."""
+@dataclass(frozen=True)
+class _AwesomeTreatment:
+    name: str
+    reverb: float
+    decay_seconds: float
+    delay: float
+    beats: float
+    tone_hz: float
+    feedback: float
+    description: str
+
+
+_AWESOME_TREATMENTS = (
+    _AwesomeTreatment('Moss Bloom', .62, 6.5, .34, .5, 2800, .48,
+                      'long warm reverb and eighth-note echoes let notes bloom'),
+    _AwesomeTreatment('Prism Pulse', .18, 1.6, .46, .75, 10000, .56,
+                      'a short bright room and dotted-eighth echoes emphasize rhythmic detail'),
+    _AwesomeTreatment('Deep Drift', .65, 8.0, .40, 1.0, 1200, .60,
+                      'dark eight-second reverb and quarter-note echoes leave a deep trailing space'),
+    _AwesomeTreatment('Orbit', .42, 3.8, .48, 1 / 3, 6200, .64,
+                      'clear eighth-note-triplet echoes create a contrasting rhythmic layer'),
+)
+
+
+def _awesome_start(snapshot):
+    if snapshot.density >= 4 or snapshot.mean_velocity >= 100:
+        return 1, 'Dense or energetic playing'
+    if snapshot.density > 0 and (snapshot.mean_note < 55 or snapshot.mean_velocity < 58):
+        return 2, 'Sparse or soft playing'
+    if snapshot.density > 0 and snapshot.mean_note >= 72:
+        return 3, 'A high register'
+    return 0, 'Sparse playing' if snapshot.density else 'A fresh starting point'
+
+
+def make_awesome(base_fx, settings, snapshot, arp_enabled, *, bpm=96, variation=0):
+    """Propose one of four pronounced, reversible, tempo-linked treatments.
+
+    Targets are absolute, so applying a recipe repeatedly does not accumulate
+    more wet mix or feedback. Activity selects the first recipe; variation then
+    cycles through all four. Locks preserve entire reverb/delay families. The
+    caller owns Undo and enabling bypassed effects; this function changes no
+    controller, learned statistics, output gain, or playback state.
+    """
     GenerativeController._require_fx(base_fx)
     GenerativeController._require_settings(settings)
     if not isinstance(snapshot, GenerativeSnapshot) or type(arp_enabled) is not bool:
         raise ValueError('Expected a generative snapshot and boolean arp state.')
-    density = snapshot.density
-    if density and density < 1.5:
-        mood, space, echo, tone, feedback = 'Sparse playing', .08, .05, .90, .03
-    elif density >= 4:
-        mood, space, echo, tone, feedback = 'Dense playing', -.10, -.08, 1.05, -.04
-    else:
-        mood, space, echo, tone, feedback = 'Balanced space', .03, .02, .95, .01
-    proposal = _fx_changes(base_fx, settings, base_fx.reverb + space, base_fx.delay + echo,
-                           base_fx.tone_hz * tone, base_fx.feedback + feedback)
-    updated = replace(settings, adaptive=True, predictive=settings.predictive or arp_enabled)
-    explanation = f'{mood}: restrained space and echo, with adaptive FX following your playing.'
-    if arp_enabled:
-        explanation += ' Predictive arp is enabled and learns from your notes.'
+    if type(bpm) not in (int, float) or not math.isfinite(bpm) or not 60 <= bpm <= 160:
+        raise ValueError('Treatment tempo must be between 60 and 160 BPM.')
+    if type(variation) is not int or variation < 0:
+        raise ValueError('Treatment variation must be a nonnegative integer.')
+    start, context = _awesome_start(snapshot)
+    index = (start + variation) % len(_AWESOME_TREATMENTS)
+    recipe = _AWESOME_TREATMENTS[index]
+    delay_ms = _clamp(60_000 / bpm * recipe.beats, 80, 900)
+    proposal = replace(
+        base_fx,
+        reverb=base_fx.reverb if settings.lock_reverb else recipe.reverb,
+        decay_seconds=base_fx.decay_seconds if settings.lock_reverb else recipe.decay_seconds,
+        delay=base_fx.delay if settings.lock_delay else recipe.delay,
+        delay_ms=base_fx.delay_ms if settings.lock_delay else delay_ms,
+        tone_hz=base_fx.tone_hz if settings.lock_tone else recipe.tone_hz,
+        feedback=base_fx.feedback if settings.lock_feedback else recipe.feedback,
+    )
+    updated = replace(
+        settings, adaptive=True, predictive=settings.predictive or arp_enabled,
+        fx_influence=max(settings.fx_influence, .72),
+        arp_influence=max(settings.arp_influence, .80),
+        seed=(settings.seed + (index + 1) * 0x9E3779B9) % (2**32),
+    )
+    explanation = f'{recipe.name}: {recipe.description}. {context}, variation {variation % 4 + 1}/4.'
+    if not settings.lock_delay and delay_ms != 60_000 / bpm * recipe.beats:
+        explanation += ' Echo time is capped at 900 ms.'
+    locked = [label for lock, label in (
+        ('lock_reverb', 'reverb + decay'), ('lock_delay', 'delay + timing'),
+        ('lock_tone', 'tone'), ('lock_feedback', 'feedback')) if getattr(settings, lock)]
+    if locked:
+        explanation += ' Kept locked: ' + ', '.join(locked) + '.'
+    if updated.predictive:
+        explanation += ' Predictive variation uses the existing learned memory.'
     return proposal, updated, explanation

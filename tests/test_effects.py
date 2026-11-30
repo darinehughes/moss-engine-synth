@@ -82,6 +82,80 @@ class EffectsTests(unittest.TestCase):
         b = render_chunks(StereoEffects(deep_sea()), samples, 1024)
         np.testing.assert_allclose(a, b, atol=2e-8, rtol=2e-6)
 
+    def test_static_delay_remains_sample_exact_with_previous_lookup(self):
+        class PreviousStationaryLookup:
+            def __init__(self, samples):
+                self.samples = samples
+
+            def read(self, history, positions):
+                # The old delay ramp at rest used a floating read position and
+                # interpolation. Preserve exactly those steady-delay samples.
+                delayed = positions - np.full(len(positions), self.samples, dtype=np.float64)
+                left = np.floor(delayed).astype(np.int64)
+                fraction = (delayed - left)[:, None]
+                return (history[left % len(history)] * (1 - fraction)
+                        + history[(left + 1) % len(history)] * fraction)
+
+        samples = np.random.default_rng(19).uniform(-.03, .03, (SR, 2)).astype(np.float32)
+        settings = FXSettings(enabled=True, delay_ms=217, feedback=.65)
+        old, current = StereoEffects(settings), StereoEffects(settings)
+        old._delay_taps = PreviousStationaryLookup(round(settings.delay_ms * SR / 1000))
+        np.testing.assert_array_equal(render_chunks(current, samples, 357), render_chunks(old, samples, 357))
+
+    def test_delay_time_change_crossfades_fixed_taps_without_pitch_scan(self):
+        # 375 and 625 ms differ by exactly 110 cycles at 440 Hz. Their fixed
+        # taps therefore agree; a moving read head would create a strong pitch
+        # sweep despite the endpoint signals matching.
+        samples = np.column_stack([.025 * np.sin(2 * np.pi * 440 * np.arange(SR + 4800) / SR)] * 2).astype(np.float32)
+        settings = FXSettings(enabled=True, reverb=0, delay=.5, delay_ms=375,
+                              feedback=0, tone_hz=18000, noise_cut_db=-90)
+        reference, changed = StereoEffects(settings), StereoEffects(settings)
+        reference.process(samples[:SR])
+        changed.process(samples[:SR])
+        changed.set_settings(replace(settings, delay_ms=625))
+        actual = changed.process(samples[SR:])
+        expected = reference.process(samples[SR:])
+        np.testing.assert_allclose(actual, expected, rtol=0, atol=4e-9)
+        self.assertLessEqual(float(np.max(np.abs(actual))), PEAK_CEILING)
+
+    def test_rapid_delay_retargeting_finishes_latest_target_independent_of_blocks(self):
+        samples = np.random.default_rng(25).uniform(-.05, .05, (SR + 6000, 2)).astype(np.float32)
+        settings = FXSettings(enabled=True, delay_ms=375, feedback=.7)
+        changes = ((SR, 625), (SR + 200, 80), (SR + 500, 900),
+                   (SR + 1300, 210), (SR + 2400, 100))
+
+        def capture(size):
+            effect, result, position = StereoEffects(settings), [], 0
+            for end, delay in changes + ((len(samples), None),):
+                if end > position:
+                    result.append(render_chunks(effect, samples[position:end], size))
+                if delay is not None:
+                    effect.set_settings(replace(settings, delay_ms=delay))
+                position = end
+            self.assertEqual(effect._delay_taps.remaining, 0)
+            self.assertEqual(effect._delay_taps.current, round(.1 * SR))
+            self.assertEqual(effect._delay_taps.pending, effect._delay_taps.current)
+            output = np.concatenate(result)
+            self.assertTrue(np.isfinite(output).all())
+            self.assertLessEqual(float(np.max(np.abs(output))), PEAK_CEILING)
+            return output
+
+        reference = capture(127)
+        for size in (240, 480, 960):
+            np.testing.assert_array_equal(capture(size), reference)
+
+    def test_reset_during_delay_crossfade_flushes_pending_taps_and_history(self):
+        settings = FXSettings(enabled=True, delay_ms=80, feedback=.7)
+        effect = StereoEffects(settings)
+        effect.process(impulse(.2))
+        effect.set_settings(replace(settings, delay_ms=625))
+        effect.process(np.zeros((200, 2), np.float32))
+        effect.set_settings(replace(settings, delay_ms=900))
+        effect.reset()
+        self.assertEqual(effect._delay_taps.current, round(.9 * SR))
+        self.assertEqual(effect._delay_taps.remaining, 0)
+        np.testing.assert_array_equal(effect.process(np.zeros((SR, 2), np.float32)), 0)
+
     def test_changes_and_disable_do_not_restore_old_tails(self):
         effect = StereoEffects(deep_sea())
         effect.process(impulse(.2))

@@ -71,6 +71,14 @@ class WorkshopFixture:
         app.controller, app.player = Mock(), Mock()
         app.finish_after = None
         app._awesome_undo = None
+        app._awesome_result = None
+        app._awesome_variant = 0
+        app._awesome_context = None
+        app._awesome_original_active = False
+        app._awesome_description = ''
+        app._applying_awesome = False
+        app.awesome_take = Variable(value='Your current sound')
+        app.awesome_compare_button = app.awesome_undo_button = None
         app.loading = False
         app.base_preset = factory().changed(name='My wooden sound', output_db=-27, room=.3)
         app.bpm = app.live.bpm
@@ -86,7 +94,8 @@ class WorkshopFixture:
         app.effects = FakeEffectsPanel(app.effects_changed)
         app.generative_panel = GenerativePanel(app.root, app.generative_changed, app.status.set,
             on_awesome=app.make_awesome, on_undo=app.undo_awesome, on_forget=app.forget_learning,
-            on_save_pipeline=app.save_pipeline, on_load_pipeline=app.load_pipeline)
+            on_save_pipeline=app.save_pipeline, on_load_pipeline=app.load_pipeline,
+            on_compare=app.compare_awesome)
         app.live.set_preset(app.base_preset)
         app.live.runtime.render(1)
 
@@ -222,6 +231,109 @@ class PipelineWorkshopTests(unittest.TestCase):
         self.fixture = WorkshopFixture(self.directory.name)
         self.addCleanup(self.fixture.close)
         self.app = self.fixture.app
+
+    def test_awesome_cycles_from_original_without_accumulation_and_undo_recovers_it(self):
+        app = self.app
+        original = (app.effects.current(), app.generative_panel.current())
+        instrument = app.current()
+        choices = []
+        for index in range(5):
+            app.make_awesome()
+            choices.append((app.effects.current(), app.generative_panel.current()))
+            self.assertEqual(app._awesome_undo, original)
+            self.assertEqual(app.current(), instrument)
+            self.assertFalse(app.live.arp_on)
+        self.assertEqual(len(set(fx for fx, _ in choices[:4])), 4)
+        self.assertEqual(choices[0], choices[4])
+        self.assertIn('Moss Bloom', app.awesome_take.get())
+        app.undo_awesome()
+        self.assertEqual((app.effects.current(), app.generative_panel.current()), original)
+        self.assertIsNone(app._awesome_result)
+        self.assertFalse(app.generative_panel._undo_available)
+        app.show_error.assert_not_called()
+        self.fixture.assert_no_hardware(self)
+
+    def test_awesome_compare_preserves_candidate_memory_and_saves_the_auditioned_side(self):
+        app = self.app
+        original = (app.effects.current(), app.generative_panel.current())
+        app.live.generative.import_model(learned_model())
+        learned = app.live.generative.export_model()
+        app.make_awesome()
+        candidate = (app.effects.current(), app.generative_panel.current())
+        for _ in range(3):
+            app.compare_awesome()
+            self.assertTrue(app._awesome_original_active)
+            self.assertEqual((app.effects.current(), app.generative_panel.current()), original)
+            saved = app.pipeline_snapshot()
+            self.assertEqual((saved.effects, saved.generative), original)
+            app.compare_awesome()
+            self.assertFalse(app._awesome_original_active)
+            self.assertEqual((app.effects.current(), app.generative_panel.current()), candidate)
+            saved = app.pipeline_snapshot()
+            self.assertEqual((saved.effects, saved.generative), candidate)
+            self.assertEqual(app.live.generative.export_model(), learned)
+        app.undo_awesome()
+        app.compare_awesome()
+        self.assertEqual((app.effects.current(), app.generative_panel.current()), original)
+        self.fixture.assert_no_hardware(self)
+
+    def test_playing_between_clicks_cannot_repeat_a_recipe_in_the_four_take_cycle(self):
+        app = self.app
+        app.make_awesome()
+        takes = [app.effects.current()]
+        for index, note in enumerate((76, 48, 64)):
+            app.live.generative.observe(note, 110 if index == 2 else 80, index * 15000)
+            app.make_awesome()
+            takes.append(app.effects.current())
+        self.assertEqual(len(set(takes)), 4)
+        self.assertEqual(app._awesome_variant, 3)
+        app.undo_awesome()
+        self.assertIsNone(app._awesome_context)
+        self.fixture.assert_no_hardware(self)
+
+    def test_manual_effect_or_lock_changes_start_a_fresh_awesome_baseline(self):
+        app = self.app
+        app.make_awesome()
+        manual = replace(app.effects.current(), delay=.1, delay_ms=123)
+        app.effects.apply(manual)
+        self.assertIsNone(app._awesome_undo)
+        self.assertIsNone(app._awesome_result)
+        locked = replace(app.generative_panel.current(), lock_delay=True)
+        app.generative_panel.apply(locked)
+        app.make_awesome()
+        self.assertEqual(app.effects.current().delay, .1)
+        self.assertEqual(app.effects.current().delay_ms, 123)
+        app.undo_awesome()
+        self.assertEqual(app.effects.current(), manual)
+        self.assertEqual(app.generative_panel.current(), locked)
+        self.fixture.assert_no_hardware(self)
+
+    def test_invalid_awesome_tempo_leaves_comparison_and_sound_unchanged(self):
+        app = self.app
+        app.make_awesome()
+        state = (app.effects.current(), app.generative_panel.current(), app._awesome_undo,
+                 app._awesome_result, app._awesome_variant)
+        app.bpm.set('')
+        app.make_awesome()
+        app.show_error.assert_called_once()
+        self.assertEqual((app.effects.current(), app.generative_panel.current(), app._awesome_undo,
+                          app._awesome_result, app._awesome_variant), state)
+        self.fixture.assert_no_hardware(self)
+
+    def test_quick_pipeline_save_uses_chosen_filename_and_recovers_auditioned_sound(self):
+        app = self.app
+        app.make_awesome()
+        effects = app.effects.current()
+        target = Path(self.directory.name) / 'My favourite moss.json'
+        with patch.object(ui_module.filedialog, 'asksaveasfilename', return_value=str(target)) as dialog:
+            app.save_pipeline()
+        self.assertEqual(dialog.call_args.kwargs['initialfile'], 'Moss-Bloom.json')
+        saved = load_pipeline(target)
+        self.assertEqual(saved.name, 'My favourite moss')
+        self.assertEqual(saved.effects, effects)
+        self.assertEqual(app.preset_name.get(), saved.name)
+        self.assertIsNotNone(app._awesome_undo)
+        self.fixture.assert_no_hardware(self)
 
     def test_make_awesome_and_undo_preserve_locks_and_instrument_output(self):
         app = self.app
