@@ -1,0 +1,495 @@
+"""Device-free MIDI routing and sample-frame arpeggiation for MES.
+
+Native callbacks and Tk only enqueue commands. The audio worker owns the synth,
+held-note state, and arp clock. Importing this module never opens a device.
+"""
+from collections import OrderedDict, deque
+from dataclasses import dataclass
+import math
+import threading
+import numpy as np
+from .engine import NoteEvent, SR
+from .presets import BOUNDS, Preset, factory
+
+DIVISIONS = {'1/4': 1.0, '1/8': .5, '1/16': .25}
+DIRECTIONS = ('Up', 'Down', 'Up & down', 'As played')
+PARAMETERS = tuple(BOUNDS)
+CONFIG_COMMANDS = frozenset(('preset', 'arp', 'channel', 'mappings', 'clear_mapping'))
+MAX_BLOCK_FRAMES = 16384
+
+
+@dataclass(frozen=True)
+class ArpSettings:
+    enabled: bool = False
+    bpm: float = 96.0
+    division: str = '1/8'
+    direction: str = 'Up'
+    octaves: int = 1
+    gate: float = .65
+    latch: bool = False
+
+    def __post_init__(self):
+        if type(self.enabled) is not bool or type(self.latch) is not bool:
+            raise ValueError('Arp enabled and latch must be booleans.')
+        if type(self.octaves) is not int or not 1 <= self.octaves <= 3:
+            raise ValueError('Arp octave range must be 1–3.')
+        for value in (self.bpm, self.gate):
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+                raise ValueError('Arp tempo and gate must be finite numbers.')
+        if not 60 <= self.bpm <= 160 or not .1 <= self.gate <= .95:
+            raise ValueError('Arp tempo must be 60–160 BPM and gate 10–95%.')
+        if self.division not in DIVISIONS or self.direction not in DIRECTIONS:
+            raise ValueError('Unknown arp division or direction.')
+
+    @property
+    def step_frames(self):
+        return SR*60/self.bpm*DIVISIONS[self.division]
+
+
+def _notes(notes):
+    result = []
+    for note in notes:
+        if type(note) is not int or not 36 <= note <= 96:
+            raise ValueError('Preview notes must be MIDI 36–96.')
+        if note not in result:
+            result.append(note)
+    if len(result) > 32:
+        raise ValueError('At most 32 preview notes are supported.')
+    return result
+
+
+def arp_pattern(notes, settings):
+    """Shared pitch ordering for the live arp and editable export guide."""
+    pitches = _notes(notes)
+    expanded = list(dict.fromkeys(n+12*o for o in range(settings.octaves)
+                                  for n in pitches if n+12*o <= 96))
+    if settings.direction != 'As played':
+        expanded.sort(reverse=settings.direction == 'Down')
+    if settings.direction == 'Up & down' and len(expanded) > 2:
+        expanded += expanded[-2:0:-1]
+    return tuple(expanded)
+
+
+def make_arp_events(notes, settings, bars=2, velocity=72):
+    """Two-bar MIDI/WAV guide; the offline model's shortest note is 50 ms."""
+    if not isinstance(settings, ArpSettings):
+        raise ValueError('Expected ArpSettings.')
+    if type(bars) is not int or not 1 <= bars <= 4:
+        raise ValueError('Arp export must be 1–4 bars.')
+    if type(velocity) is not int or not 1 <= velocity <= 127:
+        raise ValueError('Velocity must be 1–127.')
+    pattern = arp_pattern(notes, settings)
+    if not pattern:
+        raise ValueError('Choose at least one note for the arpeggiator.')
+    count = round(bars*4/DIVISIONS[settings.division])
+    if count > 64:
+        raise ValueError('Arp export exceeds the 64-note preview limit.')
+    gate_frames = max(1, round(settings.step_frames*settings.gate))
+    return tuple(NoteEvent(pattern[i % len(pattern)], round(i*settings.step_frames)/SR,
+                           max(.05, gate_frames/SR), velocity)
+                 for i in range(count))
+
+
+def _validated_mappings(data):
+    if not isinstance(data, dict) or set(data) != {'schema_version', 'mappings'}:
+        raise ValueError('Expected a MES MIDI mapping document.')
+    if type(data['schema_version']) is not int or data['schema_version'] != 1:
+        raise ValueError('Unsupported MIDI mapping version.')
+    entries = data['mappings']
+    if not isinstance(entries, list) or len(entries) > len(PARAMETERS):
+        raise ValueError('Invalid MIDI mapping list.')
+    result = {}
+    for entry in entries:
+        if not isinstance(entry, dict) or set(entry) != {'parameter', 'channel', 'cc'}:
+            raise ValueError('Invalid MIDI mapping entry.')
+        parameter, channel, cc = entry['parameter'], entry['channel'], entry['cc']
+        if parameter not in PARAMETERS or type(channel) is not int or not 0 <= channel < 16:
+            raise ValueError('Invalid MIDI mapping target or channel.')
+        if type(cc) is not int or not 0 <= cc < 120 or cc == 64:
+            raise ValueError('Sustain and channel-mode controls cannot be learned.')
+        if parameter in result or (channel, cc) in result.values():
+            raise ValueError('MIDI mappings must use unique targets and controls.')
+        result[parameter] = (channel, cc)
+    return result
+
+
+class MidiRuntime:
+    def __init__(self, preset=None, synth=None, queue_limit=256):
+        self.preset = preset or factory()
+        if not isinstance(self.preset, Preset):
+            raise ValueError('Expected a MES preset.')
+        if synth is None:
+            from .realtime import RealtimeSynth
+            synth = RealtimeSynth(self.preset)
+        if type(queue_limit) is not int or not 8 <= queue_limit <= 4096:
+            raise ValueError('MIDI queue capacity must be 8–4096.')
+        self.synth = synth
+        self._queue_limit = queue_limit
+        self._commands = deque()
+        self._queue_lock = threading.Lock()
+        self._emergency = False
+        self._overloaded = False
+        self._notices = OrderedDict()
+        self._notice_lock = threading.Lock()
+        self._mapping_lock = threading.Lock()
+        self._revision_lock = threading.Lock()
+        self._preset_revision = 0
+        self._applied_revision = 0
+        self._mappings = {}
+        self._learning = None
+        self._channel = None
+        self._physical = {}
+        self._sustained = {}
+        self._latched = {}
+        self._preview = {}
+        self._pedals = set()
+        self._sequence = 0
+        self._clock = 0
+        self.arp = ArpSettings()
+        self._arp_origin = None
+        self._arp_step = 0
+        self._arp_index = 0
+        self._arp_off = None
+        self._arp_active = None
+
+    @property
+    def active_voice_count(self):
+        return self.synth.active_voice_count
+
+    @property
+    def preset_revision(self):
+        """Latest accepted UI preset request; notices from older revisions are stale."""
+        with self._revision_lock:
+            return self._preset_revision
+
+    def _notify(self, kind, **values):
+        key = (kind, values.get('parameter'), values.get('channel'), values.get('note'))
+        with self._notice_lock:
+            self._notices.pop(key, None)
+            self._notices[key] = dict(type=kind, **values)
+            while len(self._notices) > 128:
+                self._notices.popitem(last=False)
+
+    def poll_notifications(self):
+        with self._notice_lock:
+            values = list(self._notices.values())
+            self._notices.clear()
+        return values
+
+    def _enqueue(self, kind, *values):
+        with self._queue_lock:
+            if self._overloaded:
+                return False
+            if len(self._commands) >= self._queue_limit:
+                self._commands = deque(command for command in self._commands if command[0] in CONFIG_COMMANDS)
+                self._emergency = True
+                self._overloaded = True
+                self._notify('overflow', message='MIDI input overflow; held notes were cleared.')
+                return False
+            self._commands.append((kind, values))
+        return True
+
+    def submit_message(self, packed):
+        if type(packed) is not int or not 0 <= packed <= 0xffffffff:
+            return False
+        return self._enqueue('midi', packed)
+
+    def set_preset(self, preset):
+        if not isinstance(preset, Preset):
+            raise ValueError('Expected a MES preset.')
+        with self._revision_lock:
+            revision = self._preset_revision + 1
+            accepted = self._enqueue('preset', preset, revision)
+            if accepted:
+                self._preset_revision = revision
+            return accepted
+
+    def set_arp(self, settings):
+        if not isinstance(settings, ArpSettings):
+            raise ValueError('Expected ArpSettings.')
+        return self._enqueue('arp', settings)
+
+    def set_preview_notes(self, notes, velocity=72):
+        pitches = tuple(_notes(notes))
+        if type(velocity) is not int or not 1 <= velocity <= 127:
+            raise ValueError('Velocity must be 1–127.')
+        return self._enqueue('preview', pitches, velocity)
+
+    def clear_preview_notes(self):
+        return self._enqueue('preview', (), 72)
+
+    def set_channel(self, channel):
+        if channel is not None and (type(channel) is not int or not 0 <= channel < 16):
+            raise ValueError('MIDI channel must be None or 0–15.')
+        return self._enqueue('channel', channel)
+
+    def begin_learn(self, parameter):
+        if parameter not in PARAMETERS:
+            raise ValueError('Unknown MIDI Learn parameter.')
+        return self._enqueue('learn', parameter)
+
+    def cancel_learn(self):
+        return self._enqueue('learn', None)
+
+    def clear_mapping(self, parameter):
+        if parameter not in PARAMETERS:
+            raise ValueError('Unknown MIDI mapping parameter.')
+        return self._enqueue('clear_mapping', parameter)
+
+    def load_mappings(self, data):
+        return self._enqueue('mappings', _validated_mappings(data))
+
+    def export_mappings(self):
+        with self._mapping_lock:
+            return {'schema_version': 1, 'mappings': [dict(parameter=parameter, channel=channel, cc=cc)
+                    for parameter, (channel, cc) in sorted(self._mappings.items())]}
+
+    def panic(self):
+        # Stop sound, not edits: settings queued while audio was idle still apply.
+        with self._queue_lock:
+            self._commands = deque(command for command in self._commands if command[0] in CONFIG_COMMANDS)
+            self._emergency = True
+
+    def _panic_now(self):
+        self.synth.panic()
+        self._physical.clear()
+        self._sustained.clear()
+        self._latched.clear()
+        self._preview.clear()
+        self._pedals.clear()
+        self._arp_origin = self._arp_off = self._arp_active = None
+        self._arp_step = self._arp_index = 0
+        with self._mapping_lock:
+            self._learning = None
+        self._notify('learn_cancelled')
+        self._notify('panic')
+
+    def _reset_arp(self):
+        if self._arp_active is not None:
+            channel, note = self._arp_active
+            self.synth.note_off(note, channel)
+        self._arp_origin = self._arp_off = self._arp_active = None
+        self._arp_step = self._arp_index = 0
+
+    def _effective(self):
+        result = dict(self._latched if self.arp.enabled and self.arp.latch else self._sustained)
+        result.update(self._physical)
+        result.update(self._preview)
+        return result
+
+    def _direct_keys(self):
+        return {(0 if ch == 16 else ch, note) for ch, note in self._effective()}
+
+    def _next_sequence(self):
+        self._sequence += 1
+        return self._sequence
+
+    def _change_preview(self, notes, velocity):
+        before = self._direct_keys()
+        previous = self._preview
+        self._preview = {(16, note): previous.get((16, note), (velocity, self._next_sequence())) for note in notes}
+        after = self._direct_keys()
+        if not self.arp.enabled:
+            for channel, note in before-after:
+                self.synth.note_off(note, channel)
+            for channel, note in after-before:
+                self.synth.note_on(note, velocity, channel)
+        elif not after:
+            self._reset_arp()
+
+    def _note(self, channel, note, velocity):
+        if not 36 <= note <= 96:
+            return
+        key = (channel, note)
+        on = velocity > 0
+        if on:
+            if self.arp.enabled and self.arp.latch and not self._physical and not self._sustained:
+                self._latched.clear()
+            value = (velocity, self._next_sequence())
+            self._physical[key] = value
+            self._sustained.pop(key, None)
+            if self.arp.enabled and self.arp.latch:
+                self._latched[key] = value
+            if not self.arp.enabled:
+                self.synth.note_on(note, velocity, channel)
+        else:
+            value = self._physical.pop(key, None)
+            if value is not None and channel in self._pedals:
+                self._sustained[key] = value
+            else:
+                self._sustained.pop(key, None)
+            if not self.arp.enabled and not (channel == 0 and (16, note) in self._preview):
+                self.synth.note_off(note, channel)
+            if self.arp.enabled and not self._effective():
+                self._reset_arp()
+        self._notify('note', note=note, velocity=velocity, channel=channel, on=on)
+
+    def _release_channel(self, channel, immediate=False):
+        for collection in (self._physical, self._sustained, self._latched):
+            for key in tuple(collection):
+                if key[0] == channel:
+                    collection.pop(key)
+        self._pedals.discard(channel)
+        self.synth.sustain(channel, False)
+        self.synth.all_notes_off(channel, immediate=immediate)
+        if self.arp.enabled:
+            self._reset_arp()
+
+    def _cc(self, channel, cc, value):
+        if cc == 64:
+            if value >= 64:
+                self._pedals.add(channel)
+            else:
+                self._pedals.discard(channel)
+                for key in tuple(self._sustained):
+                    if key[0] == channel:
+                        self._sustained.pop(key)
+            if not self.arp.enabled:
+                self.synth.sustain(channel, value >= 64)
+            elif not self._effective():
+                self._reset_arp()
+            self._notify('sustain', channel=channel, down=value >= 64)
+            return
+        if cc >= 120:
+            if cc == 121:
+                self._cc(channel, 64, 0)
+            elif cc == 120 or cc >= 123:
+                self._release_channel(channel, immediate=cc == 120)
+            return
+        with self._mapping_lock:
+            if self._learning is not None:
+                parameter = self._learning
+                self._mappings = {p: control for p, control in self._mappings.items() if control != (channel, cc)}
+                self._mappings[parameter] = (channel, cc)
+                self._learning = None
+                self._notify('learned', parameter=parameter, channel=channel, cc=cc)
+            target = next((p for p, control in self._mappings.items() if control == (channel, cc)), None)
+        if target is not None:
+            low, high = BOUNDS[target]
+            if target == 'attack_ms' and self.preset.instrument != 'pad':
+                high = 120
+            mapped = low + (high-low)*value/127
+            self.preset = self.preset.changed(**{target: mapped})
+            self.synth.set_preset(self.preset)
+            self._notify('parameter', parameter=target, value=mapped, revision=self._applied_revision)
+
+    def _midi(self, packed):
+        status, first, second = packed & 255, (packed >> 8) & 255, (packed >> 16) & 255
+        if status == 255:
+            self._panic_now()
+            return
+        if first > 127 or second > 127:
+            return
+        kind, channel = status & 0xf0, status & 15
+        if self._channel is not None and self._channel != channel:
+            return
+        if kind == 0x90:
+            self._note(channel, first, second)
+        elif kind == 0x80:
+            self._note(channel, first, 0)
+        elif kind == 0xb0:
+            self._cc(channel, first, second)
+
+    def _commands_now(self):
+        with self._queue_lock:
+            panic, commands = self._emergency, list(self._commands)
+            self._emergency = False
+            self._overloaded = False
+            self._commands.clear()
+        if panic:
+            self._panic_now()
+        for kind, values in commands:
+            if kind == 'midi':
+                self._midi(*values)
+            elif kind == 'preset':
+                self.preset = values[0]
+                self._applied_revision = values[1]
+                self.synth.set_preset(self.preset)
+            elif kind == 'preview':
+                self._change_preview(*values)
+            elif kind == 'channel':
+                if self._channel != values[0]:
+                    self._panic_now()
+                    self._channel = values[0]
+            elif kind == 'arp':
+                settings = values[0]
+                if settings != self.arp:
+                    self.synth.panic()
+                    self._reset_arp()
+                    self.arp = settings
+                    if not settings.enabled or not settings.latch:
+                        self._latched.clear()
+                    elif not self._latched:
+                        self._latched.update(self._physical)
+                        self._latched.update(self._sustained)
+                    if not settings.enabled:
+                        for channel in self._pedals:
+                            self.synth.sustain(channel, True)
+                        for (channel, note), (velocity, _) in self._effective().items():
+                            self.synth.note_on(note, velocity, 0 if channel == 16 else channel)
+            elif kind in ('learn', 'clear_mapping', 'mappings'):
+                with self._mapping_lock:
+                    if kind == 'learn':
+                        self._learning = values[0]
+                        if values[0] is None:
+                            self._notify('learn_cancelled')
+                    elif kind == 'clear_mapping':
+                        self._mappings.pop(values[0], None)
+                        self._notify('mapping_cleared', parameter=values[0])
+                    else:
+                        self._mappings = dict(values[0])
+                        self._learning = None
+                        self._notify('mappings_loaded')
+
+    def _pattern(self):
+        held = self._effective()
+        ordered = sorted(held.items(), key=lambda item: item[1][1])
+        # If channels share a pitch, the most recently pressed source wins.
+        source = {note: (0 if channel == 16 else channel, velocity) for (channel, note), (velocity, _) in ordered}
+        base = list(dict.fromkeys(note for (channel, note), value in ordered))
+        pitches = arp_pattern(base, self.arp)
+        result = []
+        for pitch in pitches:
+            root = next(n for n in base if any(n+12*o == pitch for o in range(self.arp.octaves)))
+            channel, velocity = source[root]
+            result.append((channel, pitch, velocity))
+        return result
+
+    def render(self, frames):
+        if type(frames) is not int or not 1 <= frames <= MAX_BLOCK_FRAMES:
+            raise ValueError('Realtime blocks must contain 1–16384 complete frames.')
+        self._commands_now()
+        if not self.arp.enabled:
+            result = self.synth.render(frames)
+            self._clock += frames
+            return result
+        pattern = self._pattern()
+        if not pattern:
+            self._reset_arp()
+            result = self.synth.render(frames)
+            self._clock += frames
+            return result
+        if self._arp_origin is None:
+            self._arp_origin = self._clock
+            self._arp_step = self._arp_index = 0
+        end, parts = self._clock + frames, []
+        while self._clock < end:
+            if self._arp_off is not None and self._arp_off <= self._clock:
+                channel, note = self._arp_active
+                self.synth.note_off(note, channel)
+                self._arp_off = self._arp_active = None
+            next_step = self._arp_origin + round(self._arp_step*self.arp.step_frames)
+            if next_step <= self._clock:
+                channel, note, velocity = pattern[self._arp_index % len(pattern)]
+                self.synth.note_on(note, velocity, channel)
+                self._arp_active = (channel, note)
+                self._arp_off = self._clock + max(1, round(self.arp.step_frames*self.arp.gate))
+                self._arp_step += 1
+                self._arp_index += 1
+                next_step = self._arp_origin + round(self._arp_step*self.arp.step_frames)
+            boundary = min(end, next_step, self._arp_off if self._arp_off is not None else end)
+            count = boundary-self._clock
+            if count > 0:
+                parts.append(self.synth.render(count))
+                self._clock = boundary
+        return parts[0] if len(parts) == 1 else np.concatenate(parts, axis=0)

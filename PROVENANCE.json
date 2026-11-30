@@ -1,7 +1,7 @@
 {
   "copied_on": "2026-11-29",
   "origin": "Original Python/NumPy synthesis authored for Pantheon; no external music, samples, or synthesis services.",
-  "scope": "Only DSP function excerpts, frame-alignment helper, frozen preset/README, and two short reference WAVs copied. No score, game, world, narration, or tutorial edits. Existing Pantheon title art, branding provenance and one Moss still copied unchanged for the owner-requested themes.",
+  "scope": "Only DSP function excerpts, frame-alignment helper, frozen preset/README, and two short reference WAVs copied. No score, game, world, narration, or tutorial edits. Existing Pantheon title art, branding provenance and one Moss still copied unchanged for the owner-requested themes. Deep Sea theme uses one additional unchanged midnight-zone still.",
   "records": [
     {
       "source": "C:\\dev\\Pantheon\\tools\\tutorial\\compose_coastal_score.py",
@@ -72,6 +72,12 @@
       "destination": "art/moss.jpg",
       "sha256": "640494b1b49c30d8dc385b0a084e6967f538756ee6e0ff2cf13a3a42a85019f7",
       "bytes": 188011
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\artifacts\\first-steps-tutorial\\polish\\stills\\midnight.jpg",
+      "destination": "art/deep-sea.jpg",
+      "sha256": "7a6f3fb1e24647f1635ec482fbb1d3cf60667d090a18f7466c74a0be49e963af",
+      "bytes": 136702
     }
   ]
 }

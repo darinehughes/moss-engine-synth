@@ -7,18 +7,23 @@ Signature: Powered by MOSS!
 
 THIS BUILD
 
-A modest desktop synth workshop with Pantheon and Moss themes, a protected
+A modest desktop synth workshop with Pantheon, Moss, and Deep Sea themes, a protected
 wooden-marimba factory sound, three additional original voices, JSON presets,
 WAV export, and note/chord/phrase preview with MIDI export. It is separate from
-Pantheon and remains useful without the game installed.
+Pantheon and remains useful without the game installed. Version 0.2 adds USB
+MIDI input, sustain, channel selection, MIDI Learn, a block-based live synth,
+sample-clock arpeggiation, and a separate Deep Sea reverb/delay/filter rack.
 
 NEXT: DESKTOP HANDOFF
 
-After explicit permission to use the desktop, open the editor and check both
+After explicit permission to use the desktop, open the editor and check all three
 themes, font scaling, scrolling, keyboard hit areas, preset dialogs, and errors.
 Then, at the owner's chosen listening level, check user-initiated playback,
 Stop, repeated notes, the approved wooden tone, and MOTU output routing. Do not
 change audio-device settings as part of this check without an explicit request.
+Check the new MIDI input, controller learning, sustain, latch, device failure
+recovery, arp export, and Deep Sea bypass/tails. Windows WinMM's 32 ms queue and
+driver latency need listening/playing acceptance; native ASIO remains future work.
 
 PLAYER COMPANION
 
@@ -37,13 +42,19 @@ The current boundary is intentional:
   engine.py     Note events -> deterministic PCM, without UI or device access.
   audio.py      WAV/MIDI files and a Windows preview adapter.
   controller.py Cancellable offline jobs, without Tk dependencies.
+  realtime.py   Bounded voices and persistent DSP state for live blocks.
+  midi_runtime.py MIDI routing, MIDI Learn, and the sample-clock arpeggiator.
+  windows_io.py Explicit WinMM device sessions and reusable audio buffers.
+  effects.py    Independent Deep Sea stereo effects and bypass.
+  performance.py Offline captures of the live arp and effect chain.
   ui.py         Front panel and application interactions.
 
-A VST instrument will need a realtime, block-based voice engine with persistent
-oscillator/envelope state, note-on/note-off handling, voice limits and stealing,
-parameter smoothing and automation, host sample-rate support, state restore,
-and host-specific validation. This offline NumPy engine allocates arrays and
-renders whole notes; it is not safe to place directly in a realtime callback.
+A VST instrument still needs host sample-rate support, complete host state
+restore, automation, and host-specific validation. The new live engine already
+has persistent voices, note-on/note-off, sustain, voice limits, and smoothed
+room/output. Its Python/NumPy worker allocates arrays and uses locks; it is not
+a hard realtime VST callback implementation. Keep the standalone WinMM driver
+outside any future host-managed audio path.
 Use the existing frozen references as audible and numerical regression targets
 when adapting or porting it. Keep preset version 1 readable through an explicit
 migration layer if the parameter model evolves. Do not promise binary-exact
@@ -51,11 +62,11 @@ portability across future native or differently sampled implementations.
 
 MOSS ENGINE EFFECTS / MEE
 
-Keep effect processing separate from instruments and from the GUI. The current
-feed-forward room taps provide a small starting point for an eventual effects
-module. A pedal concept could later explore warm space, wooden resonance, and
-soft saturation, each with clear bypass and output level. MEE hardware, plugin
-effects, and pedal product design are ideas captured here, not implemented
-features of this first synth workshop.
+The effects module now provides a small independent starting point: deep reverb,
+stereo echo, filtered wet returns, and a gentle gate for quiet effect input.
+The factory instrument's original room remains separate. A pedal concept could
+later explore wooden resonance and soft saturation, with clear bypass and output
+level. MEE hardware, standalone plugin effects, and physical pedal design remain
+future ideas; the current implementation is the MES Deep Sea effects rack.
 
-All of these remain future steps; no external service or SDK was downloaded.
+No external service or SDK was downloaded. New hardware/audio checks remain pending.

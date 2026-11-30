@@ -7,9 +7,15 @@ from .audio import WindowsPlayer, write_wav, write_midi
 from .controller import RenderController
 from .engine import make_preview
 from .presets import factory, INSTRUMENTS, PresetStore, load_preset
+from .live_panel import LivePanel
+from .performance import ArpPerformance, EffectPerformance, render_performance
+from .effects_panel import EffectsPanel
+from .effects import FXSettings
 
 APP_ROOT = Path(__file__).resolve().parents[1]
 THEMES = {
+    'Deep Sea': dict(bg='#071925', panel='#102e3b', inset='#04111e', text='#dfedf0', muted='#9abec6',
+                    accent='#8ce1de', hover='#214554', border='#366070', art='deep-sea.jpg'),
     'Moss': dict(bg='#14231d', panel='#20372b', inset='#0e1914', text='#f2eedc', muted='#b7c7b3',
                  accent='#c2d98c', hover='#364e35', border='#455e43', art='moss.jpg'),
     'Pantheon': dict(bg='#101e28', panel='#1b303c', inset='#0c151e', text='#f3ecd9', muted='#b1c4c9',
@@ -35,7 +41,7 @@ class Workshop:
     def __init__(self, root, silent=False, data_dir=None):
         self.root, self.silent = root, silent
         self.store = PresetStore((Path(data_dir) if data_dir else APP_ROOT / 'user_presets'))
-        self.controller = RenderController()
+        self.controller = RenderController(render_performance)
         self.player = WindowsPlayer()
         self.base_preset = factory()
         self.loading = True
@@ -66,6 +72,11 @@ class Workshop:
         self.values = {field: tk.DoubleVar(root, getattr(self.base_preset, field))
                        for field, *_ in CONTROL_ROWS}
         self.value_labels, self.sliders = {}, {}
+        self.active_midi_notes = set()
+        self.live = LivePanel(root, self.base_preset, self.bpm, self.store.directory / 'midi' / 'controls.json',
+                              silent=silent, on_parameter=self.midi_parameter, on_note=self.midi_note,
+                              on_status=self.status.set, before_start=self._stop_preview)
+        self.effects = EffectsPanel(root, self.effects_changed, self.status.set)
         self._build()
         self.apply_theme()
         self.refresh_presets()
@@ -149,14 +160,17 @@ class Workshop:
         ttk.Button(buttons, text='Save named preset', command=self.save_preset).pack(side='left', padx=(0, 8))
         ttk.Button(buttons, text='Load JSON…', command=self.load_json).pack(side='left')
         ttk.Button(shelf, text='Reset this instrument', command=self.reset_current).grid(row=6, column=0, sticky='ew', pady=(0, 6))
-        ttk.Button(shelf, text='Restore approved wooden marimba', command=lambda: self.apply_preset(factory())).grid(row=7, column=0, sticky='ew')
+        ttk.Button(shelf, text='Restore approved wooden marimba', command=self.restore_approved).grid(row=7, column=0, sticky='ew')
         ttk.Label(shelf, text='Factory sounds stay safe. Save a name again to update it.', style='Hint.TLabel', wraplength=365).grid(row=8, column=0, sticky='w', pady=(8, 12))
         self.wave = tk.Canvas(shelf, height=64, highlightthickness=0)
         self.wave.grid(row=9, column=0, sticky='ew')
         self.wave.bind('<Configure>', lambda event: self.draw_wave())
         ttk.Label(shelf, text='Last rendered preview · no sound on startup', style='Hint.TLabel').grid(row=10, column=0, sticky='w', pady=(5, 0))
 
-        # The keyboard and Stop remain visible even when the editor needs scrolling.
+        self.live.build_midi(outer)
+        self.effects.build(outer)
+
+        # Keyboard, arpeggiator, and Stop remain visible while the editor scrolls.
         play = ttk.Frame(self.root, padding=(16, 12), style='Card.TFrame')
         play.grid(row=1, column=0, sticky='ew', padx=20, pady=(8, 10))
         play.columnconfigure(0, weight=1)
@@ -174,13 +188,14 @@ class Workshop:
         tempo.pack(side='left')
         tempo.bind('<KeyRelease>', lambda e: self.preview_changed())
         ttk.Label(controls, textvariable=self.note_text, style='CardAccent.TLabel').pack(side='right')
+        self.live.build_arp(play, row=1)
         self.keyboard = tk.Canvas(play, height=100, highlightthickness=0, takefocus=True)
-        self.keyboard.grid(row=1, column=0, sticky='ew', pady=(10, 5))
+        self.keyboard.grid(row=2, column=0, sticky='ew', pady=(10, 5))
         self.keyboard.bind('<Configure>', lambda event: self.draw_keyboard())
         self.keyboard.bind('<Button-1>', self.click_key)
-        ttk.Label(play, text='Click a key to play the selected note, chord, or phrase. Edits take effect on the next preview.', style='Hint.TLabel').grid(row=2, column=0, sticky='w', pady=(0, 8))
+        ttk.Label(play, text='Click a key or Play. Arp uses the selected notes; exports capture two bars. Stop clears MIDI and latch.', style='Hint.TLabel').grid(row=3, column=0, sticky='w', pady=(0, 8))
         transport = ttk.Frame(play, style='Card.TFrame')
-        transport.grid(row=3, column=0, sticky='ew')
+        transport.grid(row=4, column=0, sticky='ew')
         ttk.Button(transport, text='▶  Play selection' if not self.silent else 'Render selection', style='Play.TButton', command=self.play).pack(side='left', padx=(0, 8))
         ttk.Button(transport, text='■  STOP  ·  Esc', style='Stop.TButton', command=self.stop).pack(side='left')
         ttk.Button(transport, text='Export MIDI…', command=self.export_midi).pack(side='right')
@@ -253,13 +268,15 @@ class Workshop:
     def control_changed(self, field):
         if self.loading:
             return
-        self.stop(announce=False)
+        self._stop_preview()
+        self.live.set_preset(self.current())
         self.update_controls()
         self.sound_label.set(f'{self.base_preset.name} · edited')
-        self.status.set('Sound updated. Click a key or Play to hear it.')
+        self.status.set('Sound updated. Room and output are live; tone changes apply to new notes.')
 
     def apply_preset(self, preset):
-        self.stop(announce=False)
+        self._stop_preview()
+        self.live.set_preset(preset, reset_notes=True)
         self.loading = True
         self.base_preset = preset
         self.instrument.set(INSTRUMENTS[preset.instrument])
@@ -278,6 +295,15 @@ class Workshop:
 
     def reset_current(self):
         self.apply_preset(factory(self.base_preset.instrument))
+
+    def restore_approved(self):
+        self.effects.apply(FXSettings())
+        self.apply_preset(factory())
+
+    def effects_changed(self, settings):
+        self._stop_preview()
+        self.live.set_effects(settings)
+        self.status.set('Deep Sea effects enabled. Click Play or use connected MIDI.' if settings.enabled else 'Deep Sea effects bypassed; extra tails cleared.')
 
     def refresh_presets(self):
         self.preset_options = {'Factory · ' + factory(k).name: factory(k) for k in INSTRUMENTS}
@@ -313,7 +339,9 @@ class Workshop:
                 self.show_error(error)
 
     def preview_changed(self):
-        self.stop(announce=False)
+        self._stop_preview()
+        self.live.clear_preview()
+        self.live.update_arp()
         self.status.set('Preview updated. Click a key or Play when ready.')
 
     def change_octave(self, event=None):
@@ -331,12 +359,12 @@ class Workshop:
         white = (0, 2, 4, 5, 7, 9, 11, 12)
         for index, semitone in enumerate(white):
             note = base + semitone
-            color = self.colors['accent'] if note == self.root_note else '#efeada'
+            color = self.colors['accent'] if note == self.root_note or any(n == note for ch, n in self.active_midi_notes) else '#efeada'
             c.create_rectangle(index*unit+1, 0, (index+1)*unit-1, 98, fill=color, outline='#afaf9d', tags=(f'note:{note}',))
             c.create_text((index+.5)*unit, 81, text=note_name(note), fill='#273429', font=('Segoe UI', 10), tags=(f'note:{note}',))
         for boundary, semitone in ((1, 1), (2, 3), (4, 6), (5, 8), (6, 10)):
             note = base+semitone
-            color = '#778e51' if note == self.root_note else '#1b2723'
+            color = '#778e51' if note == self.root_note or any(n == note for ch, n in self.active_midi_notes) else '#1b2723'
             c.create_rectangle((boundary-.30)*unit, 0, (boundary+.30)*unit, 59, fill=color, outline='#506053', tags=(f'note:{note}',))
             c.create_text(boundary*unit, 44, text=note_name(note), fill='#e8e8d3', font=('Segoe UI', 8), tags=(f'note:{note}',))
 
@@ -368,7 +396,12 @@ class Workshop:
     def snapshot(self):
         preset = self.current()
         bpm = float(self.bpm.get())
-        return preset, make_preview(preset, self.root_note, self.shape.get(), bpm), bpm
+        events = make_preview(preset, self.root_note, self.shape.get(), bpm)
+        if self.live.arp_on:
+            events = ArpPerformance(tuple(dict.fromkeys(e.note for e in events)), self.live.settings())
+        if self.effects.current().enabled:
+            events = EffectPerformance(events, self.effects.current())
+        return preset, events, bpm
 
     def start_render(self, action):
         self.stop(announce=False)
@@ -380,7 +413,22 @@ class Workshop:
             self.show_error(error)
 
     def play(self):
-        self.start_render(('preview', None))
+        if not self.silent and (self.live.arp_on or self.live.active):
+            try:
+                preset, events, bpm = self.snapshot()
+                if isinstance(events, EffectPerformance):
+                    events = events.source
+                self._stop_preview()
+                self.live.set_preset(preset)
+                if isinstance(events, ArpPerformance):
+                    self.live.start_arp(events.notes)
+                else:
+                    self.live.play_preview(events)
+            except (OSError, ValueError, RuntimeError, tk.TclError) as error:
+                self.live.stop()
+                self.show_error(error)
+        else:
+            self.start_render(('preview', None))
 
     def export_wav(self):
         self.stop(announce=False)
@@ -392,6 +440,8 @@ class Workshop:
         self.stop(announce=False)
         try:
             preset, events, bpm = self.snapshot()
+            if isinstance(events, (ArpPerformance, EffectPerformance)):
+                events = events.midi_events()
             path = filedialog.asksaveasfilename(parent=self.root, title='Export editable MIDI notes', defaultextension='.mid', filetypes=[('Standard MIDI', '*.mid')], initialfile='MES-phrase.mid')
             if path:
                 write_midi(path, events, preset.instrument, bpm)
@@ -400,6 +450,8 @@ class Workshop:
             self.show_error(error)
 
     def poll(self):
+        if self.live.poll():
+            self.draw_keyboard()
         for action, result, error in self.controller.drain():
             if error is not None:
                 self.show_error(error)
@@ -428,14 +480,39 @@ class Workshop:
         self.player.stop()
         self.status.set('Preview finished. Make a change, or save this sound.')
 
-    def stop(self, announce=True):
+    def _stop_preview(self):
         self.controller.stop()
         self.player.stop()
         if self.finish_after is not None:
             self.root.after_cancel(self.finish_after)
             self.finish_after = None
+
+    def stop(self, announce=True):
+        self._stop_preview()
+        self.live.stop()
+        self.active_midi_notes.clear()
+        self.draw_keyboard()
         if announce:
-            self.status.set('Stopped. Nothing will play until you ask.')
+            self.status.set('Stopped. MIDI and latch are cleared. Connect MIDI or Play to resume.')
+
+    def midi_parameter(self, parameter, value):
+        if parameter not in self.values:
+            return
+        self.loading = True
+        self.values[parameter].set(value)
+        self.loading = False
+        self.update_controls()
+        self.sound_label.set(self.base_preset.name + ' / MIDI edit')
+
+    def midi_note(self, event):
+        if event.get('reset'):
+            self.active_midi_notes.clear()
+            return
+        key = (event['channel'], event['note'])
+        if event['on']:
+            self.active_midi_notes.add(key)
+        else:
+            self.active_midi_notes.discard(key)
 
     def show_error(self, error):
         self.status.set('Could not complete that action: ' + str(error))

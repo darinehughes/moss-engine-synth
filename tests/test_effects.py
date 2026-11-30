@@ -1,0 +1,120 @@
+"""Quiet effects regression tests; no audio/MIDI devices or windows."""
+from dataclasses import replace
+import unittest
+import numpy as np
+
+from synth_workshop.effects import FXSettings, StereoEffects, deep_sea
+from synth_workshop.engine import SR, PEAK_CEILING
+
+
+def render_chunks(effect, audio, size=512):
+    return np.concatenate([effect.process(audio[i:i+size]) for i in range(0, len(audio), size)])
+
+
+def impulse(seconds=2, level=.2):
+    result = np.zeros((round(seconds*SR), 2), dtype=np.float32)
+    result[0, 0] = level
+    return result
+
+
+class EffectsTests(unittest.TestCase):
+    def test_bypass_exact_and_default_disabled(self):
+        samples = np.random.default_rng(1).uniform(-.3, .3, (2049, 2)).astype(np.float32)
+        effect = StereoEffects()
+        np.testing.assert_array_equal(effect.process(samples), samples)
+        self.assertFalse(effect.settings.enabled)
+        self.assertEqual(effect.process(np.zeros((0, 2), np.float32)).shape, (0, 2))
+
+    def test_silence_is_silent_and_reset_flushes_all_tails(self):
+        effect = StereoEffects(deep_sea())
+        zeros = np.zeros((512, 2), dtype=np.float32)
+        np.testing.assert_array_equal(effect.process(zeros), zeros)
+        effect.process(impulse(.1))
+        self.assertGreater(float(np.max(np.abs(effect.process(np.zeros((SR, 2), np.float32))))), 0)
+        effect.reset()
+        np.testing.assert_array_equal(effect.process(np.zeros((SR*2, 2), np.float32)), 0)
+
+    def test_reverb_is_stereo_diffuse_and_decays(self):
+        settings = FXSettings(enabled=True, reverb=.65, delay=0, decay_seconds=.6,
+                              tone_hz=16000, noise_cut_db=-90)
+        result = render_chunks(StereoEffects(settings), impulse(2))
+        self.assertGreater(np.count_nonzero(np.abs(result[SR//20:SR//2]) > 1e-9), SR//10)
+        self.assertGreater(float(np.max(np.abs(result[:, 1]))), 1e-5)
+        early = np.sqrt(np.mean(result[SR//10:SR//2]**2))
+        late = np.sqrt(np.mean(result[SR:SR*2]**2))
+        self.assertLess(late, early*.01)
+
+    def test_delay_spacing_and_feedback_falloff(self):
+        settings = FXSettings(enabled=True, reverb=0, delay=.5, delay_ms=100,
+                              feedback=.5, tone_hz=18000, noise_cut_db=-90)
+        audio = render_chunks(StereoEffects(settings), impulse(.6))[:, 0]
+        # The linear-phase tone filter adds 127 frames of group delay.
+        delay = round(.1*SR)
+        peaks = [float(np.max(np.abs(audio[i*delay:i*delay+255]))) for i in range(1, 5)]
+        self.assertGreater(peaks[0], .01)
+        for a, b in zip(peaks, peaks[1:]):
+            self.assertAlmostEqual(b/a, .5, places=5)
+
+    def test_tone_reduces_high_frequency_wet_energy(self):
+        count = SR
+        t = np.arange(count)/SR
+        samples = np.column_stack([.03*np.sin(2*np.pi*10000*t)]*2).astype(np.float32)
+        base = FXSettings(enabled=True, reverb=0, delay=.5, delay_ms=100, feedback=0,
+                          noise_cut_db=-90, tone_hz=18000)
+        bright = render_chunks(StereoEffects(base), samples)-samples
+        dark = render_chunks(StereoEffects(replace(base, tone_hz=600)), samples)-samples
+        bright_power = np.mean(bright[SR//2:]**2)
+        dark_power = np.mean(dark[SR//2:]**2)
+        self.assertLess(dark_power, bright_power*.001)
+
+    def test_noise_cut_only_reduces_quiet_effect_excitation(self):
+        samples = np.full((SR//2, 2), 1e-4, dtype=np.float32)
+        base = FXSettings(enabled=True, reverb=0, delay=.5, delay_ms=100, feedback=0,
+                          tone_hz=18000, noise_cut_db=-90)
+        open_wet = render_chunks(StereoEffects(base), samples)-samples
+        cut_wet = render_chunks(StereoEffects(replace(base, noise_cut_db=-35)), samples)-samples
+        self.assertLess(float(np.max(np.abs(cut_wet))), float(np.max(np.abs(open_wet)))*.001)
+        np.testing.assert_array_equal(cut_wet[:round(.1*SR)], 0)
+
+    def test_arbitrary_block_partition_invariance(self):
+        samples = np.random.default_rng(5).uniform(-.05, .05, (SR, 2)).astype(np.float32)
+        a = render_chunks(StereoEffects(deep_sea()), samples, 127)
+        b = render_chunks(StereoEffects(deep_sea()), samples, 1024)
+        np.testing.assert_allclose(a, b, atol=2e-8, rtol=2e-6)
+
+    def test_changes_and_disable_do_not_restore_old_tails(self):
+        effect = StereoEffects(deep_sea())
+        effect.process(impulse(.2))
+        effect.set_settings(FXSettings(enabled=False))
+        quiet = np.zeros((512, 2), np.float32)
+        np.testing.assert_array_equal(effect.process(quiet), quiet)
+        effect.set_settings(deep_sea())
+        np.testing.assert_array_equal(effect.process(np.zeros((SR, 2), np.float32)), 0)
+        effect.set_settings(replace(deep_sea(), delay_ms=80, tone_hz=18000, feedback=.7))
+        output = effect.process(impulse(.3))
+        self.assertTrue(np.isfinite(output).all())
+
+    def test_extremes_are_finite_and_bounded(self):
+        settings = FXSettings(enabled=True, reverb=.65, delay=.5, delay_ms=80,
+                              feedback=.7, tone_hz=300, noise_cut_db=-90, decay_seconds=8)
+        audio = np.full((SR*2, 2), .5, dtype=np.float32)
+        output = render_chunks(StereoEffects(settings), audio)
+        self.assertTrue(np.isfinite(output).all())
+        self.assertLessEqual(float(np.max(np.abs(output))), PEAK_CEILING)
+        self.assertEqual(output.dtype, np.float32)
+
+    def test_invalid_settings_and_samples_are_rejected(self):
+        for kwargs in ({'enabled': 1}, {'feedback': .71}, {'reverb': .7}, {'delay': -.1},
+                       {'tone_hz': 299}, {'delay_ms': 901}, {'noise_cut_db': -100},
+                       {'decay_seconds': float('nan')}, {'delay_ms': True}):
+            with self.assertRaises(ValueError):
+                FXSettings(**kwargs)
+        effect = StereoEffects()
+        for audio in (np.zeros(2), np.zeros((10, 1)), np.ones((10, 2), dtype=int),
+                      np.full((10, 2), np.nan)):
+            with self.assertRaises(ValueError):
+                effect.process(audio)
+
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)

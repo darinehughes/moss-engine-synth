@@ -1,0 +1,225 @@
+"""Bounded stereo space, echo, and wet-return filtering for MES.
+
+No devices or threads are used. Four parallel feedback combs and two allpass
+diffusers per channel create the reverberant return. Echo and reverb use fixed
+delay storage. Their feedback is strictly below unity. A windowed-sinc FIR tones
+the wet return; a continuous soft gate reduces very quiet excitation into the
+effects, not the dry signal. This is not a speech/noise-removal processor.
+
+The caller serializes process(), set_settings(), and reset(). Enabling fades the
+wet gains in over 20 ms. Disabling is an exact dry bypass and flushes old tails.
+"""
+from dataclasses import dataclass
+import math
+import numpy as np
+from .engine import SR, PEAK_CEILING
+
+
+@dataclass(frozen=True)
+class FXSettings:
+    enabled: bool = False
+    reverb: float = .35
+    delay: float = .2
+    delay_ms: float = 375.0
+    feedback: float = .35
+    tone_hz: float = 4500.0
+    noise_cut_db: float = -75.0
+    decay_seconds: float = 3.5
+
+    def __post_init__(self):
+        if type(self.enabled) is not bool:
+            raise ValueError('Effects enabled must be a boolean.')
+        bounds = {'reverb': (0, .65), 'delay': (0, .5), 'delay_ms': (80, 900),
+                  'feedback': (0, .7), 'tone_hz': (300, 18000),
+                  'noise_cut_db': (-90, -35), 'decay_seconds': (.5, 8)}
+        for field, (low, high) in bounds.items():
+            value = getattr(self, field)
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise ValueError(f'{field} must be numeric.')
+            if not math.isfinite(value) or not low <= value <= high:
+                raise ValueError(f'{field} must be between {low} and {high}.')
+
+
+def deep_sea():
+    """An explicit sound preset; selecting a visual theme need not enable it."""
+    return FXSettings(enabled=True, reverb=.55, decay_seconds=6.0, delay=.24,
+                      delay_ms=525, feedback=.48, tone_hz=2400, noise_cut_db=-72)
+
+
+_SMOOTH = round(.020*SR)
+_CHUNK = 1024
+_FIR_TAPS = 255
+_DELAY_SIZE = round(.900*SR)+1
+_COMB_LENGTHS = ((1423, 1543), (1789, 1861), (1999, 2081), (2137, 2251))
+_DIFFUSER_LENGTHS = ((241, 307), (347, 419))
+_NETWORK_CHUNK = min(min(pair) for pair in _DIFFUSER_LENGTHS)
+_DIFFUSER_FEEDBACK = .6
+_LIMIT = float(np.nextafter(np.float32(PEAK_CEILING), np.float32(0)))
+
+
+class _Ramp:
+    def __init__(self, value):
+        self.value = self.target = float(value)
+        self.remaining = 0
+        self.step = 0.0
+
+    def set(self, target):
+        if target == self.target:
+            return
+        self.target = float(target)
+        self.remaining = _SMOOTH
+        self.step = (self.target-self.value)/_SMOOTH
+
+    def take(self, count):
+        result = np.full(count, self.target, dtype=np.float64)
+        if self.remaining:
+            advancing = min(count, self.remaining)
+            result[:advancing] = self.value + self.step*np.arange(1, advancing+1)
+            self.remaining -= advancing
+            self.value = self.target if not self.remaining else float(result[advancing-1])
+        return result
+
+
+def _lowpass_kernel(cutoff):
+    positions = np.arange(_FIR_TAPS, dtype=np.float64)-(_FIR_TAPS-1)/2
+    normalized = cutoff/SR
+    kernel = 2*normalized*np.sinc(2*normalized*positions)*np.blackman(_FIR_TAPS)
+    return kernel/kernel.sum()
+
+
+class StereoEffects:
+    """Serial block processor with fixed buffers and conservative final peak guard.
+
+    process accepts arbitrary block lengths, including empty blocks. Its only
+    full-size allocation is the returned stereo array; internal work is chunked.
+    Bypass returns the input samples unchanged. Enabled processing never boosts
+    quiet input to meet a target: the peak guard only clips excessive peaks.
+    """
+    def __init__(self, settings=None):
+        self.settings = self._require(settings if settings is not None else FXSettings())
+        self._delay = np.zeros((_DELAY_SIZE, 2), dtype=np.float64)
+        self._combs = [[np.zeros(length, dtype=np.float64) for length in pair] for pair in _COMB_LENGTHS]
+        self._diffusers = [[np.zeros(length, dtype=np.float64) for length in pair] for pair in _DIFFUSER_LENGTHS]
+        self._filter_history = np.zeros((_FIR_TAPS-1, 2), dtype=np.float64)
+        self.last_peak_limited = False
+        self.reset()
+
+    @staticmethod
+    def _require(settings):
+        if not isinstance(settings, FXSettings):
+            raise ValueError('Expected validated FXSettings.')
+        return settings
+
+    def _comb_gain(self, delay):
+        # A recirculating impulse falls 60 dB over the chosen decay duration.
+        return 10**(-3*(delay/SR)/self.settings.decay_seconds)
+
+    def reset(self):
+        self._delay.fill(0)
+        for bank in (self._combs, self._diffusers):
+            for pair in bank:
+                for line in pair:
+                    line.fill(0)
+        self._filter_history.fill(0)
+        self._clock = 0
+        self._reverb_mix = _Ramp(0)
+        self._delay_mix = _Ramp(0)
+        if self.settings.enabled:
+            self._reverb_mix.set(self.settings.reverb)
+            self._delay_mix.set(self.settings.delay)
+        self._feedback = _Ramp(self.settings.feedback)
+        self._delay_samples = _Ramp(round(self.settings.delay_ms*SR/1000))
+        self._comb_gains = [[_Ramp(self._comb_gain(length)) for length in pair] for pair in _COMB_LENGTHS]
+        self._filter_from = self._filter_to = _lowpass_kernel(self.settings.tone_hz)
+        self._filter_blend = _Ramp(1)
+        self.last_peak_limited = False
+
+    def set_settings(self, settings):
+        settings = self._require(settings)
+        old = self.settings
+        if settings == old:
+            return
+        self.settings = settings
+        if settings.enabled != old.enabled:
+            self.reset()
+            return
+        self._reverb_mix.set(settings.reverb if settings.enabled else 0)
+        self._delay_mix.set(settings.delay if settings.enabled else 0)
+        self._feedback.set(settings.feedback)
+        self._delay_samples.set(round(settings.delay_ms*SR/1000))
+        for ramps, lengths in zip(self._comb_gains, _COMB_LENGTHS):
+            for ramp, length in zip(ramps, lengths):
+                ramp.set(self._comb_gain(length))
+        if settings.tone_hz != old.tone_hz:
+            blend = self._filter_blend.value
+            self._filter_from = (1-blend)*self._filter_from + blend*self._filter_to
+            self._filter_to = _lowpass_kernel(settings.tone_hz)
+            self._filter_blend = _Ramp(0)
+            self._filter_blend.set(1)
+
+    def _network(self, source):
+        count = len(source)
+        position = self._clock + np.arange(count)
+        threshold = 10**(self.settings.noise_cut_db/20)
+        level_squared = np.max(source*source, axis=1)
+        soft_gate = level_squared/(level_squared+threshold*threshold)
+        excitation = source*soft_gate[:, None]
+
+        # Read all taps before writing the current chunk. The minimum delay is
+        # longer than each chunk, so no per-sample Python recursion is necessary.
+        delayed_position = position-self._delay_samples.take(count)
+        left_index = np.floor(delayed_position).astype(np.int64)
+        fraction = (delayed_position-left_index)[:, None]
+        echo = (self._delay[left_index % _DELAY_SIZE]*(1-fraction)
+                + self._delay[(left_index+1) % _DELAY_SIZE]*fraction)
+        self._delay[position % _DELAY_SIZE] = excitation + echo*self._feedback.take(count)[:, None]
+
+        room = np.zeros((count, 2), dtype=np.float64)
+        spread = .8*excitation + .2*excitation[:, ::-1]
+        for pair, ramps in zip(self._combs, self._comb_gains):
+            for channel, (line, gain) in enumerate(zip(pair, ramps)):
+                indices = position % len(line)
+                previous = line[indices].copy()
+                line[indices] = spread[:, channel]*.2 + previous*gain.take(count)
+                room[:, channel] += previous*.25
+        for pair in self._diffusers:
+            for channel, line in enumerate(pair):
+                indices = position % len(line)
+                previous = line[indices].copy()
+                value = previous-_DIFFUSER_FEEDBACK*room[:, channel]
+                line[indices] = room[:, channel]+_DIFFUSER_FEEDBACK*value
+                room[:, channel] = value
+        self._clock += count
+        return room*self._reverb_mix.take(count)[:, None] + echo*self._delay_mix.take(count)[:, None]
+
+    def _filter(self, wet):
+        joined = np.concatenate((self._filter_history, wet), axis=0)
+        current = np.column_stack([np.convolve(joined[:, ch], self._filter_to, mode='valid') for ch in (0, 1)])
+        if self._filter_blend.remaining:
+            previous = np.column_stack([np.convolve(joined[:, ch], self._filter_from, mode='valid') for ch in (0, 1)])
+            blend = self._filter_blend.take(len(wet))[:, None]
+            current = previous*(1-blend)+current*blend
+        self._filter_history[:] = joined[-(_FIR_TAPS-1):]
+        return current
+
+    def process(self, audio):
+        values = np.asarray(audio)
+        if values.ndim != 2 or values.shape[1] != 2 or values.dtype.kind != 'f':
+            raise ValueError('Effects require floating-point stereo sample frames.')
+        if not np.isfinite(values).all():
+            raise ValueError('Effects require finite samples.')
+        self.last_peak_limited = False
+        if not self.settings.enabled:
+            return values.copy()
+        output = np.empty(values.shape, dtype=np.float32)
+        for start in range(0, len(values), _CHUNK):
+            count = min(_CHUNK, len(values)-start)
+            source = np.clip(values[start:start+count], -_LIMIT, _LIMIT).astype(np.float64)
+            wet = np.empty((count, 2), dtype=np.float64)
+            for offset in range(0, count, _NETWORK_CHUNK):
+                wet[offset:offset+_NETWORK_CHUNK] = self._network(source[offset:offset+_NETWORK_CHUNK])
+            result = source+self._filter(wet)
+            self.last_peak_limited |= bool(np.any(np.abs(result) > _LIMIT))
+            np.clip(result, -_LIMIT, _LIMIT, out=result)
+            output[start:start+count] = result
+        return output

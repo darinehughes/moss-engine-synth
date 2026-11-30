@@ -1,4 +1,4 @@
-MOSS ENGINE SYNTH (MES) · 0.1.0
+MOSS ENGINE SYNTH (MES) · 0.2.0
 Powered by MOSS!
 Make a little musical mess.
 
@@ -29,7 +29,7 @@ Use --check for a genuinely headless dependency check.
 THE FRONT PANEL
 
 * Four instruments: approved wooden marimba, soft keys, glass tones, warm pad.
-* Moss and Pantheon themes with unchanged copies of existing Pantheon artwork.
+* Moss, Pantheon, and Deep Sea visual themes with unchanged Pantheon artwork.
 * Attack, decay/tail, overtone brightness, mallet body, room, and master level.
   Mallet body applies to the marimba. Decay controls the body of percussive notes
   and the pad's final fade. Marimba upper modes always damp rapidly.
@@ -45,10 +45,47 @@ THE FRONT PANEL
   program guide. MIDI does not embed the custom synth sound; keep the JSON preset
   and WAV when you want the exact timbre.
 
-The keyboard and Stop remain visible if the editor above needs scrolling.
+USB MIDI / LIVE SOUND
+
+Restart MES to load this update. Scroll to USB MIDI / LIVE SOUND and click
+Refresh to list ports. Choose your USB MIDI input and an audio output, then
+Connect MIDI. Device discovery and connections are explicit; startup opens none.
+If your unit is a USB-to-MIDI interface, connect a keyboard/controller to its input.
+Play C2-C7 notes (MIDI 36-96) with velocity and sustain (CC64). Select All or a
+specific MIDI channel.
+Use MIDI Learn: choose a parameter, click Learn, and move a knob/fader. Learned
+controls save in user_presets/midi/controls.json. Sustain and channel-mode
+messages cannot be assigned. Cancel learn and Clear mapping are provided.
+
+The live synth renders short blocks with bounded polyphony and continuous voice
+state. Room/output change smoothly on held notes; other tone edits affect new
+notes. Stop/Escape disconnects devices and clears voices, sustain, arp latch,
+pending notes, and effect tails. Reconnect explicitly to resume MIDI.
+
+ARPEGGIATOR
+
+Above the keyboard: On/Off, step division (1/4, 1/8, 1/16), direction (Up, Down,
+Up & down, As played), one to three octaves, and latch. BPM above sets tempo;
+gate is 65%. Hold MIDI notes or click a key / Play selection to use the selected
+note, chord, or phrase's pitches. Latch retains released MIDI notes until a new
+chord or Stop. Timing uses audio sample frames, not GUI timers. Arp WAV/MIDI
+exports capture two bars; WAV adds release/effect tails. MIDI cannot embed FX.
+
+DEEP SEA SPACE
+
+The Deep Sea theme changes colors and artwork only. Sound experiments live in
+the separate DEEP SEA SPACE rack: reverb depth and decay, delay amount and time,
+feedback, echo low-pass, and noise cut. Click Deep Sea preset to enable its
+starting sound, or Dry / clear tails for bypass. The noise cut is a soft gate on
+quiet effect excitation; it is not speech or recording denoising. Low-pass
+darkens the echoes. Save FX / Load FX store these settings separately from the
+instrument's named preset. Restore approved wooden marimba also bypasses this
+rack; Reset this instrument changes only that instrument's parameters.
+
+The keyboard, arpeggiator and Stop remain visible if the editor needs scrolling.
 The waveform shows the last render, with 4x visual magnification for quiet audio.
-Edits are heard on the next explicit preview, not as continuous live modulation.
-This version is a bounded offline note renderer, not a DAW or live MIDI host.
+The original offline renderer still supplies regular previews/exports; live
+MIDI and arpeggiation use the block engine. This remains a small synth, not a DAW.
 
 APPROVED MARIMBA / RECOVERY
 
@@ -72,13 +109,14 @@ No registry entries, device changes, or external game paths are needed.
 
 PLAYBACK AND MOTU
 
-All synthesis and exports use 48,000 sample frames per second. Preview uses
+All synthesis and exports use 48,000 sample frames per second. Ordinary preview uses
 Windows' default playback output through the standard-library winsound API,
 with a temporary stereo 16-bit PCM WAV for broad Windows playback compatibility.
-Export stays 24-bit. MES does not select an audio device or change its settings.
-If MOTU is the default Windows output, previews follow that selection. Native
-ASIO, direct MOTU device selection, and low-latency live MIDI are future work.
-Actual device routing, latency, and listening have not yet been checked.
+Export stays 24-bit. Live MIDI/arp use Windows WinMM with reusable 16-bit stereo
+buffers: 32 ms queued audio plus driver/system latency. You can choose any
+Windows-visible output, including MOTU endpoints provided by its driver, without
+altering the system default or device settings. This is not native ASIO. Actual
+device routing, latency, and listening have not yet been checked.
 
 PCM sample counts are always calculated in complete frames. The original
 pcm_timeline.py is copied intact and its alignment checks are applied to WAV
@@ -90,6 +128,7 @@ QUIET COMMANDS
     python -m unittest discover -s tests -v
     python mes.py --phrase --export-wav my-phrase.wav --export-midi my-phrase.mid
     python mes.py --instrument pad --export-wav warm-pad.wav
+    python mes.py --arp --phrase --deep-sea-fx --export-wav deep-sea.wav --export-midi deep-sea.mid
     python mes.py --preset user_presets/YOUR-PRESET.json --export-wav my-sound.wav
 
 These commands do not open the GUI or play audio. Export paths are explicit.
@@ -113,16 +152,19 @@ For a read-only application location, choose a writable preset directory:
 
 CURRENT VALIDATION LIMITS
 
-19 automated headless checks passed: original DSP fidelity, dry and room
+The original 19 automated headless checks covered DSP fidelity, dry and room
 references, control effects, conservative levels, presets, PCM alignment,
 WAV readback, MIDI timing, transport cancellation, and mocked UI wiring.
-The 24-bit dry reference is within one quantization step; room is within three.
+New simulated-driver and block-render tests cover MIDI, sustain, mappings, arp,
+Stop, realtime DSP, and Deep Sea effects. The 24-bit dry reference is within one
+quantization step; room is within three.
 The approved raw marimba is sample-exact to the copied original DSP.
 
 No visible GUI was opened. No sound was played. No audio-device settings were
 queried or changed. Actual layout, Windows playback, MOTU routing, and artistic
 listening checks remain pending the owner's explicit desktop handback.
-VERIFICATION.json records the bounded checks and source-preservation results.
+VERIFICATION.json retains the original 0.1.0 snapshot; VERIFICATION-0.2.0.json
+records the new feature checks and their limits.
 
 See ROADMAP.txt for ME / MES / MEE and the future VST direction.
 See PROVENANCE.json and art/pantheon-branding-provenance.json for source lineage.

@@ -1,0 +1,118 @@
+{
+  "application": "Moss Engine Synth",
+  "version": "0.2.0",
+  "verification_date": "2026-11-29",
+  "headless_tests": {
+    "passed": 93,
+    "failed": 0,
+    "seconds": 3.191,
+    "command": "python -m unittest discover -s tests -v",
+    "coverage": [
+      "Original factory DSP and frame-aligned WAV exports",
+      "Block continuity, voices, velocity, sustain, panic",
+      "MIDI Learn persistence, revisions, and channel routing",
+      "Arp sample timing, latch, directions, and export parity",
+      "Simulated WinMM device lifecycle, buffering, and errors",
+      "Deep Sea effects, bypass, decay, filters, and tail handling",
+      "Mocked UI construction and explicit-start controls"
+    ]
+  },
+  "compilation": "all application/test Python files passed compile()",
+  "dependency_check": {
+    "application": "Moss Engine Synth",
+    "version": "0.2.0",
+    "python": "3.12.10",
+    "numpy": "2.4.3",
+    "soundfile": "0.13.1",
+    "tk": 8.6,
+    "windows_playback_available": true,
+    "factory_presets": 4,
+    "art_files_verified": 3,
+    "live_midi_backend": "Windows WinMM; devices not opened",
+    "arpeggiator": true,
+    "deep_sea_effects": true,
+    "gui_opened": false,
+    "audio_played": false
+  },
+  "source_preservation": [
+    {
+      "source": "C:\\dev\\Pantheon\\tools\\tutorial\\compose_coastal_score.py",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\tools\\tutorial\\compose_coastal_score_v4.py",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\tools\\tutorial\\pcm_timeline.py",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\assets\\audio\\sources\\wood_marimba_v1\\preset.json",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\assets\\audio\\sources\\wood_marimba_v1\\README.md",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\assets\\audio\\sources\\wood_marimba_v1\\wood_marimba_v1_C4_dry.wav",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\assets\\audio\\sources\\wood_marimba_v1\\wood_marimba_v1_C4_room.wav",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\assets\\branding\\pantheon-title.png",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\assets\\branding\\PROVENANCE.json",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\artifacts\\first-steps-tutorial\\polish\\stills\\moss.jpg",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\artifacts\\first-steps-tutorial\\polish\\stills\\midnight.jpg",
+      "matches_read_only_snapshot": true
+    }
+  ],
+  "example": {
+    "path": "examples/Deep-Sea-Arp-48k.wav",
+    "sample_rate": 48000,
+    "channels": 2,
+    "pcm_subtype": "PCM_24",
+    "frames": 883200,
+    "seconds": 18.4,
+    "peak_dbfs": -27.218736172397044,
+    "ends_at_zero": true,
+    "sha256": "a038ec57df39460a1bb1cba94e0ae816b3bb7dd48277ebe1eae416a2e9e2aa98"
+  },
+  "bounded_cpu_spot_check": {
+    "scenario": "8 held pad voices plus Deep Sea FX; no device",
+    "blocks": 96,
+    "block_frames": 512,
+    "mean_ms": 1.241,
+    "p95_ms": 1.337,
+    "block_budget_ms": 10.667,
+    "scope": "Observed local render-only spot check, not a hardware latency guarantee"
+  },
+  "hardware_validation": {
+    "devices_opened": false,
+    "device_enumeration_performed": false,
+    "audio_played": false,
+    "visible_windows_opened": false,
+    "audio_settings_changed": false,
+    "packages_installed": false
+  },
+  "pending": [
+    "New UI visual inspection",
+    "Owner USB MIDI device compatibility",
+    "MOTU output routing, actual latency, and listening acceptance",
+    "Driver-dependent hot-unplug behavior",
+    "Installer and VST packaging"
+  ]
+}

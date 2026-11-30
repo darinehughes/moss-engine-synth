@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "effects": {
+    "enabled": true,
+    "reverb": 0.55,
+    "delay": 0.24,
+    "delay_ms": 525,
+    "feedback": 0.48,
+    "tone_hz": 2400,
+    "noise_cut_db": -72,
+    "decay_seconds": 6.0
+  }
+}

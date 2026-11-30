@@ -20,6 +20,11 @@ def main():
     parser.add_argument('--phrase', action='store_true', help='Use the short coastal phrase for offline export')
     parser.add_argument('--note', type=int, default=60)
     parser.add_argument('--bpm', type=float, default=96)
+    parser.add_argument('--arp', action='store_true', help='Export two bars of sample-clock arpeggiation')
+    parser.add_argument('--division', choices=('1/4', '1/8', '1/16'), default='1/8')
+    parser.add_argument('--direction', choices=('Up', 'Down', 'Up & down', 'As played'), default='Up')
+    parser.add_argument('--octaves', type=int, choices=(1, 2, 3), default=1)
+    parser.add_argument('--deep-sea-fx', action='store_true', help='Include Deep Sea reverb/delay/filter in exported WAV')
     parser.add_argument('--data-dir', type=Path, help='Optional writable user-preset folder for the GUI')
     args = parser.parse_args()
     from synth_workshop.presets import factory, load_preset
@@ -33,26 +38,40 @@ def main():
         from PIL import Image
         import tkinter
         root = Path(__file__).resolve().parent
-        for name in ('moss.jpg', 'pantheon-title.png'):
+        for name in ('moss.jpg', 'pantheon-title.png', 'deep-sea.jpg'):
             with Image.open(root/'art'/name) as art:
                 art.verify()
         for instrument in ('marimba', 'key', 'glass', 'pad'):
             factory(instrument)
-        print(json.dumps({'application': 'Moss Engine Synth', 'version': '0.1.0',
+        from synth_workshop import __version__
+        print(json.dumps({'application': 'Moss Engine Synth', 'version': __version__,
                           'python': sys.version.split()[0], 'numpy': numpy.__version__,
                           'soundfile': soundfile.__version__, 'tk': tkinter.TkVersion,
                           'windows_playback_available': importlib.util.find_spec('winsound') is not None,
-                          'factory_presets': 4, 'art_files_verified': 2,
+                          'factory_presets': 4, 'art_files_verified': 3,
+                          'live_midi_backend': 'Windows WinMM; devices not opened',
+                          'arpeggiator': True, 'deep_sea_effects': True,
                           'gui_opened': False, 'audio_played': False}, indent=2))
         return
     if args.export_wav or args.export_midi:
         preset = load_preset(args.preset) if args.preset else factory(args.instrument)
         events = make_preview(preset, args.note, 'Little coastal phrase' if args.phrase else 'Single note', args.bpm)
+        from synth_workshop.midi_runtime import ArpSettings
+        from synth_workshop.performance import ArpPerformance, EffectPerformance, render_performance
+        from synth_workshop.effects import deep_sea
+        if args.arp:
+            events = ArpPerformance(tuple(dict.fromkeys(e.note for e in events)),
+                                    ArpSettings(enabled=True, bpm=args.bpm, division=args.division,
+                                                direction=args.direction, octaves=args.octaves))
+        if args.deep_sea_fx:
+            events = EffectPerformance(events, deep_sea())
         if args.export_wav:
-            result = render(preset, events)
+            result = render_performance(preset, events)
             write_wav(args.export_wav, result.audio)
             print(f'Saved WAV: {args.export_wav} ({result.seconds:.3f}s, peak {result.peak_dbfs:.1f} dBFS)')
         if args.export_midi:
+            if isinstance(events, (ArpPerformance, EffectPerformance)):
+                events = events.midi_events()
             write_midi(args.export_midi, events, preset.instrument, args.bpm)
             print(f'Saved MIDI: {args.export_midi}')
         return
