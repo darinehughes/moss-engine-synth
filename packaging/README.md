@@ -31,7 +31,7 @@ shortcuts and environment files. It refuses an occupied output directory.
 From this repository, with installed MSVC/Windows SDK and Python dependencies:
 
 ```powershell
-& packaging/windows/build_launcher.ps1 -OutputPath C:/path/to/work/MossLauncher.exe -Version 0.4.0
+& packaging/windows/build_launcher.ps1 -OutputPath C:/path/to/work/MossLauncher.exe -Version 0.5.0
 python packaging/build_portable.py --launcher C:/path/to/work/MossLauncher.exe --output C:/path/to/new-release
 ```
 

@@ -1,4 +1,4 @@
-MOSS ENGINE SYNTH (MES) - 0.4.0
+MOSS ENGINE SYNTH (MES) - 0.5.0
 Powered by MOSS!
 Make a little musical mess.
 
@@ -41,7 +41,23 @@ For a visible editor with playback completely disabled:
 This still opens a window. It was NOT launched while desktop access was reserved.
 Use --check for a genuinely headless dependency check.
 
-THE FRONT PANEL
+THE FLOOR PEDAL
+
+One enclosure, four main knobs: Tone (instrument brightness), Space (reverb
+amount), Motion (echo amount), and Level (master output). Drag up/down or use
+arrow keys; scrolling over a knob adjusts it too. Tone affects new notes.
+Space and Motion turn on the effects return when adjusted.
+
+Make Awesome is the central footswitch. Press once for a complete treatment,
+again for another take. Compare with the original effects, bypass FX to hear
+the dry instrument, or Undo to restore the starting effect controls. Stop and
+Escape clear notes/tails and disconnect live sound. Save Sound / Load Sound
+on the pedal keep the entire pipeline, including learned patterns.
+
+The keyboard, voice, theme, arp toggle and tempo are on the pedal. Edit opens
+Sound, Effects, Generative and MIDI details in the same window; return to the
+pedal without losing edits. The theme changes the finish only.
+
 
 * Four instruments: approved wooden marimba, soft keys, glass tones, warm pad.
 * Moss, Pantheon, and Deep Sea visual themes with unchanged Pantheon artwork.
@@ -76,7 +92,7 @@ session; with Auto Off they require Connect MIDI.
 Live audio defaults to WASAPI (shared); WinMM (compatibility) is available as a
 fallback. Backend and device choices are saved. A saved connection from an older
 version uses WASAPI initially; its previous WinMM buffer choice is retained.
-To change devices, scroll to USB MIDI / LIVE SOUND, click Stop, then Refresh, choose your
+To change devices, open Edit / MIDI, click Stop, then Refresh, choose your
 USB input and sound output, then Connect MIDI. Device names are remembered even
 if their enumerated position changes. Silent mode never auto-connects.
 If your unit is a USB-to-MIDI interface, connect a keyboard/controller to its input.
@@ -97,8 +113,8 @@ Stop completes successfully.
 
 ARPEGGIATOR
 
-Above the keyboard: On/Off, step division (1/4, 1/8, 1/16), direction (Up, Down,
-Up & down, As played), one to three octaves, and latch. BPM above sets tempo;
+On the pedal: On/Off and BPM. In Edit / Generative: step division (1/4, 1/8, 1/16),
+direction (Up, Down, Up & down, As played), one to three octaves, and latch;
 gate defaults to 65%. Hold MIDI notes or click a key / Play selection to use the selected
 note, chord, or phrase's pitches. Latch retains released MIDI notes until a new
 chord or Stop. Timing uses audio sample frames, not GUI timers. Arp WAV/MIDI
@@ -107,7 +123,7 @@ exports capture two bars; WAV adds release/effect tails. MIDI cannot embed FX.
 DEEP SEA SPACE
 
 The Deep Sea theme changes colors and artwork only. Sound experiments live in
-the separate DEEP SEA SPACE rack: reverb depth and decay, delay amount and time,
+Edit / Effects: reverb depth and decay, delay amount and time,
 feedback, echo low-pass, and noise cut. Click Deep Sea preset to enable its
 starting sound, or Dry / clear tails for bypass. The noise cut is a soft gate on
 quiet effect excitation; it is not speech or recording denoising. Low-pass
@@ -117,7 +133,7 @@ rack; Reset this instrument changes only that instrument's parameters.
 
 GENERATIVE / MAKE AWESOME
 
-Scroll to 06 GENERATIVE. Adaptive FX gently shapes reverb, echo amount, tone and
+Open Edit / Generative. Adaptive FX gently shapes reverb, echo amount, tone and
 optionally feedback from recent note density, velocity and register. Sparse
 playing gets more space; dense playing gets tighter. FX influence controls how
 far it moves around your base knobs. Effective values appear in the panel while
@@ -132,19 +148,21 @@ steps with the normal arp; Surprise adds variety. Generated notes never train
 the model. This is bounded local statistical learning, with no cloud calls,
 model downloads, recordings, account or credentials.
 
-Make Awesome now explores four distinct tempo-linked treatments: Moss Bloom
-(long warm space/eighth echoes), Prism Pulse (short bright room/dotted echoes),
-Deep Drift (dark eight-second space/quarter echoes), and Orbit (triplet echoes).
+Make Awesome explores four tempo-linked treatments: Moss Bloom (long warm space
+and overlapping stereo cascades), Prism Pulse (tight bright room/dotted ping-pong
+echoes), Deep Drift (dark eight-second space with slow side-to-side echoes), and
+Orbit (triplet echoes across six stereo tap positions).
 Recent note density, velocity and register choose the first treatment. No recent
 notes starts with Moss Bloom. Click again for another take, always calculated
 from your starting settings rather than accumulating effects. Echo time uses
-the BPM at the click and is capped at 900 ms by the existing rack.
+the BPM at the click: base delay is capped at 900 ms; stereo taps can reach
+three times that. Fixed taps and smooth transitions avoid pitch-shifting.
 
-Make Awesome, Hear original / Hear awesome, Undo, and Save/Load Pipeline remain
-beside the keyboard. Play, try, compare, save. The current treatment stays visible.
+Make Awesome, compare, Undo, and Save/Load Sound stay on the pedal.
+Play, try, compare, save. The current treatment stays in the display.
 Comparison switches settings while you play; Undo restores the starting FX and
 generative controls. Manual FX or generative edits start a fresh experiment.
-Reverb locks also preserve decay; delay locks preserve timing. The instrument
+Reverb locks preserve decay; delay locks preserve timing and stereo pattern. The instrument
 and output controls remain unchanged. Adaptive FX is enabled and, when the arp
 is on, its learned predictions get a fresh seed. No listening-quality judgement
 or cloud service is involved. Dry / clear tails still bypasses the effect rack.
@@ -158,8 +176,8 @@ and restores the protected original instrument.
 
 SAVE THE ENTIRE PIPELINE
 
-Use Save Pipeline beside the keyboard or in Generative and name it in the save
-dialog. The current treatment supplies a suggested filename.
+Use Save Sound on the pedal (or Save Pipeline in Edit / Generative) and name it
+in the save dialog. The current treatment supplies a suggested filename.
 The JSON stores instrument/output, original room, every Deep Sea control and
 bypass, BPM/arp/gate/latch, generative settings, locks, seed and learned interval/
 rhythm statistics. Load Pipeline restores everything together. Loading clears
@@ -171,6 +189,9 @@ preferences, MIDI knob mappings, visual themes, held notes and effect-tail audio
 remain separate. Base FX and the learned model are recovered; adaptive movement
 starts again from fresh playing. This is not an editable pedal-order graph.
 Save instrument and Save FX still work independently for smaller presets.
+New pipeline and FX documents use version 2. Complete version 1 files load with
+Stereo motion at zero, preserving their classic echo. Edit / Effects exposes
+Stereo motion and Echo pattern. Invalid or incomplete files leave the sound alone.
 
 pipeline_presets/Moss-current.json is an optional starting pipeline with modest
 effects and a small original learned pattern. Load it explicitly, then play.
@@ -178,7 +199,7 @@ WAV/MIDI arp exports freeze the current prediction plan into two bars. WAV also
 uses the current effective FX values and adds tails; it does not record live
 adaptive evolution. Keep the pipeline alongside MIDI to preserve the sound.
 
-The keyboard, arpeggiator and Stop remain visible if the editor needs scrolling.
+The main pedal needs no scrolling. Detailed controls are in the Edit view.
 The waveform shows the last render, with 4x visual magnification for quiet audio.
 The original offline renderer still supplies regular previews/exports; live
 MIDI and arpeggiation use the block engine. This remains a small synth, not a DAW.

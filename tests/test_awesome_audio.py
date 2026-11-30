@@ -33,6 +33,7 @@ def metrics(audio, dry):
         'wet_energy_centroid_seconds': float(np.dot(np.arange(len(wet))/SR, energy)/energy.sum()),
         'wet_spectral_centroid_hz': float(np.dot(frequencies, power)/power.sum()),
         'wet_energy_above_1200hz_fraction': float(power[frequencies >= 1200].sum()/power.sum()),
+        'wet_side_to_mid_rms': rms((wet[:, 0]-wet[:, 1])*.5)/max(rms((wet[:, 0]+wet[:, 1])*.5), 1e-12),
     }
 
 
@@ -60,7 +61,7 @@ class AwesomeAudioTests(unittest.TestCase):
         original = render(factory().changed(room=0, output_db=-18), phrase).audio
         cls.dry = np.zeros((6*SR, 2), dtype=np.float32)
         cls.dry[:len(original)] = original
-        cls.settings, cls.audio, cls.report = {}, {}, {
+        cls.settings, cls.audio, cls.classic_recipes, cls.report = {}, {}, {}, {
             'sample_rate': SR, 'frames': len(cls.dry), 'channels': 2,
             'source': 'Original Python marimba, four notes, velocity 80, room 0, fixed -18 dB output',
             'default_feedback_lock': True, 'comparisons': {},
@@ -84,6 +85,9 @@ class AwesomeAudioTests(unittest.TestCase):
         cls.report['former_tweak_rms_difference_relative_to_dry'] = rms(cls.audio['Former balanced tweak']-baseline)/rms(cls.dry)
         for name in ('Moss Bloom', 'Prism Pulse', 'Deep Drift', 'Orbit'):
             cls.report['comparisons'][name]['difference_from_default_relative_to_dry'] = rms(cls.audio[name]-baseline)/rms(cls.dry)
+            classic = StereoEffects(replace(cls.settings[name], stereo_spread=0)).process(cls.dry)
+            cls.classic_recipes[name] = classic
+            cls.report['comparisons'][name]['spatial_difference_relative_to_dry'] = rms(cls.audio[name]-classic)/rms(cls.dry)
 
         # A live time/decay change is measured separately from recipe quality.
         split = round(.7*SR)
@@ -134,6 +138,15 @@ class AwesomeAudioTests(unittest.TestCase):
                 self.assertLessEqual(float(np.max(np.abs(audio))), PEAK_CEILING)
         self.assertFalse(any(row['peak_guard_used'] for row in self.report['comparisons'].values()))
 
+    def test_new_spatial_rhythm_is_measurable_beyond_recipe_parameter_changes(self):
+        for name in ('Moss Bloom', 'Prism Pulse', 'Deep Drift', 'Orbit'):
+            with self.subTest(treatment=name):
+                metrics = self.report['comparisons'][name]
+                self.assertGreater(metrics['spatial_difference_relative_to_dry'], .03)
+                self.assertGreater(metrics['wet_side_to_mid_rms'], .15)
+                self.assertGreater(rms(self.audio[name][:, 0]-self.audio[name][:, 1]),
+                                   rms(self.classic_recipes[name][:, 0]-self.classic_recipes[name][:, 1]))
+
     def test_live_delay_change_does_not_sweep_marimba_echo_into_high_frequencies(self):
         spectral = self.report['live_transition_spectral_check']
         self.assertLess(spectral['transition']['wet_power_above_1500_fraction'], .02)
@@ -154,7 +167,8 @@ class AwesomeAudioTests(unittest.TestCase):
     def test_locks_preserve_complete_effect_families_for_each_variant(self):
         base = FXSettings(enabled=True, reverb=.27, decay_seconds=2.3, delay=.19,
                           delay_ms=333, tone_hz=3600, feedback=.31, noise_cut_db=-68)
-        groups = {'lock_reverb': ('reverb', 'decay_seconds'), 'lock_delay': ('delay', 'delay_ms'),
+        groups = {'lock_reverb': ('reverb', 'decay_seconds'),
+                  'lock_delay': ('delay', 'delay_ms', 'stereo_spread', 'echo_pattern'),
                   'lock_tone': ('tone_hz',), 'lock_feedback': ('feedback',)}
         for lock, fields in groups.items():
             settings = replace(GenerativeSettings(lock_feedback=False), **{lock: True})

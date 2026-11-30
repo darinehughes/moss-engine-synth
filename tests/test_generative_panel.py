@@ -100,6 +100,14 @@ class GenerativePanelTests(unittest.TestCase):
         self.assertTrue(any('base values' in text for text in headings))
         self.assertTrue(any('keep playing' in text for text in headings))
 
+    def test_embedded_editor_omits_duplicate_primary_actions(self):
+        self.panel.build(object(), show_actions=False)
+        self.assertEqual(set(self.panel.buttons), {'forget'})
+        self.panel.set_undo_available(True)
+        self.panel.set_awesome_state('A chosen sound', available=True)
+        self.assertIsNone(self.panel.undo_button)
+        self.assert_no_actions()
+
     def test_comparison_control_and_recipe_text_survive_learning_status_updates(self):
         callback = Mock()
         self.panel.on_compare = callback

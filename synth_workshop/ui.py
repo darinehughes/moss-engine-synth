@@ -57,8 +57,8 @@ class Workshop:
         self.art_error = ''
         self.preset_options = {}
         self.root.title('Moss Engine Synth · MES')
-        self.root.geometry('1120x850')
-        self.root.minsize(980, 740)
+        self.root.geometry('980x760')
+        self.root.minsize(880, 700)
         self.root.protocol('WM_DELETE_WINDOW', self.close)
         self.root.bind('<Escape>', lambda event: self.stop())
         self.style = ttk.Style(root)
@@ -98,6 +98,7 @@ class Workshop:
             on_compare=self.compare_awesome)
         self._build()
         self.apply_theme()
+        self._fit_window()
         self.refresh_presets()
         self.loading = False
         self.update_controls()
@@ -110,131 +111,285 @@ class Workshop:
             self.live.schedule_auto_connect()
 
     def _build(self):
+        # Only the selected page participates in geometry. The advanced pages
+        # are constructed eagerly so MIDI and parameter updates remain valid.
+        from .pedal_ui import RotaryDial, PedalSwitch
+        colors = THEMES[self.theme.get()]
         self.root.columnconfigure(0, weight=1)
-        self.root.rowconfigure(0, weight=1)
-        upper = ttk.Frame(self.root)
-        upper.grid(row=0, column=0, sticky='nsew')
-        upper.columnconfigure(0, weight=1)
-        upper.rowconfigure(0, weight=1)
-        self.viewport = tk.Canvas(upper, highlightthickness=0)
-        self.viewport.grid(row=0, column=0, sticky='nsew')
-        scrollbar = ttk.Scrollbar(upper, orient='vertical', command=self.viewport.yview)
-        scrollbar.grid(row=0, column=1, sticky='ns')
-        self.viewport.configure(yscrollcommand=scrollbar.set)
-        outer = ttk.Frame(self.viewport, padding=(20, 16, 8, 8))
-        window = self.viewport.create_window(0, 0, window=outer, anchor='nw')
-        self.viewport.bind('<Configure>', lambda e: self.viewport.itemconfigure(window, width=e.width))
-        outer.bind('<Configure>', lambda e: self.viewport.configure(scrollregion=self.viewport.bbox('all')))
-        outer.columnconfigure(0, weight=1)
-        header = ttk.Frame(outer)
-        header.grid(row=0, column=0, sticky='ew', pady=(0, 14))
-        header.columnconfigure(0, weight=1)
-        ttk.Label(header, text='MOSS ENGINE', style='Eyebrow.TLabel').grid(row=0, column=0, sticky='w')
-        ttk.Label(header, text='Make a little musical mess.', style='Title.TLabel').grid(row=1, column=0, sticky='w', pady=(3, 5))
-        ttk.Label(header, text='MES  /  Synth Workshop', style='Subtitle.TLabel').grid(row=2, column=0, sticky='w')
-        ttk.Label(header, text='Powered by MOSS!', style='Accent.TLabel').grid(row=3, column=0, sticky='w', pady=(8, 0))
-        self.art_label = ttk.Label(header)
-        self.art_label.grid(row=0, column=1, rowspan=4, padx=(14, 16))
-        theme_box = ttk.Frame(header)
-        theme_box.grid(row=0, column=2, rowspan=4, sticky='ne')
-        ttk.Label(theme_box, text='FRONT PANEL', style='Eyebrow.TLabel').pack(anchor='w', pady=(0, 6))
-        themes = ttk.Combobox(theme_box, textvariable=self.theme, values=tuple(THEMES), state='readonly', width=12)
-        themes.pack(anchor='w')
-        themes.bind('<<ComboboxSelected>>', lambda e: self.apply_theme())
-        ttk.Label(theme_box, text='48 kHz · stereo\nLocal & original', style='Muted.TLabel', justify='left').pack(anchor='w', pady=(10, 0))
+        self.root.rowconfigure(1, weight=1)
+        navigation = ttk.Frame(self.root, padding=(16, 8))
+        self.navigation = navigation
+        navigation.grid(row=0, column=0, sticky='ew')
+        ttk.Label(navigation, text='MOSS ENGINE  /  MES', style='Eyebrow.TLabel').pack(side='left')
+        self.page_buttons = {}
+        for label, key in (('Pedal', 'pedal'), ('Edit', 'edit')):
+            button = ttk.Button(navigation, text=label, command=lambda page=key: self.show_page(page))
+            button.pack(side='left', padx=(12 if key == 'pedal' else 4, 0))
+            self.page_buttons[key] = button
+        theme_choice = ttk.Combobox(navigation, textvariable=self.theme, values=tuple(THEMES), state='readonly', width=11)
+        theme_choice.pack(side='right')
+        theme_choice.bind('<<ComboboxSelected>>', lambda event: self.apply_theme())
+        ttk.Label(navigation, text='Finish', style='Muted.TLabel').pack(side='right', padx=8)
 
-        body = ttk.Frame(outer)
-        body.grid(row=1, column=0, sticky='nsew')
-        body.columnconfigure(0, weight=3)
-        body.columnconfigure(1, weight=2)
-        body.rowconfigure(0, weight=1)
-        sound = ttk.Frame(body, padding=16, style='Card.TFrame')
-        sound.grid(row=0, column=0, sticky='nsew', padx=(0, 12))
-        sound.columnconfigure(0, weight=1)
-        sound.columnconfigure(1, weight=1)
-        ttk.Label(sound, text='01   SHAPE YOUR SOUND', style='CardHeading.TLabel').grid(row=0, column=0, columnspan=3, sticky='w', pady=(0, 10))
-        instruments = ttk.Combobox(sound, textvariable=self.instrument, values=tuple(INSTRUMENTS.values()), state='readonly')
-        instruments.grid(row=1, column=0, columnspan=3, sticky='ew', pady=(0, 7))
-        instruments.bind('<<ComboboxSelected>>', self.select_instrument)
-        ttk.Label(sound, textvariable=self.trim_label, style='CardMuted.TLabel').grid(row=2, column=0, columnspan=3, sticky='w', pady=(0, 8))
-        for row, (field, title, hint, low, high) in enumerate(CONTROL_ROWS):
-            line = row*2 + 3
-            ttk.Label(sound, text=title, style='Card.TLabel').grid(row=line, column=0, sticky='w')
-            value_label = ttk.Label(sound, text='', style='CardAccent.TLabel', width=11, anchor='e')
-            value_label.grid(row=line, column=2, sticky='e')
-            slider = ttk.Scale(sound, from_=low, to=high, variable=self.values[field],
-                               command=lambda v, f=field: self.control_changed(f))
-            slider.grid(row=line, column=1, sticky='ew', padx=(10, 8))
-            ttk.Label(sound, text=hint, style='Hint.TLabel').grid(row=line+1, column=0, columnspan=3, sticky='w', pady=(0, 8))
-            self.value_labels[field], self.sliders[field] = value_label, slider
-
-        shelf = ttk.Frame(body, padding=16, style='Card.TFrame')
-        shelf.grid(row=0, column=1, sticky='nsew')
-        shelf.columnconfigure(0, weight=1)
-        ttk.Label(shelf, text='02   YOUR PRESET SHELF', style='CardHeading.TLabel').grid(row=0, column=0, sticky='w', pady=(0, 10))
-        self.presets_combo = ttk.Combobox(shelf, textvariable=self.preset_choice, state='readonly')
-        self.presets_combo.grid(row=1, column=0, sticky='ew')
+        self.pedal_page = ttk.Frame(self.root)
+        self.pedal_page.grid(row=1, column=0, sticky='nsew', padx=12)
+        self.pedal_page.columnconfigure(0, weight=1)
+        self.pedal_page.rowconfigure(0, weight=1)
+        self.pedal_surface = tk.Canvas(self.pedal_page, highlightthickness=0)
+        self.pedal_surface.grid(row=0, column=0, sticky='nsew')
+        self.viewport = self.pedal_surface
+        self.pedal_content = ttk.Frame(self.pedal_surface, style='Card.TFrame')
+        self.pedal_content.columnconfigure(0, weight=1)
+        self._pedal_window = self.pedal_surface.create_window(18, 15, window=self.pedal_content, anchor='nw')
+        self.pedal_surface.bind('<Configure>', self._resize_pedal)
+        selectors = ttk.Frame(self.pedal_content, style='Card.TFrame')
+        selectors.grid(row=0, column=0, sticky='ew', padx=12, pady=(3, 6))
+        selectors.columnconfigure(3, weight=1)
+        ttk.Label(selectors, text='VOICE', style='CardHeading.TLabel').grid(row=0, column=0, padx=(0, 8))
+        voice = ttk.Combobox(selectors, textvariable=self.instrument, values=tuple(INSTRUMENTS.values()), state='readonly', width=17)
+        voice.grid(row=0, column=1, sticky='w')
+        voice.bind('<<ComboboxSelected>>', self.select_instrument)
+        ttk.Label(selectors, text='VOICE PRESET', style='CardHeading.TLabel').grid(row=0, column=2, padx=(16, 8))
+        self.presets_combo = ttk.Combobox(selectors, textvariable=self.preset_choice, state='readonly', width=29)
+        self.presets_combo.grid(row=0, column=3, sticky='ew')
         self.presets_combo.bind('<<ComboboxSelected>>', self.select_preset)
-        ttk.Label(shelf, textvariable=self.sound_label, style='CardMuted.TLabel', wraplength=365).grid(row=2, column=0, sticky='w', pady=(8, 12))
-        ttk.Label(shelf, text='Name your experiment', style='Card.TLabel').grid(row=3, column=0, sticky='w', pady=(0, 5))
-        ttk.Entry(shelf, textvariable=self.preset_name).grid(row=4, column=0, sticky='ew')
-        buttons = ttk.Frame(shelf, style='Card.TFrame')
-        buttons.grid(row=5, column=0, sticky='ew', pady=(8, 8))
-        ttk.Button(buttons, text='Save named preset', command=self.save_preset).pack(side='left', padx=(0, 8))
-        ttk.Button(buttons, text='Load JSON…', command=self.load_json).pack(side='left')
-        ttk.Button(shelf, text='Reset this instrument', command=self.reset_current).grid(row=6, column=0, sticky='ew', pady=(0, 6))
-        ttk.Button(shelf, text='Restore approved wooden marimba', command=self.restore_approved).grid(row=7, column=0, sticky='ew')
-        ttk.Label(shelf, text='Factory sounds stay safe. Save a name again to update it.', style='Hint.TLabel', wraplength=365).grid(row=8, column=0, sticky='w', pady=(8, 12))
-        self.wave = tk.Canvas(shelf, height=64, highlightthickness=0)
-        self.wave.grid(row=9, column=0, sticky='ew')
+        self.art_label = ttk.Label(selectors, style='Card.TLabel')
+        self.art_label.grid(row=0, column=4, padx=(12, 0))
+
+        self.pedal_values = {'tone': self.values['brightness'], 'level': self.values['output_db'],
+                             'space': tk.DoubleVar(self.root, self.effects.current().reverb),
+                             'echo': tk.DoubleVar(self.root, self.effects.current().delay)}
+        dial_row = ttk.Frame(self.pedal_content, style='Card.TFrame')
+        dial_row.grid(row=1, column=0, sticky='ew', padx=10)
+        self.pedal_dials = {}
+        specs = (('tone', 'Tone', 'Brightness · new notes', 0, 2, 1, lambda value: f'{value*100:.0f}%'),
+                 ('space', 'Space', 'Reverb mix', 0, .65, .35, lambda value: f'{value*100:.0f}%'),
+                 ('echo', 'Motion', 'Echo amount', 0, .5, .2, lambda value: f'{value*100:.0f}%'),
+                 ('level', 'Level', 'Output · dB', -48, -6, -18, lambda value: f'{value:.1f} dB'))
+        for column, (key, label, detail, low, high, default, formatter) in enumerate(specs):
+            dial_row.columnconfigure(column, weight=1)
+            dial = RotaryDial(dial_row, label, detail, self.pedal_values[key], low, high, default,
+                              lambda value, name=key: self.set_pedal_control(name, value), colors, formatter)
+            dial.grid(row=0, column=column, sticky='ew', padx=4)
+            self.pedal_dials[key] = dial
+
+        self.pedal_status = tk.StringVar(self.root, 'Dry voice · choose a note or chord below')
+        self.pedal_lcd = tk.Frame(self.pedal_content, bg=colors['inset'], borderwidth=2, relief='sunken')
+        self.pedal_lcd.grid(row=2, column=0, sticky='ew', padx=34, pady=(3, 8))
+        self.pedal_lcd.columnconfigure(0, weight=1)
+        self.pedal_lcd_labels = [
+            tk.Label(self.pedal_lcd, textvariable=self.awesome_take, bg=colors['inset'], fg=colors['accent'],
+                     font=('Consolas', 16, 'bold'), anchor='center', height=2, wraplength=700),
+            tk.Label(self.pedal_lcd, textvariable=self.pedal_status, bg=colors['inset'], fg=colors['muted'],
+                     font=('Segoe UI', 9), anchor='center', wraplength=700)]
+        for row, label in enumerate(self.pedal_lcd_labels):
+            label.grid(row=row, column=0, sticky='ew', padx=8, pady=(4, 3))
+
+        switches = ttk.Frame(self.pedal_content, style='Card.TFrame')
+        switches.grid(row=3, column=0, sticky='ew', padx=26)
+        for column in range(3):
+            switches.columnconfigure(column, weight=1)
+        self.awesome_compare_button = PedalSwitch(switches, 'Original FX', self.compare_awesome, colors, width=180)
+        self.awesome_compare_button.grid(row=0, column=0, sticky='ew', padx=8)
+        self.awesome_compare_button.configure(state='disabled')
+        self.awesome_footswitch = PedalSwitch(switches, 'MAKE AWESOME', self.make_awesome, colors, primary=True, width=250)
+        self.awesome_footswitch.grid(row=0, column=1, sticky='ew', padx=8)
+        self.pedal_bypass_button = PedalSwitch(switches, 'FX bypass', self.toggle_pedal_bypass, colors, width=180)
+        self.pedal_bypass_button.grid(row=0, column=2, sticky='ew', padx=8)
+        recall = ttk.Frame(self.pedal_content, style='Card.TFrame')
+        recall.grid(row=4, column=0, sticky='ew', padx=32, pady=(6, 4))
+        self.awesome_undo_button = ttk.Button(recall, text='Undo awesome', command=self.undo_awesome, state='disabled')
+        self.awesome_undo_button.pack(side='left')
+        ttk.Button(recall, text='Factory sound', command=self.restore_approved).pack(side='left', padx=6)
+        ttk.Button(recall, text='Load sound...', command=self.load_pipeline).pack(side='right')
+        ttk.Button(recall, text='Save sound...', command=self.save_pipeline).pack(side='right', padx=6)
+        ttk.Label(self.pedal_content, text='Drag a dial · arrow keys fine-tune · click Awesome again for another space',
+                  style='Hint.TLabel').grid(row=5, column=0, pady=(4, 2))
+
+        self.editor_page = ttk.Frame(self.root, padding=(14, 4))
+        self.editor_page.grid(row=1, column=0, sticky='nsew')
+        self.editor_page.columnconfigure(0, weight=1)
+        self.editor_page.rowconfigure(1, weight=1)
+        edit_choices = ttk.Frame(self.editor_page)
+        edit_choices.grid(row=0, column=0, sticky='ew', pady=(0, 6))
+        self.editor_section = tk.StringVar(self.root, 'Sound')
+        editor_choice = ttk.Combobox(edit_choices, textvariable=self.editor_section,
+                                     values=('Sound', 'Effects', 'Generative', 'MIDI'), state='readonly', width=16)
+        editor_choice.pack(side='left')
+        editor_choice.bind('<<ComboboxSelected>>', lambda event: self.show_editor_section())
+        ttk.Label(edit_choices, text='Detailed controls for this same sound', style='Muted.TLabel').pack(side='left', padx=12)
+        self.editor_canvas = tk.Canvas(self.editor_page, highlightthickness=0)
+        self.editor_canvas.grid(row=1, column=0, sticky='nsew')
+        editor_scroll = ttk.Scrollbar(self.editor_page, orient='vertical', command=self.editor_canvas.yview)
+        editor_scroll.grid(row=1, column=1, sticky='ns')
+        self.editor_canvas.configure(yscrollcommand=editor_scroll.set)
+        self.editor_host = ttk.Frame(self.editor_canvas)
+        self.editor_host.columnconfigure(0, weight=1)
+        editor_window = self.editor_canvas.create_window(0, 0, window=self.editor_host, anchor='nw')
+        self.editor_canvas.bind('<Configure>', lambda event: self.editor_canvas.itemconfigure(editor_window, width=event.width))
+        self.editor_host.bind('<Configure>', lambda event: self.editor_canvas.configure(scrollregion=self.editor_canvas.bbox('all')))
+        self.editor_pages = {name: ttk.Frame(self.editor_host) for name in ('Sound', 'Effects', 'Generative', 'MIDI')}
+        for page in self.editor_pages.values():
+            page.columnconfigure(0, weight=1)
+            page.grid(row=0, column=0, sticky='nsew')
+        sound = ttk.Frame(self.editor_pages['Sound'], padding=14, style='Card.TFrame')
+        sound.grid(row=0, column=0, sticky='ew')
+        sound.columnconfigure(1, weight=1)
+        ttk.Label(sound, text='INSTRUMENT DETAIL', style='CardHeading.TLabel').grid(row=0, column=0, columnspan=3, sticky='w', pady=(0, 8))
+        ttk.Label(sound, textvariable=self.trim_label, style='Hint.TLabel').grid(row=1, column=0, columnspan=3, sticky='w', pady=(0, 8))
+        for row, (field, title, hint, low, high) in enumerate(CONTROL_ROWS, 2):
+            ttk.Label(sound, text=title, style='Card.TLabel').grid(row=row, column=0, sticky='w', pady=6)
+            slider = ttk.Scale(sound, from_=low, to=high, variable=self.values[field], command=lambda value, name=field: self.control_changed(name))
+            slider.grid(row=row, column=1, sticky='ew', padx=12)
+            label = ttk.Label(sound, style='CardAccent.TLabel', width=10, anchor='e')
+            label.grid(row=row, column=2, sticky='e')
+            self.sliders[field], self.value_labels[field] = slider, label
+        ttk.Label(sound, text='Sound name', style='Card.TLabel').grid(row=8, column=0, sticky='w', pady=(10, 4))
+        ttk.Entry(sound, textvariable=self.preset_name).grid(row=8, column=1, columnspan=2, sticky='ew')
+        sound_actions = ttk.Frame(sound, style='Card.TFrame')
+        sound_actions.grid(row=9, column=0, columnspan=3, sticky='ew', pady=8)
+        ttk.Button(sound_actions, text='Save instrument preset', command=self.save_preset).pack(side='left', padx=(0, 6))
+        ttk.Button(sound_actions, text='Load instrument JSON...', command=self.load_json).pack(side='left')
+        ttk.Button(sound_actions, text='Reset instrument', command=self.reset_current).pack(side='right')
+        self.wave = tk.Canvas(sound, height=44, highlightthickness=0)
+        self.wave.grid(row=10, column=0, columnspan=3, sticky='ew', pady=(4, 0))
         self.wave.bind('<Configure>', lambda event: self.draw_wave())
-        ttk.Label(shelf, text='Last rendered preview · no sound on startup', style='Hint.TLabel').grid(row=10, column=0, sticky='w', pady=(5, 0))
+        self.effects.build(self.editor_pages['Effects'], row=0)
+        self.generative_panel.build(self.editor_pages['Generative'], row=0, show_actions=False)
+        self.live.build_midi(self.editor_pages['MIDI'], row=0)
+        self.live.build_arp(self.editor_pages['Generative'], row=1)
+        self.show_editor_section()
 
-        self.live.build_midi(outer)
-        self.effects.build(outer)
-        self.generative_panel.build(outer, row=4)
-
-        # Keyboard, arpeggiator, and Stop remain visible while the editor scrolls.
-        play = ttk.Frame(self.root, padding=(16, 12), style='Card.TFrame')
-        play.grid(row=1, column=0, sticky='ew', padx=20, pady=(8, 10))
-        play.columnconfigure(0, weight=1)
-        controls = ttk.Frame(play, style='Card.TFrame')
-        controls.grid(row=0, column=0, sticky='ew')
-        ttk.Label(controls, text='03   PLAY A LITTLE', style='CardHeading.TLabel').pack(side='left', padx=(0, 16))
-        octave = ttk.Combobox(controls, textvariable=self.octave, values=('C3–C4', 'C4–C5', 'C5–C6'), state='readonly', width=7)
-        octave.pack(side='left', padx=(0, 10))
+        # Transport and emergency Stop remain visible in both views.
+        transport = ttk.Frame(self.root, padding=(16, 7), style='PedalTransport.TFrame')
+        self.transport = transport
+        transport.grid(row=2, column=0, sticky='ew', padx=12, pady=(0, 4))
+        transport.columnconfigure(0, weight=1)
+        strip = ttk.Frame(transport, style='Card.TFrame')
+        strip.grid(row=0, column=0, sticky='ew')
+        self.note_text.set('C4')
+        octave = ttk.Combobox(strip, textvariable=self.octave, values=('C3-C4', 'C4-C5', 'C5-C6'), state='readonly', width=7)
+        octave.pack(side='left', padx=(0, 6))
         octave.bind('<<ComboboxSelected>>', self.change_octave)
-        shape = ttk.Combobox(controls, textvariable=self.shape, values=SHAPES, state='readonly', width=21)
+        shape = ttk.Combobox(strip, textvariable=self.shape, values=SHAPES, state='readonly', width=19)
         shape.pack(side='left', padx=(0, 10))
-        shape.bind('<<ComboboxSelected>>', lambda e: self.preview_changed())
-        ttk.Label(controls, text='BPM', style='Card.TLabel').pack(side='left', padx=(0, 5))
-        tempo = ttk.Spinbox(controls, from_=60, to=160, textvariable=self.bpm, width=5, command=self.preview_changed)
+        shape.bind('<<ComboboxSelected>>', lambda event: self.preview_changed())
+        ttk.Label(strip, text='Arp', style='Card.TLabel').pack(side='left', padx=(0, 4))
+        arp = ttk.Combobox(strip, textvariable=self.live.arp_enabled, values=('Off', 'On'), state='readonly', width=4)
+        arp.pack(side='left')
+        arp.bind('<<ComboboxSelected>>', lambda event: (self.live.update_arp(), self._sync_pedal()))
+        ttk.Label(strip, text='BPM', style='Card.TLabel').pack(side='left', padx=(8, 4))
+        tempo = ttk.Spinbox(strip, from_=60, to=160, textvariable=self.bpm, width=4, command=self.preview_changed)
         tempo.pack(side='left')
-        tempo.bind('<KeyRelease>', lambda e: self.preview_changed())
-        ttk.Label(controls, textvariable=self.note_text, style='CardAccent.TLabel').pack(side='right')
-        self.live.build_arp(play, row=1)
-        self.keyboard = tk.Canvas(play, height=100, highlightthickness=0, takefocus=True)
-        self.keyboard.grid(row=2, column=0, sticky='ew', pady=(10, 5))
+        tempo.bind('<KeyRelease>', lambda event: self.preview_changed())
+        ttk.Button(strip, text='STOP / Esc', style='Stop.TButton', command=self.stop).pack(side='right')
+        ttk.Button(strip, text='Play' if not self.silent else 'Render', style='Play.TButton', command=self.play).pack(side='right', padx=6)
+        ttk.Button(strip, text='Export', command=self.show_exports).pack(side='right', padx=4)
+        self.keyboard = tk.Canvas(transport, height=55, highlightthickness=0, takefocus=True)
+        self.keyboard.grid(row=1, column=0, sticky='ew', pady=(5, 0))
         self.keyboard.bind('<Configure>', lambda event: self.draw_keyboard())
         self.keyboard.bind('<Button-1>', self.click_key)
-        ttk.Label(play, text='Click a key or Play. Arp uses the selected notes; exports capture two bars. Stop clears MIDI and latch.', style='Hint.TLabel').grid(row=3, column=0, sticky='w', pady=(0, 8))
-        transport = ttk.Frame(play, style='Card.TFrame')
-        transport.grid(row=4, column=0, sticky='ew')
-        ttk.Button(transport, text='▶  Play selection' if not self.silent else 'Render selection', style='Play.TButton', command=self.play).pack(side='left', padx=(0, 8))
-        ttk.Button(transport, text='■  STOP  ·  Esc', style='Stop.TButton', command=self.stop).pack(side='left')
-        ttk.Button(transport, text='Export MIDI…', command=self.export_midi).pack(side='right')
-        ttk.Button(transport, text='Export WAV…', command=self.export_wav).pack(side='right', padx=(8, 8))
-        ttk.Button(transport, text='Make Awesome', style='Play.TButton', command=self.make_awesome).pack(side='left', padx=(12, 6))
-        self.awesome_compare_button = ttk.Button(transport, text='Hear original', command=self.compare_awesome, state='disabled')
-        self.awesome_compare_button.pack(side='left', padx=(0, 6))
-        self.awesome_undo_button = ttk.Button(transport, text='Undo', command=self.undo_awesome, state='disabled')
-        self.awesome_undo_button.pack(side='left')
-        patch_bar = ttk.Frame(play, style='Card.TFrame')
-        patch_bar.grid(row=5, column=0, sticky='ew', pady=(8, 0))
-        ttk.Label(patch_bar, textvariable=self.awesome_take, style='CardAccent.TLabel').pack(side='left')
-        ttk.Button(patch_bar, text='Load Pipeline...', command=self.load_pipeline).pack(side='right')
-        ttk.Button(patch_bar, text='Save Pipeline...', command=self.save_pipeline).pack(side='right', padx=(8, 8))
-        ttk.Label(self.root, textvariable=self.status, style='Muted.TLabel', wraplength=940).grid(row=2, column=0, sticky='w', padx=20, pady=(0, 12))
+        # Fixed line count prevents long status details from shrinking the pedal.
+        self.status_label = tk.Label(self.root, textvariable=self.status, height=2, width=1,
+                                     anchor='w', justify='left', wraplength=850)
+        self.status_label.grid(row=3, column=0, sticky='ew', padx=18, pady=(1, 7))
+        self.status_label.bind('<Configure>', lambda event: self.status_label.configure(wraplength=max(1, event.width)))
+        self.show_page('pedal')
+        self._sync_pedal()
+
+    def _fit_window(self):
+        """Keep the fixed pedal and transport usable at the current font scale."""
+        self.root.update_idletasks()
+        requested = [(widget.winfo_reqwidth(), widget.winfo_reqheight()) for widget in
+                     (self.navigation, self.pedal_content, self.transport, self.status_label)]
+        # Test doubles do not report real pixel geometry.
+        if not all(type(value) is int and value > 0 for pair in requested for value in pair):
+            return
+        navigation, pedal, transport, status = requested
+        width = max(880, navigation[0], pedal[0] + 60, transport[0] + 24)
+        height = max(700, navigation[1] + pedal[1] + 30 + transport[1] + 4 + status[1] + 8)
+        self.root.minsize(width, height)
+        self.root.geometry(f'{max(980, width)}x{max(760, height)}')
+
+    def show_page(self, page):
+        for name, frame in (('pedal', self.pedal_page), ('edit', self.editor_page)):
+            frame.grid() if name == page else frame.grid_remove()
+            self.page_buttons[name].configure(state='disabled' if name == page else 'normal')
+
+    def show_editor_section(self):
+        selected = self.editor_section.get()
+        for name, frame in self.editor_pages.items():
+            frame.grid() if name == selected else frame.grid_remove()
+        self.editor_canvas.yview_moveto(0)
+
+    def show_exports(self):
+        menu = getattr(self, '_export_menu', None)
+        if menu is None:
+            menu = self._export_menu = tk.Menu(self.root, tearoff=False)
+            menu.add_command(label='Export WAV...', command=self.export_wav)
+            menu.add_command(label='Export MIDI...', command=self.export_midi)
+        try:
+            menu.tk_popup(self.root.winfo_pointerx(), self.root.winfo_pointery())
+        finally:
+            menu.grab_release()
+
+    def _resize_pedal(self, event):
+        self.pedal_surface.itemconfigure(self._pedal_window, width=max(1, event.width-36))
+        self._draw_enclosure()
+
+    def _draw_enclosure(self):
+        colors = getattr(self, 'colors', THEMES[self.theme.get()])
+        canvas = self.pedal_surface
+        width, height = max(1, canvas.winfo_width()), max(1, canvas.winfo_height())
+        canvas.configure(bg=colors['bg'])
+        canvas.delete('enclosure')
+        canvas.create_rectangle(3, 3, width-3, height-3, fill=colors['panel'], outline=colors['border'], width=3, tags='enclosure')
+        canvas.create_line(8, 6, width-8, 6, fill=colors['muted'], tags='enclosure')
+        for x, y in ((11, 11), (width-11, 11), (11, height-11), (width-11, height-11)):
+            canvas.create_oval(x-4, y-4, x+4, y+4, fill=colors['border'], outline=colors['muted'], tags='enclosure')
+            canvas.create_line(x-2, y+2, x+2, y-2, fill=colors['inset'], tags='enclosure')
+        canvas.tag_lower('enclosure')
+
+    def set_pedal_control(self, name, value):
+        import math
+        fields = {'tone': ('brightness', 0, 2), 'space': ('reverb', 0, .65),
+                  'echo': ('delay', 0, .5), 'level': ('output_db', -48, -6)}
+        if name not in fields or isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+            raise ValueError('Choose a valid pedal control and finite value.')
+        field, low, high = fields[name]
+        if not low <= value <= high:
+            raise ValueError(f'{name} must be between {low} and {high}.')
+        if name in ('tone', 'level'):
+            self.values[field].set(value)
+            self.control_changed(field)
+        else:
+            self.effects.apply(replace(self.effects.current(), enabled=True, **{field: value}))
+        self._sync_pedal()
+
+    def toggle_pedal_bypass(self):
+        self.effects.apply(replace(self.effects.current(), enabled=not self.effects.current().enabled))
+        self._sync_pedal()
+
+    def _sync_pedal(self):
+        values = getattr(self, 'pedal_values', None)
+        effects = self.effects.current()
+        if values is not None:
+            for name, value in (('tone', self.values['brightness'].get()), ('level', self.values['output_db'].get()),
+                                ('space', effects.reverb), ('echo', effects.delay)):
+                if values[name].get() != value:
+                    values[name].set(value)
+        bypass = getattr(self, 'pedal_bypass_button', None)
+        if bypass is not None and getattr(self, '_pedal_last_fx_enabled', None) != effects.enabled:
+            bypass.configure(text='FX enabled' if effects.enabled else 'FX bypassed', active=effects.enabled)
+            self._pedal_last_fx_enabled = effects.enabled
+        status = getattr(self, 'pedal_status', None)
+        if status is not None:
+            mode = 'FX on' if effects.enabled else 'Dry voice'
+            motion = 'Arp on' if self.live.arp_on else 'Arp off'
+            connection = 'MIDI connected' if self.live.input is not None else 'Play a note or chord'
+            text = f'{mode}  ·  {motion}  ·  {connection}'
+            if status.get() != text:
+                status.set(text)
 
     def apply_theme(self):
         colors = self.colors = THEMES[self.theme.get()]
@@ -249,6 +404,8 @@ class Workshop:
         s.configure('Accent.TLabel', foreground=colors['accent'], font=('Segoe UI Semibold', 11))
         s.configure('Muted.TLabel', foreground=colors['muted'])
         s.configure('Card.TFrame', background=colors['panel'])
+        s.configure('PedalTransport.TFrame', background=colors['panel'], borderwidth=3,
+                    relief='solid', bordercolor=colors['border'])
         for name in ('Card.TLabel', 'CardHeading.TLabel', 'CardMuted.TLabel', 'CardAccent.TLabel', 'Hint.TLabel'):
             s.configure(name, background=colors['panel'], foreground=colors['text'])
         s.configure('CardHeading.TLabel', font=('Segoe UI Semibold', 10), foreground=colors['accent'])
@@ -274,7 +431,7 @@ class Workshop:
                 from PIL import Image, ImageTk
                 with Image.open(APP_ROOT / 'art' / colors['art']) as source:
                     picture = source.copy()
-                picture.thumbnail((224, 126), Image.Resampling.LANCZOS)
+                    picture.thumbnail((80, 36), Image.Resampling.LANCZOS)
                 self.art_images[self.theme.get()] = ImageTk.PhotoImage(picture, master=self.root)
             self.art_label.configure(image=self.art_images[self.theme.get()], text='')
         except (ImportError, OSError, tk.TclError):
@@ -283,6 +440,16 @@ class Workshop:
         self.wave.configure(bg=colors['inset'])
         self.keyboard.configure(bg=colors['panel'])
         self.viewport.configure(bg=colors['bg'])
+        self.editor_canvas.configure(bg=colors['bg'])
+        self.pedal_lcd.configure(bg=colors['inset'])
+        self.status_label.configure(bg=colors['bg'], fg=colors['muted'], font=('Segoe UI', 10))
+        for index, label in enumerate(self.pedal_lcd_labels):
+            label.configure(bg=colors['inset'], fg=colors['accent'] if index == 0 else colors['muted'])
+        for dial in self.pedal_dials.values():
+            dial.set_theme(colors)
+        for switch in (self.awesome_footswitch, self.awesome_compare_button, self.pedal_bypass_button):
+            switch.set_theme(colors)
+        self._draw_enclosure()
         self.draw_wave()
         self.draw_keyboard()
 
@@ -307,6 +474,7 @@ class Workshop:
         self.update_controls()
         self.sound_label.set(f'{self.base_preset.name} · edited')
         self.status.set('Sound updated. Room and output are live; tone changes apply to new notes.')
+        self._sync_pedal()
 
     def apply_preset(self, preset):
         self._stop_preview()
@@ -322,6 +490,7 @@ class Workshop:
         self.loading = False
         self.update_controls()
         self.status.set(f'Loaded {preset.name}. Ready when you are.')
+        self._sync_pedal()
 
     def select_instrument(self, event=None):
         kind = next(k for k, v in INSTRUMENTS.items() if v == self.instrument.get())
@@ -353,6 +522,7 @@ class Workshop:
         self._stop_preview()
         self.live.set_effects(settings)
         self.status.set('Deep Sea effects enabled. Click Play or use connected MIDI.' if settings.enabled else 'Deep Sea effects bypassed; extra tails cleared.')
+        self._sync_pedal()
 
     def generative_changed(self, settings):
         if not getattr(self, '_applying_awesome', False):
@@ -365,6 +535,7 @@ class Workshop:
             self.live.arp_enabled.set('On')
             self.live.update_arp()
         self.status.set('Generative controls updated. Play notes to teach the model; Freeze keeps what it learned.')
+        self._sync_pedal()
 
     def make_awesome(self):
         try:
@@ -384,7 +555,8 @@ class Workshop:
             self._awesome_original_active = False
             self._awesome_description = explanation
             self._show_awesome_state(explanation + ' Click Make Awesome again for another take.')
-            self.status.set(explanation + ' Compare with Hear original; Undo restores your starting settings.')
+            self.status.set(self._awesome_description.split(':', 1)[0] +
+                            '. Compare with Original FX, or click Awesome for another take. Details in Edit / Generative.')
         except (ValueError, tk.TclError) as error:
             self.show_error(error)
 
@@ -396,6 +568,7 @@ class Workshop:
             self.generative_panel.apply(settings, notify=False)
             self.live.set_generative(settings)
             self.live.sync_generative()
+            self._sync_pedal()
         finally:
             self._applying_awesome = False
 
@@ -408,13 +581,14 @@ class Workshop:
         undo = getattr(self, 'awesome_undo_button', None)
         if compare is not None:
             compare.configure(state='normal' if available else 'disabled',
-                              text='Hear awesome' if original else 'Hear original')
+                              text='Awesome FX' if original else 'Original FX', active=available and not original)
         if undo is not None:
             undo.configure(state='normal' if available else 'disabled')
         take = getattr(self, 'awesome_take', None)
         if take is not None:
             take.set('Original settings' if available and original else
                      self._awesome_description.split(':', 1)[0] if available else 'Your current sound')
+        self._sync_pedal()
 
     def _clear_awesome(self):
         self._awesome_undo = self._awesome_result = None
@@ -422,17 +596,18 @@ class Workshop:
         self._awesome_context = None
         self._awesome_original_active = False
         self._awesome_description = ''
-        self._show_awesome_state('Make Awesome explores four distinct spaces and tempo-linked echoes. Click again for another take.')
+        self._show_awesome_state('Make Awesome explores four distinct spaces and tempo-linked stereo echoes. Click again for another take.')
 
     def compare_awesome(self):
         if self._awesome_undo is None or self._awesome_result is None:
             return
         self._awesome_original_active = not self._awesome_original_active
         self._apply_awesome(self._awesome_undo if self._awesome_original_active else self._awesome_result)
-        text = ('Original settings. Hear awesome returns to your chosen take.' if self._awesome_original_active
+        text = ('Original FX. Awesome FX returns to your chosen take.' if self._awesome_original_active
                 else self._awesome_description)
         self._show_awesome_state(text)
-        self.status.set(text)
+        self.status.set(text if self._awesome_original_active else
+                        self._awesome_description.split(':', 1)[0] + '. Your chosen effects are active.')
 
     def undo_awesome(self):
         if self._awesome_undo is None:
@@ -497,6 +672,7 @@ class Workshop:
         take = getattr(self, 'awesome_take', None)
         if take is not None:
             take.set('Pipeline: ' + pipeline.name)
+        self._sync_pedal()
 
     def load_pipeline(self):
         path = filedialog.askopenfilename(parent=self.root, title='Load entire MES pipeline',
@@ -545,6 +721,7 @@ class Workshop:
         self.live.clear_preview()
         self.live.update_arp()
         self.status.set('Preview updated. Click a key or Play when ready.')
+        self._sync_pedal()
 
     def change_octave(self, event=None):
         self.root_note = {'C3–C4': 48, 'C4–C5': 60, 'C5–C6': 72}[self.octave.get()]
@@ -556,19 +733,20 @@ class Workshop:
         c = self.keyboard
         c.delete('all')
         width = max(c.winfo_width(), 400)
+        height = max(c.winfo_height(), 48)
         base = {'C3–C4': 48, 'C4–C5': 60, 'C5–C6': 72}[self.octave.get()]
         unit = width/8
         white = (0, 2, 4, 5, 7, 9, 11, 12)
         for index, semitone in enumerate(white):
             note = base + semitone
             color = self.colors['accent'] if note == self.root_note or any(n == note for ch, n in self.active_midi_notes) else '#efeada'
-            c.create_rectangle(index*unit+1, 0, (index+1)*unit-1, 98, fill=color, outline='#afaf9d', tags=(f'note:{note}',))
-            c.create_text((index+.5)*unit, 81, text=note_name(note), fill='#273429', font=('Segoe UI', 10), tags=(f'note:{note}',))
+            c.create_rectangle(index*unit+1, 0, (index+1)*unit-1, height-2, fill=color, outline='#afaf9d', tags=(f'note:{note}',))
+            c.create_text((index+.5)*unit, height-13, text=note_name(note), fill='#273429', font=('Segoe UI', 9), tags=(f'note:{note}',))
         for boundary, semitone in ((1, 1), (2, 3), (4, 6), (5, 8), (6, 10)):
             note = base+semitone
             color = '#778e51' if note == self.root_note or any(n == note for ch, n in self.active_midi_notes) else '#1b2723'
-            c.create_rectangle((boundary-.30)*unit, 0, (boundary+.30)*unit, 59, fill=color, outline='#506053', tags=(f'note:{note}',))
-            c.create_text(boundary*unit, 44, text=note_name(note), fill='#e8e8d3', font=('Segoe UI', 8), tags=(f'note:{note}',))
+            c.create_rectangle((boundary-.30)*unit, 0, (boundary+.30)*unit, height*.60, fill=color, outline='#506053', tags=(f'note:{note}',))
+            c.create_text(boundary*unit, height*.60-9, text=note_name(note), fill='#e8e8d3', font=('Segoe UI', 7), tags=(f'note:{note}',))
 
     def click_key(self, event):
         items = self.keyboard.find_overlapping(event.x, event.y, event.x, event.y)
@@ -662,6 +840,7 @@ class Workshop:
         if self.live.poll():
             self.draw_keyboard()
         self.generative_panel.update_status(self.live.generative.snapshot())
+        self._sync_pedal()
         for action, result, error in self.controller.drain():
             if error is not None:
                 self.show_error(error)
@@ -702,6 +881,7 @@ class Workshop:
         self.live.stop()
         self.active_midi_notes.clear()
         self.draw_keyboard()
+        self._sync_pedal()
         if announce:
             self.status.set('Stopped. MIDI and latch are cleared. Connect MIDI or Play to resume.')
 
@@ -713,6 +893,7 @@ class Workshop:
         self.loading = False
         self.update_controls()
         self.sound_label.set(self.base_preset.name + ' / MIDI edit')
+        self._sync_pedal()
 
     def midi_note(self, event):
         if event.get('reset'):

@@ -405,7 +405,7 @@ class GenerativeTests(unittest.TestCase):
         settings = GenerativeSettings(lock_feedback=False)
         snapshot = controller(settings, base).snapshot()
         families = (('lock_reverb', ('reverb', 'decay_seconds')),
-                    ('lock_delay', ('delay', 'delay_ms')),
+                    ('lock_delay', ('delay', 'delay_ms', 'stereo_spread', 'echo_pattern')),
                     ('lock_tone', ('tone_hz',)), ('lock_feedback', ('feedback',)))
         for lock, preserved in families:
             for variation in range(4):
@@ -419,6 +419,22 @@ class GenerativeTests(unittest.TestCase):
         all_locked = replace(settings, **{lock: True for lock, _ in families})
         for variation in range(4):
             self.assertEqual(make_awesome(base, all_locked, snapshot, True, variation=variation)[0], base)
+
+    def test_make_awesome_adds_distinct_repeatable_stereo_identities(self):
+        settings = GenerativeSettings()
+        base = FXSettings(enabled=True, stereo_spread=.15, echo_pattern='orbit')
+        snapshot = controller(settings, base).snapshot()
+        proposed = [make_awesome(base, settings, snapshot, False, variation=i)[0] for i in range(4)]
+        self.assertEqual([p.echo_pattern for p in proposed], ['cascade', 'pingpong', 'pingpong', 'orbit'])
+        self.assertTrue(all(p.stereo_spread >= .8 for p in proposed))
+        self.assertEqual(base.stereo_spread, .15)
+        for i, effect in enumerate(proposed):
+            self.assertEqual(make_awesome(effect, settings, snapshot, False, variation=i)[0], effect)
+        frozen = replace(settings, lock_delay=True)
+        for i in range(4):
+            effect = make_awesome(base, frozen, snapshot, False, variation=i)[0]
+            self.assertEqual((effect.delay, effect.delay_ms, effect.stereo_spread, effect.echo_pattern),
+                             (base.delay, base.delay_ms, base.stereo_spread, base.echo_pattern))
 
     def test_make_awesome_bounds_and_tempo_validation(self):
         settings = GenerativeSettings(seed=2**32 - 1, fx_influence=1, arp_influence=1,

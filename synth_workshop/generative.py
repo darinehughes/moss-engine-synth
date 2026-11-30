@@ -429,18 +429,20 @@ class _AwesomeTreatment:
     beats: float
     tone_hz: float
     feedback: float
+    stereo_spread: float
+    echo_pattern: str
     description: str
 
 
 _AWESOME_TREATMENTS = (
-    _AwesomeTreatment('Moss Bloom', .62, 6.5, .34, .5, 2800, .48,
-                      'long warm reverb and eighth-note echoes let notes bloom'),
-    _AwesomeTreatment('Prism Pulse', .18, 1.6, .46, .75, 10000, .56,
-                      'a short bright room and dotted-eighth echoes emphasize rhythmic detail'),
-    _AwesomeTreatment('Deep Drift', .65, 8.0, .40, 1.0, 1200, .60,
-                      'dark eight-second reverb and quarter-note echoes leave a deep trailing space'),
-    _AwesomeTreatment('Orbit', .42, 3.8, .48, 1 / 3, 6200, .64,
-                      'clear eighth-note-triplet echoes create a contrasting rhythmic layer'),
+    _AwesomeTreatment('Moss Bloom', .62, 6.5, .40, .5, 2800, .48, .85, 'cascade',
+                      'warm reverb opens into overlapping left/right eighth-note echo cascades'),
+    _AwesomeTreatment('Prism Pulse', .12, 1.3, .50, .75, 11000, .56, 1.0, 'pingpong',
+                      'bright dotted-eighth echoes answer across the stereo field with a tight room'),
+    _AwesomeTreatment('Deep Drift', .65, 8.0, .38, 1.0, 1100, .60, .92, 'pingpong',
+                      'dark eight-second space carries slow quarter-note echoes from side to side'),
+    _AwesomeTreatment('Orbit', .38, 4.2, .48, 1 / 3, 7000, .64, 1.0, 'orbit',
+                      'interlocking triplet echoes trade five staggered left/right replies'),
 )
 
 
@@ -483,6 +485,8 @@ def make_awesome(base_fx, settings, snapshot, arp_enabled, *, bpm=96, variation=
         delay_ms=base_fx.delay_ms if settings.lock_delay else delay_ms,
         tone_hz=base_fx.tone_hz if settings.lock_tone else recipe.tone_hz,
         feedback=base_fx.feedback if settings.lock_feedback else recipe.feedback,
+        stereo_spread=base_fx.stereo_spread if settings.lock_delay else recipe.stereo_spread,
+        echo_pattern=base_fx.echo_pattern if settings.lock_delay else recipe.echo_pattern,
     )
     updated = replace(
         settings, adaptive=True, predictive=settings.predictive or arp_enabled,
@@ -494,7 +498,7 @@ def make_awesome(base_fx, settings, snapshot, arp_enabled, *, bpm=96, variation=
     if not settings.lock_delay and delay_ms != 60_000 / bpm * recipe.beats:
         explanation += ' Echo time is capped at 900 ms.'
     locked = [label for lock, label in (
-        ('lock_reverb', 'reverb + decay'), ('lock_delay', 'delay + timing'),
+        ('lock_reverb', 'reverb + decay'), ('lock_delay', 'delay + timing + stereo pattern'),
         ('lock_tone', 'tone'), ('lock_feedback', 'feedback')) if getattr(settings, lock)]
     if locked:
         explanation += ' Kept locked: ' + ', '.join(locked) + '.'

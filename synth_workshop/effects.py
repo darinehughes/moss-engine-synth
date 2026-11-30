@@ -10,6 +10,8 @@ The caller serializes process(), set_settings(), and reset(). Enabling fades the
 wet gains in over 20 ms. Disabling is an exact dry bypass and flushes old tails.
 Delay-time changes crossfade fixed taps over 20 ms instead of scanning a moving
 read head. A retarget during that fade defers only the latest requested delay.
+Optional stereo echo patterns use normalized stationary taps at musical step
+multiples. Zero spread preserves the classic return; dry audio is never widened.
 """
 from dataclasses import dataclass
 import math
@@ -27,19 +29,24 @@ class FXSettings:
     tone_hz: float = 4500.0
     noise_cut_db: float = -75.0
     decay_seconds: float = 3.5
+    stereo_spread: float = 0.0
+    echo_pattern: str = 'pingpong'
 
     def __post_init__(self):
         if type(self.enabled) is not bool:
             raise ValueError('Effects enabled must be a boolean.')
         bounds = {'reverb': (0, .65), 'delay': (0, .5), 'delay_ms': (80, 900),
                   'feedback': (0, .7), 'tone_hz': (300, 18000),
-                  'noise_cut_db': (-90, -35), 'decay_seconds': (.5, 8)}
+                  'noise_cut_db': (-90, -35), 'decay_seconds': (.5, 8),
+                  'stereo_spread': (0, 1)}
         for field, (low, high) in bounds.items():
             value = getattr(self, field)
             if isinstance(value, bool) or not isinstance(value, (int, float)):
                 raise ValueError(f'{field} must be numeric.')
             if not math.isfinite(value) or not low <= value <= high:
                 raise ValueError(f'{field} must be between {low} and {high}.')
+        if type(self.echo_pattern) is not str or self.echo_pattern not in ('pingpong', 'cascade', 'orbit'):
+            raise ValueError('Echo pattern must be pingpong, cascade, or orbit.')
 
 
 def deep_sea():
@@ -51,7 +58,15 @@ def deep_sea():
 _SMOOTH = round(.020*SR)
 _CHUNK = 1024
 _FIR_TAPS = 255
-_DELAY_SIZE = round(.900*SR)+1
+_DELAY_SIZE = round(3*.900*SR)+1
+_ECHO_RATIOS = (.5, 1.0, 1.5, 2.0, 2.5, 3.0)
+# Positive weights sum to one per output channel. The feedback loop stays on
+# the original main tap; spatial returns therefore cannot compound feedback.
+_ECHO_WEIGHTS = {
+    'pingpong': ((0, 1, 0, 0, 0, 0), (0, .10, 0, .90, 0, 0)),
+    'cascade': ((.20, .50, 0, .30, 0, 0), (0, .20, .40, 0, .40, 0)),
+    'orbit': ((0, .45, 0, .15, 0, .40), (0, .05, .45, 0, .50, 0)),
+}
 _COMB_LENGTHS = ((1423, 1543), (1789, 1861), (1999, 2081), (2137, 2251))
 _DIFFUSER_LENGTHS = ((241, 307), (347, 419))
 _NETWORK_CHUNK = min(min(pair) for pair in _DIFFUSER_LENGTHS)
@@ -105,6 +120,16 @@ class _DelayTaps:
     def set(self, samples):
         self.pending = int(samples)
         self._start_pending()
+
+    def advance(self, count):
+        """Keep dormant spatial taps aligned without reading/allocating audio."""
+        while count and self.remaining:
+            advancing = min(count, self.remaining)
+            self.elapsed += advancing
+            count -= advancing
+            if not self.remaining:
+                self.current = self.target
+                self._start_pending()
 
     def read(self, history, positions):
         if not self.remaining:
@@ -178,6 +203,13 @@ class StereoEffects:
             self._delay_mix.set(self.settings.delay)
         self._feedback = _Ramp(self.settings.feedback)
         self._delay_taps = _DelayTaps(round(self.settings.delay_ms*SR/1000))
+        self._spatial_taps = [_DelayTaps(round(self.settings.delay_ms*SR/1000*ratio))
+                              for ratio in _ECHO_RATIOS]
+        self._stereo_spread = _Ramp(0)
+        if self.settings.enabled:
+            self._stereo_spread.set(self.settings.stereo_spread)
+        self._pattern_from = self._pattern_to = np.asarray(_ECHO_WEIGHTS[self.settings.echo_pattern], dtype=np.float64)
+        self._pattern_blend = _Ramp(1)
         self._comb_gains = [[_Ramp(self._comb_gain(length)) for length in pair] for pair in _COMB_LENGTHS]
         self._filter_from = self._filter_to = _lowpass_kernel(self.settings.tone_hz)
         self._filter_blend = _Ramp(1)
@@ -196,6 +228,15 @@ class StereoEffects:
         self._delay_mix.set(settings.delay if settings.enabled else 0)
         self._feedback.set(settings.feedback)
         self._delay_taps.set(round(settings.delay_ms*SR/1000))
+        for tap, ratio in zip(self._spatial_taps, _ECHO_RATIOS):
+            tap.set(round(settings.delay_ms*SR/1000*ratio))
+        self._stereo_spread.set(settings.stereo_spread)
+        if settings.echo_pattern != old.echo_pattern:
+            blend = self._pattern_blend.value
+            self._pattern_from = (1-blend)*self._pattern_from + blend*self._pattern_to
+            self._pattern_to = np.asarray(_ECHO_WEIGHTS[settings.echo_pattern], dtype=np.float64)
+            self._pattern_blend = _Ramp(0)
+            self._pattern_blend.set(1)
         for ramps, lengths in zip(self._comb_gains, _COMB_LENGTHS):
             for ramp, length in zip(ramps, lengths):
                 ramp.set(self._comb_gain(length))
@@ -217,6 +258,7 @@ class StereoEffects:
         # Read all taps before writing the current chunk. The minimum delay is
         # longer than each chunk, so no per-sample Python recursion is necessary.
         echo = self._delay_taps.read(self._delay, position)
+        spatial = self._stereo_return(echo, position)
         self._delay[position % _DELAY_SIZE] = excitation + echo*self._feedback.take(count)[:, None]
 
         room = np.zeros((count, 2), dtype=np.float64)
@@ -235,7 +277,32 @@ class StereoEffects:
                 line[indices] = room[:, channel]+_DIFFUSER_FEEDBACK*value
                 room[:, channel] = value
         self._clock += count
-        return room*self._reverb_mix.take(count)[:, None] + echo*self._delay_mix.take(count)[:, None]
+        return room*self._reverb_mix.take(count)[:, None] + spatial*self._delay_mix.take(count)[:, None]
+
+    def _stereo_return(self, echo, position):
+        count = len(position)
+        if self._stereo_spread.target == 0 and not self._stereo_spread.remaining:
+            for tap in self._spatial_taps:
+                tap.advance(count)
+            if self._pattern_blend.remaining:
+                self._pattern_blend.take(count)
+            return echo
+        # A mono-summed wet input gets distinct left/right rhythmic arrivals;
+        # the original stereo dry signal and classic return remain available.
+        mono = np.empty((count, len(_ECHO_RATIOS)), dtype=np.float64)
+        for index, (ratio, tap) in enumerate(zip(_ECHO_RATIOS, self._spatial_taps)):
+            if ratio == 1:
+                delayed = echo
+                tap.advance(count)
+            else:
+                delayed = tap.read(self._delay, position)
+            mono[:, index] = .5*(delayed[:, 0] + delayed[:, 1])
+        patterned = mono @ self._pattern_to.T
+        if self._pattern_blend.remaining:
+            blend = self._pattern_blend.take(count)[:, None]
+            patterned = (mono @ self._pattern_from.T)*(1-blend) + patterned*blend
+        spread = self._stereo_spread.take(count)[:, None]
+        return echo*(1-spread) + patterned*spread
 
     def _filter(self, wet):
         joined = np.concatenate((self._filter_history, wet), axis=0)

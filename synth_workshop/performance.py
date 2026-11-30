@@ -39,6 +39,11 @@ def render_performance(preset, events, cancel=None):
             return original
         settings = events.effects
         delay_tail = settings.delay_ms/1000 * math.log(.0001)/math.log(max(settings.feedback, .000001))
+        if settings.stereo_spread > 0:
+            # The spatial return can read as far as three base-delay lengths.
+            # With zero feedback, still include the first complete echo before
+            # adding the two extra lengths; log-based decay can be shorter.
+            delay_tail = max(delay_tail, settings.delay_ms/1000) + 2*settings.delay_ms/1000
         tail_seconds = max(settings.decay_seconds*1.4, delay_tail, 1.0)
         frames = min(30*SR, len(original.audio)+round(tail_seconds*SR))
         audio = np.zeros((frames, 2), dtype=np.float32)

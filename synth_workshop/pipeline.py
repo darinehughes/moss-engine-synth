@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from .effects import FXSettings
+from .fx_format import FX_FORMAT_VERSION, decode_effects
 from .generative import GenerativeSettings, validate_model_state
 from .midi_runtime import ArpSettings
 from .presets import Preset, atomic_write
@@ -42,7 +43,7 @@ class Pipeline:
         object.__setattr__(self, 'model', validate_model_state(self.model))
 
     def to_dict(self):
-        return {'kind': 'mes-pipeline', 'schema_version': 1, 'name': self.name,
+        return {'kind': 'mes-pipeline', 'schema_version': FX_FORMAT_VERSION, 'name': self.name,
                 'routing': list(ROUTING), 'instrument': self.instrument.to_dict(),
                 'effects': asdict(self.effects), 'arp': asdict(self.arp),
                 'generative': asdict(self.generative), 'model': validate_model_state(self.model)}
@@ -52,12 +53,12 @@ class Pipeline:
         fields = {'kind', 'schema_version', 'name', 'routing', 'instrument', 'effects', 'arp', 'generative', 'model'}
         if not isinstance(data, dict) or set(data) != fields:
             raise ValueError('Expected a complete MES pipeline snapshot.')
-        if data['kind'] != 'mes-pipeline' or type(data['schema_version']) is not int or data['schema_version'] != 1:
-            raise ValueError('Unsupported pipeline format; expected MES pipeline version 1.')
+        if data['kind'] != 'mes-pipeline' or type(data['schema_version']) is not int or data['schema_version'] not in (1, FX_FORMAT_VERSION):
+            raise ValueError('Unsupported pipeline format; expected MES pipeline version 1 or 2.')
         if data['routing'] != list(ROUTING):
             raise ValueError('Unsupported effect routing order.')
         return cls(data['name'], Preset.from_dict(data['instrument']),
-                   _settings(FXSettings, data['effects']), _settings(ArpSettings, data['arp']),
+                   decode_effects(data['effects'], data['schema_version']), _settings(ArpSettings, data['arp']),
                    _settings(GenerativeSettings, data['generative']), data['model'])
 
 

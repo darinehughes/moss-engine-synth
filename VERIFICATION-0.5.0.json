@@ -1,0 +1,433 @@
+{
+  "application": "Moss Engine Synth",
+  "version": "0.5.0",
+  "verification_date": "2026-11-29",
+  "portable": {
+    "version": "0.5.0",
+    "native_launcher_check": {
+      "application": "Moss Engine Synth",
+      "version": "0.5.0",
+      "python": "3.12.10",
+      "numpy": "2.4.3",
+      "distribution_mode": "portable",
+      "python_isolated": true,
+      "soundfile": "0.13.1",
+      "tk": 8.6,
+      "windows_playback_available": true,
+      "factory_presets": 4,
+      "art_files_verified": 5,
+      "custom_app_icon": true,
+      "live_midi_backend": "Windows WinMM; devices not opened",
+      "live_audio_backends": [
+        "Windows WASAPI shared (default)",
+        "Windows WinMM compatibility"
+      ],
+      "arpeggiator": true,
+      "deep_sea_effects": true,
+      "generative_panel": true,
+      "adaptive_effects": true,
+      "predictive_arp": true,
+      "pipeline_presets": true,
+      "gui_opened": false,
+      "audio_played": false
+    },
+    "runtime_isolation": {
+      "isolated": true,
+      "user_site_disabled": true,
+      "external_paths_rejected": true,
+      "all_dependency_modules_bundled": true,
+      "private_tcl_loaded_without_tk": true,
+      "presets_outside_app": true,
+      "no_bytecode_writes": true
+    },
+    "offline_export": {
+      "rate": 48000,
+      "channels": 2,
+      "frames": 239448,
+      "subtype": "PCM_24",
+      "peak_dbfs": -23.46750259399414,
+      "midi_header_valid": true
+    },
+    "bundled_runtime_tests": {
+      "passed": 298,
+      "seconds": 8.832,
+      "failures": 0
+    },
+    "personal_data_excluded": true,
+    "owner_profile_paths_excluded": true,
+    "unchanged_manifest_files": 2155,
+    "gui_opened": false,
+    "devices_accessed": false,
+    "audio_played": false,
+    "limits": "Same workstation, isolated private runtime and poisoned Python environment; not a clean-machine or native GUI/listening test."
+  },
+  "source_entry_check": {
+    "application": "Moss Engine Synth",
+    "version": "0.5.0",
+    "python": "3.12.10",
+    "numpy": "2.4.3",
+    "distribution_mode": "source",
+    "python_isolated": false,
+    "soundfile": "0.13.1",
+    "tk": 8.6,
+    "windows_playback_available": true,
+    "factory_presets": 4,
+    "art_files_verified": 5,
+    "custom_app_icon": true,
+    "live_midi_backend": "Windows WinMM; devices not opened",
+    "live_audio_backends": [
+      "Windows WASAPI shared (default)",
+      "Windows WinMM compatibility"
+    ],
+    "arpeggiator": true,
+    "deep_sea_effects": true,
+    "generative_panel": true,
+    "adaptive_effects": true,
+    "predictive_arp": true,
+    "pipeline_presets": true,
+    "gui_opened": false,
+    "audio_played": false
+  },
+  "pedal_and_stereo": {
+    "compatibility_sample_exact_at_zero_spread": true,
+    "compatibility_frames": 144000,
+    "bounded_block_benchmark": {
+      "240": {
+        "median_ms": 1.4059000095585361,
+        "p95_ms": 1.4565299978130497,
+        "max_ms": 1.5384000143967569,
+        "budget_ms": 5.0
+      },
+      "480": {
+        "median_ms": 1.8672000005608425,
+        "p95_ms": 3.012920002220194,
+        "max_ms": 5.1488000026438385,
+        "budget_ms": 10.0
+      },
+      "960": {
+        "median_ms": 2.830299999914132,
+        "p95_ms": 2.8590500049176626,
+        "max_ms": 3.108700009761378,
+        "budget_ms": 20.0
+      }
+    },
+    "benchmark_cpu_seconds": 0.234375,
+    "withdrawn_tk_construction": {
+      "visible_window_opened": false,
+      "devices_accessed": false,
+      "audio_played": false,
+      "tk_scaling": 1.3339898243886428,
+      "pages": {
+        "pedal": {
+          "root": {
+            "actual": [
+              980,
+              760
+            ],
+            "requested": [
+              780,
+              481
+            ]
+          },
+          "pedal": {
+            "actual": [
+              956,
+              544
+            ],
+            "requested": [
+              378,
+              265
+            ]
+          },
+          "surface": {
+            "actual": [
+              956,
+              544
+            ],
+            "requested": [
+              378,
+              265
+            ]
+          },
+          "content": {
+            "actual": [
+              1,
+              1
+            ],
+            "requested": [
+              710,
+              469
+            ]
+          }
+        },
+        "edit": {
+          "root": {
+            "actual": [
+              980,
+              760
+            ],
+            "requested": [
+              780,
+              522
+            ]
+          },
+          "pedal": {
+            "actual": [
+              956,
+              544
+            ],
+            "requested": [
+              378,
+              265
+            ]
+          },
+          "surface": {
+            "actual": [
+              956,
+              544
+            ],
+            "requested": [
+              378,
+              265
+            ]
+          },
+          "content": {
+            "actual": [
+              1,
+              1
+            ],
+            "requested": [
+              710,
+              469
+            ]
+          }
+        }
+      },
+      "calculated_minimum": [
+        880,
+        715
+      ],
+      "placed_layout_only": {
+        "actual": [
+          920,
+          469
+        ],
+        "requested": [
+          710,
+          469
+        ]
+      },
+      "content_children": [
+        {
+          "path": ".!frame2.!canvas.!frame.!frame",
+          "class": "TFrame",
+          "xy": [
+            12,
+            3
+          ],
+          "actual": [
+            896,
+            40
+          ],
+          "requested": [
+            572,
+            40
+          ]
+        },
+        {
+          "path": ".!frame2.!canvas.!frame.!frame2",
+          "class": "TFrame",
+          "xy": [
+            10,
+            49
+          ],
+          "actual": [
+            900,
+            154
+          ],
+          "requested": [
+            632,
+            154
+          ]
+        },
+        {
+          "path": ".!frame2.!canvas.!frame.!frame3",
+          "class": "Frame",
+          "xy": [
+            34,
+            206
+          ],
+          "actual": [
+            852,
+            93
+          ],
+          "requested": [
+            248,
+            93
+          ]
+        },
+        {
+          "path": ".!frame2.!canvas.!frame.!frame4",
+          "class": "TFrame",
+          "xy": [
+            26,
+            307
+          ],
+          "actual": [
+            868,
+            92
+          ],
+          "requested": [
+            658,
+            92
+          ]
+        },
+        {
+          "path": ".!frame2.!canvas.!frame.!frame5",
+          "class": "TFrame",
+          "xy": [
+            32,
+            405
+          ],
+          "actual": [
+            856,
+            37
+          ],
+          "requested": [
+            456,
+            37
+          ]
+        },
+        {
+          "path": ".!frame2.!canvas.!frame.!label",
+          "class": "TLabel",
+          "xy": [
+            268,
+            450
+          ],
+          "actual": [
+            384,
+            17
+          ],
+          "requested": [
+            384,
+            17
+          ]
+        }
+      ],
+      "awesome_state_layout": {
+        "surface": {
+          "actual": [
+            956,
+            544
+          ],
+          "requested": [
+            378,
+            265
+          ]
+        },
+        "content": {
+          "actual": [
+            920,
+            469
+          ],
+          "requested": [
+            710,
+            469
+          ]
+        },
+        "status_chars": 102
+      },
+      "construction_passed": true
+    },
+    "visible_gui_or_listening_acceptance": false,
+    "fx_and_pipeline_format": 2,
+    "legacy_version_1_readable": true
+  },
+  "native_marimba": {
+    "groups_passed": 5,
+    "checks_passed": 2282,
+    "ctest_seconds": 0.1,
+    "reference_comparison": {
+      "sample_rate": 48000,
+      "frames_per_case": 24000,
+      "velocity": 72,
+      "max_abs_tolerance": 2e-07,
+      "rms_tolerance": 2e-08,
+      "cases": [
+        {
+          "note": 36,
+          "room": 1,
+          "max_abs_error": 9.313225746154785e-09,
+          "rms_error": 1.35999739782173e-09,
+          "native_peak": 0.03010166808962822
+        },
+        {
+          "note": 60,
+          "room": 0,
+          "max_abs_error": 9.313225746154785e-09,
+          "rms_error": 1.1846505153430965e-09,
+          "native_peak": 0.029749322682619095
+        },
+        {
+          "note": 60,
+          "room": 1,
+          "max_abs_error": 9.313225746154785e-09,
+          "rms_error": 1.2141564939995745e-09,
+          "native_peak": 0.029749322682619095
+        },
+        {
+          "note": 96,
+          "room": 1,
+          "max_abs_error": 9.313225746154785e-09,
+          "rms_error": 8.866599111200366e-10,
+          "native_peak": 0.02847631834447384
+        }
+      ],
+      "executable_sha256": "7e1fd659539a0f30d10d96717bac71ccd19e021aeef17be256a483fcdd42f552",
+      "wall_seconds": 0.0785693999932846,
+      "claim": "Numerically matched within stated tolerances; native/Python sample-exact equivalence is not claimed."
+    },
+    "integrated_into_desktop_app": false,
+    "vst_adapter_built": false,
+    "tested_rates": [
+      44100,
+      48000,
+      96000
+    ],
+    "scope": "Wooden marimba only; fixed voices, timed events, room, gain and parameter state."
+  },
+  "native_launcher": {
+    "architecture": "Windows x64",
+    "contract_tests_passed": 6,
+    "standalone_executable": true,
+    "compiler": "Installed MSVC 14.44 / Windows SDK 10.0.26100",
+    "icon_manifest_version_resources_checked": true,
+    "normal_gui_launch_performed": false
+  },
+  "portable_archive": {
+    "name": "Moss-Engine-Synth-0.5.0-Windows.zip",
+    "bytes": 37127950,
+    "sha256": "b744d7fc360651979a5a65afee49a638a9b2288229918b20fb98786dac4fe560",
+    "extracted_file_count": 2157,
+    "relocated_unicode_path_check": "passed",
+    "extracted_manifest_check": "passed"
+  },
+  "original_sources_unchanged": 11,
+  "compilation": "All Python application, packaging and test sources passed compile()",
+  "access_limits": {
+    "visible_windows_opened": false,
+    "audio_played": false,
+    "devices_opened": false,
+    "audio_settings_changed": false,
+    "software_installed": false,
+    "sdk_downloaded": false
+  },
+  "pending": [
+    "Owner native GUI, MIDI/audio and listening acceptance",
+    "A separate clean Windows machine test",
+    "VST3 SDK adapter and host validation",
+    "Ports of remaining voices, effects, arp and generative control into the native core",
+    "Public distribution terms and optional signing/installer"
+  ]
+}

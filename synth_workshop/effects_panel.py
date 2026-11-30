@@ -5,6 +5,7 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import ttk, filedialog
 from .effects import FXSettings, deep_sea
+from .fx_format import FX_FORMAT_VERSION, decode_effects
 from .presets import atomic_write
 
 ROWS = (
@@ -15,6 +16,7 @@ ROWS = (
     ('feedback', 'Delay feedback', 0, .7),
     ('tone_hz', 'Echo low-pass', 300, 18000),
     ('noise_cut_db', 'Noise cut', -90, -35),
+    ('stereo_spread', 'Stereo motion', 0, 1),
 )
 
 
@@ -24,6 +26,7 @@ class EffectsPanel:
         self.loading = True
         self.enabled = tk.StringVar(root, 'Bypass')
         defaults = FXSettings()
+        self.echo_pattern = tk.StringVar(root, defaults.echo_pattern)
         self.values = {name: tk.DoubleVar(root, getattr(defaults, name)) for name, *_ in ROWS}
         self.labels = {}
 
@@ -34,7 +37,7 @@ class EffectsPanel:
         frame.columnconfigure(1, weight=1)
         top = ttk.Frame(frame, style='Card.TFrame')
         top.grid(row=0, column=0, columnspan=2, sticky='ew', pady=(0, 10))
-        ttk.Label(top, text='05   DEEP SEA SPACE', style='CardHeading.TLabel').pack(side='left', padx=(0, 14))
+        ttk.Label(top, text='SPACE & ECHO', style='CardHeading.TLabel').pack(side='left', padx=(0, 14))
         enabled = ttk.Combobox(top, textvariable=self.enabled, values=('Bypass', 'Enabled'), state='readonly', width=9)
         enabled.pack(side='left', padx=(0, 8))
         enabled.bind('<<ComboboxSelected>>', lambda e: self.changed())
@@ -51,12 +54,21 @@ class EffectsPanel:
             ttk.Scale(cell, from_=low, to=high, variable=self.values[name], command=lambda v: self.changed()).grid(row=0, column=1, sticky='ew', padx=8)
             self.labels[name] = ttk.Label(cell, text='', style='CardAccent.TLabel', width=10, anchor='e')
             self.labels[name].grid(row=0, column=2, sticky='e')
-        ttk.Label(frame, text='Optional sound effects, independent of the theme. Noise cut gently gates quiet effect input; low-pass darkens the echoes. FX save separately from instrument presets.', style='Hint.TLabel', wraplength=930).grid(row=5, column=0, columnspan=2, sticky='w', pady=(8, 0))
+        pattern = ttk.Frame(frame, style='Card.TFrame')
+        pattern.grid(row=5, column=0, columnspan=2, sticky='ew', pady=(8, 0))
+        ttk.Label(pattern, text='Echo pattern', style='Card.TLabel').pack(side='left', padx=(0, 10))
+        choices = ttk.Combobox(pattern, textvariable=self.echo_pattern,
+                               values=('pingpong', 'cascade', 'orbit'), state='readonly', width=12)
+        choices.pack(side='left', padx=(0, 12))
+        choices.bind('<<ComboboxSelected>>', lambda event: self.changed())
+        ttk.Label(pattern, text='Stereo motion at zero preserves the classic echo.', style='Hint.TLabel').pack(side='left')
+        ttk.Label(frame, text='Noise cut softens quiet effect input; low-pass darkens the echoes. Save FX keeps only this effect setup. Save Sound on the pedal keeps everything.', style='Hint.TLabel', wraplength=860).grid(row=6, column=0, columnspan=2, sticky='w', pady=(8, 0))
         self.loading = False
         self.update_labels()
 
     def current(self):
-        return FXSettings(enabled=self.enabled.get() == 'Enabled', **{name: var.get() for name, var in self.values.items()})
+        return FXSettings(enabled=self.enabled.get() == 'Enabled', echo_pattern=self.echo_pattern.get(),
+                          **{name: var.get() for name, var in self.values.items()})
 
     def update_labels(self):
         for name, var in self.values.items():
@@ -82,6 +94,7 @@ class EffectsPanel:
     def apply(self, settings):
         self.loading = True
         self.enabled.set('Enabled' if settings.enabled else 'Bypass')
+        self.echo_pattern.set(settings.echo_pattern)
         for name, var in self.values.items():
             var.set(getattr(settings, name))
         self.loading = False
@@ -97,7 +110,7 @@ class EffectsPanel:
                                           filetypes=[('MES effects', '*.json')], initialfile='Deep-Sea-FX.json')
         if path:
             try:
-                payload = {'schema_version': 1, 'effects': asdict(self.current())}
+                payload = {'schema_version': FX_FORMAT_VERSION, 'effects': asdict(self.current())}
                 atomic_write(Path(path), (json.dumps(payload, indent=2)+'\n').encode('utf-8'))
                 self.on_status('Saved effects. Instrument presets and MIDI mappings remain separate.')
             except (OSError, ValueError) as error:
@@ -111,10 +124,8 @@ class EffectsPanel:
                 if path.stat().st_size > 16384:
                     raise ValueError('FX file is too large.')
                 data = json.loads(path.read_text(encoding='utf-8-sig'))
-                if not isinstance(data, dict) or set(data) != {'schema_version', 'effects'} or type(data['schema_version']) is not int or data['schema_version'] != 1:
-                    raise ValueError('Expected a version 1 MES effects file.')
-                if not isinstance(data['effects'], dict) or set(data['effects']) != set(FXSettings.__dataclass_fields__):
-                    raise ValueError('FX parameter set is incomplete or unsupported.')
-                self.apply(FXSettings(**data['effects']))
+                if not isinstance(data, dict) or set(data) != {'schema_version', 'effects'}:
+                    raise ValueError('Expected a MES effects file.')
+                self.apply(decode_effects(data['effects'], data['schema_version']))
             except (OSError, ValueError, TypeError) as error:
                 self.on_status(f'Could not load effects: {error}')

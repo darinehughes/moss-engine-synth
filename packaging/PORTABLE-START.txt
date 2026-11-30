@@ -4,7 +4,12 @@ Powered by MOSS!
 1. Extract the whole ZIP to a writable folder. Keep app and runtime beside the EXE.
 2. Double-click Moss Engine Synth.exe. Python is included; no separate install is needed.
 3. Play MIDI notes or click the keyboard. Stop / Escape clears notes and effects.
-4. Try Make Awesome, compare with Hear original, then Save Pipeline to keep a sound.
+4. Press Make Awesome, compare with your original, then Save Sound to keep everything.
+
+The main view is one floor pedal. Tone, Space, Motion and Level are your everyday
+controls. Arp and tempo are beside the keyboard. Edit opens detailed instrument,
+effects, generative and MIDI settings in the same window. Returning to the pedal
+keeps your sound. Make Awesome chooses a treatment; pressing again explores another.
 
 Your instruments and MIDI preferences are stored in user_presets beside the EXE.
 They are separate from app and runtime. Keep that folder when updating. Complete
@@ -13,7 +18,7 @@ device preferences from the developer's workstation are included.
 
 The first launch uses the default audio output and first available MIDI input.
 No notes are played automatically. The app does not change system audio settings.
-In USB MIDI / LIVE SOUND you can select a different input or sound output.
+Under Edit / MIDI you can select a different input or sound output.
 
 To check this package without a window, audio or devices, run from PowerShell:
     & '.\Moss Engine Synth.exe' --check

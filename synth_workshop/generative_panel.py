@@ -9,7 +9,7 @@ from .generative import GenerativeSettings
 
 SLIDERS = (('fx_influence', 'FX influence'), ('arp_influence', 'Prediction influence'),
            ('surprise', 'Surprise'))
-LOCKS = (('lock_reverb', 'Reverb / tail'), ('lock_delay', 'Delay / time'),
+LOCKS = (('lock_reverb', 'Reverb / tail'), ('lock_delay', 'Echo / time / stereo'),
          ('lock_tone', 'Tone'), ('lock_feedback', 'Feedback'))
 TOGGLES = ('adaptive', 'predictive', 'freeze_learning') + tuple(name for name, _ in LOCKS)
 
@@ -63,7 +63,7 @@ class GenerativePanel:
         label_widget.grid(row=0, column=2, sticky='e')
         self.labels[name] = label_widget
 
-    def build(self, parent, row=4):
+    def build(self, parent, row=4, *, show_actions=True):
         self.loading = True
         try:
             frame = ttk.Frame(parent, padding=14, style='Card.TFrame')
@@ -100,19 +100,20 @@ class GenerativePanel:
             self.buttons['forget'] = ttk.Button(learning, text='Clear learning', command=self.on_forget)
             self.buttons['forget'].grid(row=0, column=2, sticky='w')
 
-            actions = ttk.Frame(frame, style='Card.TFrame')
-            actions.grid(row=3, column=0, columnspan=2, sticky='ew', pady=(5, 8))
-            self.buttons['awesome'] = ttk.Button(actions, text='Make Awesome', style='Play.TButton', command=self.on_awesome)
-            self.buttons['awesome'].pack(side='left', padx=(0, 8))
-            self.buttons['compare'] = ttk.Button(actions, text='Hear original', command=self.on_compare, state='disabled')
-            self.buttons['compare'].pack(side='left', padx=(0, 8))
-            self.undo_button = ttk.Button(actions, text='Undo', command=self._undo)
-            self.buttons['undo'] = self.undo_button
-            self.undo_button.pack(side='left', padx=(0, 8))
-            self.buttons['save'] = ttk.Button(actions, text='Save Pipeline...', command=self.on_save_pipeline)
-            self.buttons['save'].pack(side='right')
-            self.buttons['load'] = ttk.Button(actions, text='Load Pipeline...', command=self.on_load_pipeline)
-            self.buttons['load'].pack(side='right', padx=(0, 8))
+            if show_actions:
+                actions = ttk.Frame(frame, style='Card.TFrame')
+                actions.grid(row=3, column=0, columnspan=2, sticky='ew', pady=(5, 8))
+                self.buttons['awesome'] = ttk.Button(actions, text='Make Awesome', style='Play.TButton', command=self.on_awesome)
+                self.buttons['awesome'].pack(side='left', padx=(0, 8))
+                self.buttons['compare'] = ttk.Button(actions, text='Hear original', command=self.on_compare, state='disabled')
+                self.buttons['compare'].pack(side='left', padx=(0, 8))
+                self.undo_button = ttk.Button(actions, text='Undo', command=self._undo)
+                self.buttons['undo'] = self.undo_button
+                self.undo_button.pack(side='left', padx=(0, 8))
+                self.buttons['save'] = ttk.Button(actions, text='Save Pipeline...', command=self.on_save_pipeline)
+                self.buttons['save'].pack(side='right')
+                self.buttons['load'] = ttk.Button(actions, text='Load Pipeline...', command=self.on_load_pipeline)
+                self.buttons['load'].pack(side='right', padx=(0, 8))
 
             ttk.Label(frame, textvariable=self.awesome_status, style='CardAccent.TLabel', wraplength=930).grid(
                 row=4, column=0, columnspan=2, sticky='w', pady=(0, 6))

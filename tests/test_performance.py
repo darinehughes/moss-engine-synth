@@ -168,6 +168,30 @@ class EffectPerformanceTests(unittest.TestCase):
         notes = (NoteEvent(60),)
         self.assertEqual(EffectPerformance(notes, FXSettings()).midi_events(), notes)
 
+    def test_spatial_export_includes_late_taps_even_without_feedback(self):
+        preset = factory().changed(room=0)
+        events = (NoteEvent(60, duration=.1),)
+        dry = render(preset, events)
+        settings = FXSettings(enabled=True, reverb=0, decay_seconds=.5,
+                              delay=.5, delay_ms=900, feedback=0,
+                              tone_hz=18000, noise_cut_db=-90,
+                              stereo_spread=1, echo_pattern='orbit')
+        wet = render_performance(preset, EffectPerformance(events, settings))
+        self.assertGreaterEqual(len(wet.audio), len(dry.audio) + round(2.7*SR))
+        self.assertGreater(float(np.max(np.abs(wet.audio[round(2.7*SR):]))), 1e-6)
+        self.assertTrue(np.isfinite(wet.audio).all())
+        self.assertLessEqual(float(np.max(np.abs(wet.audio))), PEAK_CEILING)
+        self.assertTrue(np.all(wet.audio[-1] == 0))
+
+    def test_spatial_tail_still_obeys_thirty_second_limit(self):
+        preset = factory().changed(room=0)
+        events = (NoteEvent(60, duration=.1, start=10),)
+        settings = FXSettings(enabled=True, delay_ms=900, feedback=.7,
+                              stereo_spread=1, echo_pattern='cascade')
+        result = render_performance(preset, EffectPerformance(events, settings))
+        self.assertEqual(len(result.audio), 30*SR)
+        self.assertTrue(np.all(result.audio[-1] == 0))
+
     def test_cancel_during_effects_tail_render(self):
         # Original one-note rendering checks twice; the next checks are FX blocks.
         cancel = Mock()

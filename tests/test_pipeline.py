@@ -36,7 +36,8 @@ def complete_pipeline():
         factory('pad').changed(name='A soft pad', attack_ms=2100, decay=1.7, brightness=.74,
                                mallet=.8, room=.42, output_db=-25.5),
         FXSettings(enabled=True, reverb=.41, delay=.28, delay_ms=412, feedback=.39,
-                   tone_hz=3700, noise_cut_db=-66, decay_seconds=4.2),
+                   tone_hz=3700, noise_cut_db=-66, decay_seconds=4.2,
+                   stereo_spread=.67, echo_pattern='orbit'),
         ArpSettings(enabled=True, bpm=117, division='1/16', direction='As played', octaves=3,
                     gate=.43, latch=True),
         GenerativeSettings(adaptive=True, predictive=True, fx_influence=.63, arp_influence=.82,
@@ -79,6 +80,7 @@ class WorkshopFixture:
         app._applying_awesome = False
         app.awesome_take = Variable(value='Your current sound')
         app.awesome_compare_button = app.awesome_undo_button = None
+        app.pedal_values = {name: Variable(value=0.) for name in ('tone', 'space', 'echo', 'level')}
         app.loading = False
         app.base_preset = factory().changed(name='My wooden sound', output_db=-27, room=.3)
         app.bpm = app.live.bpm
@@ -130,6 +132,45 @@ class PipelineFileTests(unittest.TestCase):
         self.assertEqual(loaded.generative.seed, 294731)
         self.assertGreater(sum(item['count'] for item in loaded.model['counts']), 4)
         self.assertEqual(json.loads(self.path.read_text())['routing'], ['instrument', 'room', 'deep_sea'])
+        self.assertEqual(json.loads(self.path.read_text())['schema_version'], 2)
+        self.assertEqual(loaded.effects.stereo_spread, .67)
+        self.assertEqual(loaded.effects.echo_pattern, 'orbit')
+
+    def test_legacy_v1_pipeline_gains_neutral_stereo_defaults_and_saves_as_v2(self):
+        legacy = self.pipeline.to_dict()
+        legacy['schema_version'] = 1
+        legacy['effects'].pop('stereo_spread')
+        legacy['effects'].pop('echo_pattern')
+        self.path.write_text(json.dumps(legacy), encoding='utf-8')
+        loaded = load_pipeline(self.path)
+        self.assertEqual(loaded.effects, replace(self.pipeline.effects, stereo_spread=0., echo_pattern='pingpong'))
+        for field in ('name', 'instrument', 'arp', 'generative', 'model'):
+            self.assertEqual(getattr(loaded, field), getattr(self.pipeline, field))
+        save_pipeline(self.path, loaded)
+        upgraded = json.loads(self.path.read_text(encoding='utf-8'))
+        self.assertEqual(upgraded['schema_version'], 2)
+        self.assertEqual(upgraded['effects']['stereo_spread'], 0.)
+        self.assertEqual(upgraded['effects']['echo_pattern'], 'pingpong')
+        self.assertEqual(load_pipeline(self.path), loaded)
+
+    def test_legacy_and_current_fx_field_sets_remain_strict(self):
+        legacy = self.pipeline.to_dict()
+        legacy['schema_version'] = 1
+        legacy['effects'].pop('stereo_spread')
+        legacy['effects'].pop('echo_pattern')
+        for label, original, mutate in (
+            ('legacy extra', legacy, lambda d: d['effects'].update(other=0)),
+            ('legacy hybrid', legacy, lambda d: d['effects'].update(stereo_spread=0)),
+            ('legacy missing', legacy, lambda d: d['effects'].pop('feedback')),
+            ('new missing spread', self.pipeline.to_dict(), lambda d: d['effects'].pop('stereo_spread')),
+            ('new missing pattern', self.pipeline.to_dict(), lambda d: d['effects'].pop('echo_pattern')),
+            ('new extra', self.pipeline.to_dict(), lambda d: d['effects'].update(other=0)),
+        ):
+            with self.subTest(label=label):
+                data = deepcopy(original)
+                mutate(data)
+                with self.assertRaises(ValueError):
+                    Pipeline.from_dict(data)
 
     def test_saved_model_reproduces_seeded_prediction_choices(self):
         save_pipeline(self.path, self.pipeline)
@@ -161,7 +202,7 @@ class PipelineFileTests(unittest.TestCase):
             ('missing top-level field', lambda d: d.pop('model')),
             ('wrong format', lambda d: d.update(kind='other')),
             ('boolean schema', lambda d: d.update(schema_version=True)),
-            ('future schema', lambda d: d.update(schema_version=2)),
+            ('future schema', lambda d: d.update(schema_version=3)),
             ('routing order', lambda d: d.update(routing=['deep_sea', 'instrument', 'room'])),
             ('routing type', lambda d: d.update(routing='instrument,room,deep_sea')),
             ('control character name', lambda d: d.update(name='bad\nname')),
@@ -171,6 +212,9 @@ class PipelineFileTests(unittest.TestCase):
             ('generative field missing', lambda d: d['generative'].pop('seed')),
             ('instrument NaN', lambda d: d['instrument'].update(output_db=float('nan'))),
             ('FX infinity', lambda d: d['effects'].update(delay=float('inf'))),
+            ('FX stereo spread out of bounds', lambda d: d['effects'].update(stereo_spread=1.1)),
+            ('FX stereo spread NaN', lambda d: d['effects'].update(stereo_spread=float('nan'))),
+            ('FX echo pattern unknown', lambda d: d['effects'].update(echo_pattern='unknown')),
             ('arp NaN', lambda d: d['arp'].update(gate=float('nan'))),
             ('generative NaN', lambda d: d['generative'].update(surprise=float('nan'))),
             ('seed type', lambda d: d['generative'].update(seed=True)),
@@ -231,6 +275,119 @@ class PipelineWorkshopTests(unittest.TestCase):
         self.fixture = WorkshopFixture(self.directory.name)
         self.addCleanup(self.fixture.close)
         self.app = self.fixture.app
+
+    def assert_pedal_matches_current(self):
+        instrument, effects = self.app.current(), self.app.effects.current()
+        expected = {'tone': instrument.brightness, 'space': effects.reverb,
+                    'echo': effects.delay, 'level': instrument.output_db}
+        for name, value in expected.items():
+            self.assertAlmostEqual(self.app.pedal_values[name].get(), value, places=7, msg=name)
+
+    def test_pedal_macros_update_their_canonical_parameter_and_preserve_stereo_design(self):
+        app = self.app
+        designed = replace(app.effects.current(), stereo_spread=.61, echo_pattern='cascade',
+                           delay_ms=463, decay_seconds=5.2)
+        app.effects.apply(designed)
+        before = app.current()
+        app.set_pedal_control('tone', 1.45)
+        self.assertEqual(app.current(), before.changed(brightness=1.45))
+        self.assertEqual(app.effects.current(), designed)
+        app.set_pedal_control('space', .51)
+        app.set_pedal_control('echo', .38)
+        self.assertEqual(app.effects.current(), replace(designed, enabled=True, reverb=.51, delay=.38))
+        app.set_pedal_control('level', -33.5)
+        self.assertEqual(app.current(), before.changed(brightness=1.45, output_db=-33.5))
+        app.live.runtime.render(1)
+        self.assertEqual(app.live.runtime.preset, app.current())
+        self.assert_pedal_matches_current()
+        app.show_error.assert_not_called()
+        self.fixture.assert_no_hardware(self)
+
+    def test_pedal_display_sync_does_not_quantize_loaded_pipeline_values(self):
+        app = self.app
+        target = complete_pipeline()
+        target = replace(target, effects=replace(target.effects, reverb=.413218, delay=.287654,
+                                                 stereo_spread=.678912, delay_ms=412.375))
+        app.apply_pipeline(target)
+        before = app.pipeline_snapshot().to_dict()
+        for _ in range(4):
+            app._sync_pedal()
+        self.assertEqual(app.pipeline_snapshot().to_dict(), before)
+        self.assertEqual(app.effects.current(), target.effects)
+        self.assert_pedal_matches_current()
+        self.fixture.assert_no_hardware(self)
+
+    def test_pedal_edits_after_stop_do_not_rearm_midi_or_start_playback(self):
+        app = self.app
+        app.stop()
+        for name, value in (('tone', .8), ('space', .44), ('echo', .31), ('level', -30)):
+            app.set_pedal_control(name, value)
+        self.assertFalse(app.root.timers)
+        self.assertTrue(app.live._auto_suppressed)
+        app.player.play.assert_not_called()
+        app.controller.submit.assert_not_called()
+        self.fixture.assert_no_hardware(self)
+
+    def test_invalid_pedal_values_cannot_change_the_saved_sound_or_output_ceiling(self):
+        app = self.app
+        before = app.pipeline_snapshot().to_dict()
+        for name, value in (('level', -5.9), ('space', .66), ('echo', -.1),
+                            ('tone', float('nan')), ('tone', True), ('missing', 1)):
+            with self.subTest(name=name, value=value), self.assertRaises(ValueError):
+                app.set_pedal_control(name, value)
+            self.assertEqual(app.pipeline_snapshot().to_dict(), before)
+        self.assertFalse(app.root.timers)
+        self.fixture.assert_no_hardware(self)
+
+    def test_learned_midi_parameter_updates_refresh_visible_pedal_values(self):
+        app = self.app
+        app.live.on_parameter = app.midi_parameter
+        for parameter, cc in (('brightness', 74), ('output_db', 71)):
+            app.live.runtime.begin_learn(parameter)
+            app.live.runtime.submit_message(message(0xB0, cc, 127))
+            app.live.runtime.render(1)
+            app.live.poll()
+        self.assertEqual(app.current().brightness, 2)
+        self.assertEqual(app.current().output_db, -6)
+        self.assert_pedal_matches_current()
+        self.assertFalse(app.root.timers)
+        self.fixture.assert_no_hardware(self)
+
+    def test_pedal_ab_undo_and_save_keep_full_stereo_treatment_in_sync(self):
+        app = self.app
+        original_fx = FXSettings(enabled=True, stereo_spread=.24, echo_pattern='orbit', delay=.16)
+        app.effects.apply(original_fx)
+        app.make_awesome()
+        candidate = app.effects.current()
+        self.assertNotEqual(candidate, original_fx)
+        self.assertGreater(candidate.stereo_spread, 0)
+        self.assert_pedal_matches_current()
+        for effects in (original_fx, candidate):
+            app.compare_awesome()
+            self.assertEqual(app.effects.current(), effects)
+            self.assert_pedal_matches_current()
+            target = Path(self.directory.name)/'pedal-current-side.json'
+            save_pipeline(target, app.pipeline_snapshot())
+            self.assertEqual(load_pipeline(target).effects, effects)
+        app.undo_awesome()
+        self.assertEqual(app.effects.current(), original_fx)
+        self.assert_pedal_matches_current()
+        self.assertIsNone(app._awesome_result)
+        self.fixture.assert_no_hardware(self)
+
+    def test_pedal_factory_recovery_clears_stereo_fx_motion_and_latch(self):
+        app = self.app
+        app.apply_pipeline(complete_pipeline())
+        app.make_awesome()
+        app.restore_approved()
+        self.assertEqual(app.current(), factory())
+        self.assertEqual(app.effects.current(), FXSettings())
+        self.assertEqual(app.live.settings(), ArpSettings())
+        self.assertEqual(app.generative_panel.current(), GenerativeSettings())
+        self.assertIsNone(app._awesome_result)
+        self.assert_pedal_matches_current()
+        self.assertFalse(app.root.timers)
+        self.fixture.assert_no_hardware(self)
 
     def test_awesome_cycles_from_original_without_accumulation_and_undo_recovers_it(self):
         app = self.app

@@ -22,6 +22,11 @@ local shortcut. Delay-time changes crossfade stationary taps to avoid pitch swee
 Version 0.4.0 builds a private Windows x64 portable preview with a native icon
 launcher, bundled runtime and separate user data. A separate C++ marimba core
 now handles host buffers, sample-offset events, sample rates and parameter state.
+Version 0.5.0 condenses the desktop UI to one floor-pedal face with four knobs,
+an oversized Make Awesome switch, compare/bypass/Stop and complete sound recall.
+Detailed settings remain in the same-window Edit view. Make Awesome now shapes
+rhythmic stereo cascades, ping-pong and orbiting echoes. Version 1 sounds migrate
+with stereo motion disabled; version 2 saves every new effect parameter.
 
 NEXT: DESKTOP HANDOFF
 
@@ -33,6 +38,8 @@ listening test. WinMM Stable remains a recoverable fallback.
 
 After explicit permission to use the desktop, open the editor and check all three
 themes, font scaling, scrolling, keyboard hit areas, preset dialogs, and errors.
+For the 0.5 pedal, check fit at the chosen Windows scaling, rotary drag/keyboard
+access, main/Edit navigation, Original FX comparison and the four stereo treatments.
 Then, at the owner's chosen listening level, check user-initiated playback,
 Stop, repeated notes, the approved wooden tone, and MOTU output routing. Do not
 change audio-device settings as part of this check without an explicit request.
@@ -64,7 +71,7 @@ tempo-synced modulation sources with clear destinations and depth controls, and
 an expanded arp with rhythm, swing, probability, rests, and octave movement.
 Keep instrument switching explicit when two sounds cannot interpolate cleanly.
 
-Next: reverse and ping-pong delays, reverb freeze, controlled feedback, and
+Next: reverse delays, reverb freeze, controlled feedback, and
 resonant filtering. Evolving pad layers and a small original sample/granular
 voice could broaden the palette after the core live engine is reliable.
 
@@ -94,6 +101,8 @@ The current boundary is intentional:
   pipeline.py   Versioned full sound/control/model snapshots, independent of devices.
   generative_panel.py Adaptive/predictive controls and recovery actions.
   ui.py         Front panel and application interactions.
+  pedal_ui.py   Rotary dials and tactile switches with canonical-state feedback.
+  fx_format.py  Strict legacy/new effect-state migration.
   native/       Separate C++ marimba core and console regression harness.
   packaging/    Private-runtime builder and native Windows launcher.
 

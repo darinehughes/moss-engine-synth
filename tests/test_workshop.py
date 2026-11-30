@@ -268,6 +268,22 @@ class TransportTests(unittest.TestCase):
 
 
 class HeadlessUIWiringTests(unittest.TestCase):
+    def test_window_minimum_tracks_requested_font_geometry(self):
+        from synth_workshop.ui import Workshop
+        workshop = Workshop.__new__(Workshop)
+        workshop.root = MagicMock()
+        dimensions = {'navigation': (820, 62), 'pedal_content': (940, 520),
+                      'transport': (1080, 144), 'status_label': (1, 62)}
+        for name, (width, height) in dimensions.items():
+            widget = MagicMock()
+            widget.winfo_reqwidth.return_value = width
+            widget.winfo_reqheight.return_value = height
+            setattr(workshop, name, widget)
+        workshop._fit_window()
+        workshop.root.update_idletasks.assert_called_once()
+        workshop.root.minsize.assert_called_once_with(1104, 830)
+        workshop.root.geometry.assert_called_once_with('1104x830')
+
     def test_build_theme_presets_controls_and_stop_without_window(self):
         # Mock native widgets but retain real headless Tcl variables. This checks
         # bindings and lifecycle only; it does NOT validate layout or actual Tk rendering.
@@ -276,13 +292,13 @@ class HeadlessUIWiringTests(unittest.TestCase):
         from synth_workshop import ui
         tcl = tk.Tcl()
         original_string, original_double = tk.StringVar, tk.DoubleVar
-        original_canvas, original_button = tk.Canvas, ttk.Button
+        original_canvas, original_button, original_native_button = tk.Canvas, ttk.Button, tk.Button
         root = MagicMock(spec=tk.Tk)
         buttons = []
         def widget(kind):
             def create(*args, **kwargs):
                 value = MagicMock(spec=kind)
-                if kind is original_button:
+                if kind in (original_button, original_native_button):
                     buttons.append(kwargs)
                 if kind is original_canvas:
                     value.winfo_width.return_value = 640
@@ -293,6 +309,8 @@ class HeadlessUIWiringTests(unittest.TestCase):
             stack.enter_context(patch.object(ui.tk, 'StringVar', side_effect=lambda master, value: original_string(tcl, value)))
             stack.enter_context(patch.object(ui.tk, 'DoubleVar', side_effect=lambda master, value: original_double(tcl, value)))
             stack.enter_context(patch.object(ui.tk, 'Canvas', side_effect=widget(tk.Canvas)))
+            for name in ('Frame', 'Label', 'Button'):
+                stack.enter_context(patch.object(ui.tk, name, side_effect=widget(getattr(tk, name))))
             for name in ('Frame', 'Label', 'Button', 'Combobox', 'Entry', 'Scale', 'Spinbox', 'Scrollbar'):
                 stack.enter_context(patch.object(ui.ttk, name, side_effect=widget(getattr(ttk, name))))
             stack.enter_context(patch.object(ui.ttk, 'Style', return_value=MagicMock(spec=ttk.Style)))
@@ -337,8 +355,17 @@ class HeadlessUIWiringTests(unittest.TestCase):
                 workshop.select_instrument()
                 self.assertEqual(workshop.current(), factory(kind))
             self.assertTrue(any('STOP' in b['text'] for b in buttons))
-            self.assertEqual(sum(b['text'] == 'Make Awesome' for b in buttons), 2)
-            self.assertEqual(sum(b['text'] == 'Save Pipeline...' for b in buttons), 2)
+            self.assertEqual(sum(b['text'] == 'MAKE AWESOME' for b in buttons), 1)
+            self.assertEqual(sum(b['text'] == 'Save sound...' for b in buttons), 1)
+            self.assertFalse(any(b['text'] == 'Save Pipeline...' for b in buttons))
+            self.assertEqual(set(workshop.pedal_dials), {'tone', 'space', 'echo', 'level'})
+            workshop.show_page('edit')
+            workshop.pedal_page.grid_remove.assert_called()
+            workshop.editor_section.set('MIDI')
+            workshop.show_editor_section()
+            workshop.editor_pages['MIDI'].grid.assert_called()
+            workshop.show_page('pedal')
+            workshop.editor_page.grid_remove.assert_called()
             stop = next(b for b in buttons if 'STOP' in b['text'])
             stop['command']()
             workshop.bpm.set('bad input')

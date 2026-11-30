@@ -102,6 +102,95 @@ class EffectsTests(unittest.TestCase):
         old._delay_taps = PreviousStationaryLookup(round(settings.delay_ms * SR / 1000))
         np.testing.assert_array_equal(render_chunks(current, samples, 357), render_chunks(old, samples, 357))
 
+    def test_zero_spread_is_sample_exact_with_classic_echo_return(self):
+        class ClassicReturn(StereoEffects):
+            def _stereo_return(self, echo, position):
+                return echo
+
+        samples = np.random.default_rng(31).uniform(-.03, .03, (SR * 2, 2)).astype(np.float32)
+        settings = deep_sea()
+        expected = render_chunks(ClassicReturn(settings), samples, 480)
+        for pattern in ('pingpong', 'cascade', 'orbit'):
+            actual = render_chunks(StereoEffects(replace(settings, echo_pattern=pattern)), samples, 480)
+            np.testing.assert_array_equal(actual, expected)
+
+    def test_stereo_patterns_have_deliberate_tempo_relative_arrivals(self):
+        base = FXSettings(enabled=True, reverb=0, delay=.5, delay_ms=100,
+                          feedback=0, tone_hz=18000, noise_cut_db=-90, stereo_spread=1)
+        source = impulse(.4)
+        source[:, 1] = source[:, 0]
+        patterns = {}
+        for pattern in ('pingpong', 'cascade', 'orbit'):
+            result = render_chunks(StereoEffects(replace(base, echo_pattern=pattern)), source)
+            # The 255-tap tone FIR adds 127 frames; each energy window covers
+            # one isolated half-step arrival with no dry sound or feedback.
+            peaks = []
+            for ratio in (.5, 1, 1.5, 2, 2.5, 3):
+                start = round(.1 * SR * ratio)
+                peaks.append(np.max(np.abs(result[start:start + 255]), axis=0))
+            patterns[pattern] = np.asarray(peaks)
+            self.assertTrue(np.isfinite(result).all())
+            self.assertLessEqual(float(np.max(np.abs(result))), PEAK_CEILING)
+        ping = patterns['pingpong']
+        self.assertGreater(ping[1, 0], ping[1, 1] * 9)
+        self.assertGreater(ping[3, 1], .01)
+        self.assertEqual(ping[3, 0], 0)
+        cascade = patterns['cascade']
+        self.assertGreater(cascade[0, 0], .005)
+        self.assertEqual(cascade[0, 1], 0)
+        self.assertGreater(cascade[2, 1], .01)
+        self.assertGreater(cascade[4, 1], .01)
+        orbit = patterns['orbit']
+        self.assertGreater(orbit[5, 0], .01)
+        self.assertEqual(orbit[5, 1], 0)
+        self.assertGreater(orbit[4, 1], .01)
+
+    def test_spatial_delay_changes_do_not_pitch_scan_and_reset_flushes(self):
+        samples = np.column_stack([.02 * np.sin(2 * np.pi * 440 * np.arange(SR + 4800) / SR)] * 2).astype(np.float32)
+        settings = FXSettings(enabled=True, reverb=0, delay=.5, delay_ms=375,
+                              feedback=0, tone_hz=18000, noise_cut_db=-90,
+                              stereo_spread=1, echo_pattern='orbit')
+        reference, changed = StereoEffects(settings), StereoEffects(settings)
+        reference.process(samples[:SR])
+        changed.process(samples[:SR])
+        changed.set_settings(replace(settings, delay_ms=625))
+        # Prime all taps beyond their longest history before comparing a time
+        # change; an empty future tap is silence, not a pitch sweep.
+        changed.reset()
+        np.testing.assert_array_equal(changed.process(np.zeros((SR * 2, 2), np.float32)), 0)
+        length = SR * 3
+        periodic = np.column_stack([.02 * np.sin(2 * np.pi * 440 * np.arange(length) / SR)] * 2).astype(np.float32)
+        reference, changed = StereoEffects(settings), StereoEffects(settings)
+        reference.process(periodic)
+        changed.process(periodic)
+        changed.set_settings(replace(settings, delay_ms=625))
+        tail = periodic[:4800]
+        np.testing.assert_allclose(changed.process(tail), reference.process(tail), rtol=0, atol=4e-9)
+
+    def test_pattern_spread_and_timing_changes_are_partition_invariant(self):
+        samples = np.random.default_rng(37).uniform(-.03, .03, (SR, 2)).astype(np.float32)
+        base = FXSettings(enabled=True, stereo_spread=.8, echo_pattern='cascade', feedback=.7)
+        changes = ((16000, replace(base, stereo_spread=1, echo_pattern='orbit', delay_ms=80)),
+                   (16123, replace(base, stereo_spread=.5, echo_pattern='pingpong', delay_ms=900)),
+                   (16555, replace(base, stereo_spread=1, echo_pattern='cascade', delay_ms=625)),
+                   (24000, replace(base, stereo_spread=0, echo_pattern='orbit')))
+
+        def capture(size):
+            processor, parts, start = StereoEffects(base), [], 0
+            for end, change in changes + ((len(samples), None),):
+                parts.append(render_chunks(processor, samples[start:end], size))
+                if change is not None:
+                    processor.set_settings(change)
+                start = end
+            result = np.concatenate(parts)
+            self.assertTrue(np.isfinite(result).all())
+            self.assertLessEqual(float(np.max(np.abs(result))), PEAK_CEILING)
+            return result
+
+        expected = capture(127)
+        for size in (240, 480, 960):
+            np.testing.assert_allclose(capture(size), expected, atol=2e-8, rtol=2e-6)
+
     def test_delay_time_change_crossfades_fixed_taps_without_pitch_scan(self):
         # 375 and 625 ms differ by exactly 110 cycles at 440 Hz. Their fixed
         # taps therefore agree; a moving read head would create a strong pitch
@@ -177,10 +266,27 @@ class EffectsTests(unittest.TestCase):
         self.assertLessEqual(float(np.max(np.abs(output))), PEAK_CEILING)
         self.assertEqual(output.dtype, np.float32)
 
+    def test_stereo_patterns_stay_bounded_at_maximum_feedback_and_input(self):
+        base = FXSettings(enabled=True, reverb=.65, delay=.5, delay_ms=80,
+                          feedback=.7, tone_hz=18000, noise_cut_db=-90,
+                          decay_seconds=8, stereo_spread=1)
+        audio = np.full((SR, 2), .5, dtype=np.float32)
+        for pattern in ('pingpong', 'cascade', 'orbit'):
+            effect = StereoEffects(replace(base, echo_pattern=pattern))
+            output = effect.process(audio)
+            self.assertTrue(np.isfinite(output).all())
+            self.assertLessEqual(float(np.max(np.abs(output))), PEAK_CEILING)
+            self.assertTrue(effect.last_peak_limited)
+
     def test_invalid_settings_and_samples_are_rejected(self):
         for kwargs in ({'enabled': 1}, {'feedback': .71}, {'reverb': .7}, {'delay': -.1},
                        {'tone_hz': 299}, {'delay_ms': 901}, {'noise_cut_db': -100},
                        {'decay_seconds': float('nan')}, {'delay_ms': True}):
+            with self.assertRaises(ValueError):
+                FXSettings(**kwargs)
+        for kwargs in ({'stereo_spread': -1}, {'stereo_spread': 1.01},
+                       {'stereo_spread': float('nan')}, {'stereo_spread': True},
+                       {'echo_pattern': 'shimmer'}, {'echo_pattern': None}):
             with self.assertRaises(ValueError):
                 FXSettings(**kwargs)
         effect = StereoEffects()
