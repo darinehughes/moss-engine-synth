@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "id": "pantheon:wood-marimba-v1",
+  "name": "Pantheon Wooden Marimba v1",
+  "status": "owner-approved",
+  "approved_date": "2026-11-29",
+  "owner_direction": "Yep. That's it. Save that marimba sound.",
+  "source_file": "tools/tutorial/compose_coastal_score_v4.py",
+  "source_commit": "0269844",
+  "source_sha256": "bcb102799bfbac0a5cb51f4e5b3268685203f6bd46c64220011ad17ea925ba91",
+  "purpose": "Frozen authoring specification and reference samples; not a new runtime instrument loader.",
+  "sample_rate": 48000,
+  "pcm_bits": 24,
+  "marimba_trim_db": -3,
+  "voice_formula": {
+    "fundamental_decay_seconds": ".78 * (261.6256 / frequency_hz) ** .45",
+    "modes": [
+      {
+        "frequency_ratio": 1,
+        "amplitude": 1,
+        "decay": "fundamental_decay_seconds"
+      },
+      {
+        "frequency_ratio": 4,
+        "amplitude": 0.16,
+        "decay_seconds": 0.045,
+        "phase": "phase"
+      },
+      {
+        "frequency_ratio": 10.2,
+        "amplitude": 0.015,
+        "decay_seconds": 0.014,
+        "phase": ".3 * phase"
+      },
+      {
+        "frequency_ratio": 0.53,
+        "amplitude": 0.08,
+        "decay_seconds": 0.022
+      },
+      {
+        "frequency_ratio": 2,
+        "amplitude": 0.05,
+        "decay_seconds": 0.055,
+        "phase": ".2 * phase"
+      }
+    ],
+    "attack_seconds": 0.007,
+    "release_seconds": 0.2,
+    "normalization_divisor": 1.22,
+    "vibrato": false,
+    "detuned_shimmer": false
+  },
+  "room_taps": [
+    {
+      "seconds": 0,
+      "gain": 1,
+      "pan": "note pan"
+    },
+    {
+      "seconds": 0.071,
+      "gain": 0.055,
+      "pan": "negative note pan"
+    },
+    {
+      "seconds": 0.139,
+      "gain": 0.035,
+      "pan": ".4 * note pan"
+    },
+    {
+      "seconds": 0.251,
+      "gain": 0.015,
+      "pan": "negative note pan"
+    }
+  ],
+  "reference_note": {
+    "midi": 60,
+    "duration_seconds": 2.5,
+    "phase": 0.4,
+    "gain_note": "Trim applied; performance velocity/event-level is not baked into these reference notes."
+  },
+  "reference_samples": [
+    {
+      "file": "wood_marimba_v1_C4_dry.wav",
+      "sha256": "d50a27e7429810c69afe65420205b84a7231288ce0853fe91a24d9b609c6abde",
+      "frames": 120000,
+      "channels": 1
+    },
+    {
+      "file": "wood_marimba_v1_C4_room.wav",
+      "sha256": "b75d88129f600cbb5b0f843258cf49bc9394dafcb5b6e56ad519a2ffed3d349d",
+      "frames": 144000,
+      "channels": 2
+    }
+  ],
+  "approved_mix_preview": {
+    "file": "artifacts/first-steps-tutorial/polish-v4/music/Coastal-Marimba-Feature-Wood.m4a",
+    "sha256": "a71edafc3357aeb9113b334e8f7ae16e45ee11e7976b91b4600dbf892277a6dc"
+  },
+  "preservation": "Treat this v1 as frozen. New tonal experiments should use a new version and preserve these samples."
+}

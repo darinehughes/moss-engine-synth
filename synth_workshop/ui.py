@@ -1,0 +1,453 @@
+"""The MES desktop front panel. Windows and sound start only through main()."""
+from pathlib import Path
+import tkinter as tk
+from tkinter import ttk, filedialog, messagebox
+import numpy as np
+from .audio import WindowsPlayer, write_wav, write_midi
+from .controller import RenderController
+from .engine import make_preview
+from .presets import factory, INSTRUMENTS, PresetStore, load_preset
+
+APP_ROOT = Path(__file__).resolve().parents[1]
+THEMES = {
+    'Moss': dict(bg='#14231d', panel='#20372b', inset='#0e1914', text='#f2eedc', muted='#b7c7b3',
+                 accent='#c2d98c', hover='#364e35', border='#455e43', art='moss.jpg'),
+    'Pantheon': dict(bg='#101e28', panel='#1b303c', inset='#0c151e', text='#f3ecd9', muted='#b1c4c9',
+                    accent='#e5bd72', hover='#344953', border='#455c67', art='pantheon-title.png'),
+}
+NOTE_NAMES = ('C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B')
+SHAPES = ('Single note', 'Major chord', 'Minor chord', 'Suspended chord', 'Little coastal phrase')
+CONTROL_ROWS = (
+    ('attack_ms', 'Attack', 'How gently the sound begins', 1, 120),
+    ('decay', 'Decay / tail', 'Short and damped to long and rounded', .25, 2.5),
+    ('brightness', 'Overtone brightness', 'Dark wood to brighter upper modes', 0, 2),
+    ('mallet', 'Mallet body', 'The soft wooden knock · marimba only', 0, 2),
+    ('room', 'Room amount', '100% recalls the original room taps', 0, 2),
+    ('output_db', 'Output level', 'Conservative master level', -48, -6),
+)
+
+
+def note_name(note):
+    return f'{NOTE_NAMES[note % 12]}{note // 12 - 1}'
+
+
+class Workshop:
+    def __init__(self, root, silent=False, data_dir=None):
+        self.root, self.silent = root, silent
+        self.store = PresetStore((Path(data_dir) if data_dir else APP_ROOT / 'user_presets'))
+        self.controller = RenderController()
+        self.player = WindowsPlayer()
+        self.base_preset = factory()
+        self.loading = True
+        self.last_audio = None
+        self.finish_after = None
+        self.art_images = {}
+        self.art_error = ''
+        self.preset_options = {}
+        self.root.title('Moss Engine Synth · MES')
+        self.root.geometry('1120x850')
+        self.root.minsize(980, 740)
+        self.root.protocol('WM_DELETE_WINDOW', self.close)
+        self.root.bind('<Escape>', lambda event: self.stop())
+        self.style = ttk.Style(root)
+        self.style.theme_use('clam')
+        self.theme = tk.StringVar(root, 'Moss')
+        self.instrument = tk.StringVar(root, INSTRUMENTS['marimba'])
+        self.preset_choice = tk.StringVar(root, 'Factory · Approved wooden marimba')
+        self.preset_name = tk.StringVar(root, 'My wooden marimba')
+        self.shape = tk.StringVar(root, SHAPES[0])
+        self.octave = tk.StringVar(root, 'C4–C5')
+        self.bpm = tk.StringVar(root, '96')
+        self.root_note = 60
+        self.note_text = tk.StringVar(root, 'Root: C4')
+        self.status = tk.StringVar(root, 'Ready. Click a key or Play when you are ready to listen.')
+        self.sound_label = tk.StringVar(root, 'Approved wooden marimba · factory')
+        self.trim_label = tk.StringVar(root, 'Approved wooden tone · fixed −3 dB performance trim')
+        self.values = {field: tk.DoubleVar(root, getattr(self.base_preset, field))
+                       for field, *_ in CONTROL_ROWS}
+        self.value_labels, self.sliders = {}, {}
+        self._build()
+        self.apply_theme()
+        self.refresh_presets()
+        self.loading = False
+        self.update_controls()
+        if silent:
+            self.status.set('Silent mode. Keys and Play render a waveform only; audio playback is disabled.')
+        self.root.after(50, self.poll)
+
+    def _build(self):
+        self.root.columnconfigure(0, weight=1)
+        self.root.rowconfigure(0, weight=1)
+        upper = ttk.Frame(self.root)
+        upper.grid(row=0, column=0, sticky='nsew')
+        upper.columnconfigure(0, weight=1)
+        upper.rowconfigure(0, weight=1)
+        self.viewport = tk.Canvas(upper, highlightthickness=0)
+        self.viewport.grid(row=0, column=0, sticky='nsew')
+        scrollbar = ttk.Scrollbar(upper, orient='vertical', command=self.viewport.yview)
+        scrollbar.grid(row=0, column=1, sticky='ns')
+        self.viewport.configure(yscrollcommand=scrollbar.set)
+        outer = ttk.Frame(self.viewport, padding=(20, 16, 8, 8))
+        window = self.viewport.create_window(0, 0, window=outer, anchor='nw')
+        self.viewport.bind('<Configure>', lambda e: self.viewport.itemconfigure(window, width=e.width))
+        outer.bind('<Configure>', lambda e: self.viewport.configure(scrollregion=self.viewport.bbox('all')))
+        outer.columnconfigure(0, weight=1)
+        header = ttk.Frame(outer)
+        header.grid(row=0, column=0, sticky='ew', pady=(0, 14))
+        header.columnconfigure(0, weight=1)
+        ttk.Label(header, text='MOSS ENGINE', style='Eyebrow.TLabel').grid(row=0, column=0, sticky='w')
+        ttk.Label(header, text='Make a little musical mess.', style='Title.TLabel').grid(row=1, column=0, sticky='w', pady=(3, 5))
+        ttk.Label(header, text='MES  /  Synth Workshop', style='Subtitle.TLabel').grid(row=2, column=0, sticky='w')
+        ttk.Label(header, text='Powered by MOSS!', style='Accent.TLabel').grid(row=3, column=0, sticky='w', pady=(8, 0))
+        self.art_label = ttk.Label(header)
+        self.art_label.grid(row=0, column=1, rowspan=4, padx=(14, 16))
+        theme_box = ttk.Frame(header)
+        theme_box.grid(row=0, column=2, rowspan=4, sticky='ne')
+        ttk.Label(theme_box, text='FRONT PANEL', style='Eyebrow.TLabel').pack(anchor='w', pady=(0, 6))
+        themes = ttk.Combobox(theme_box, textvariable=self.theme, values=tuple(THEMES), state='readonly', width=12)
+        themes.pack(anchor='w')
+        themes.bind('<<ComboboxSelected>>', lambda e: self.apply_theme())
+        ttk.Label(theme_box, text='48 kHz · stereo\nLocal & original', style='Muted.TLabel', justify='left').pack(anchor='w', pady=(10, 0))
+
+        body = ttk.Frame(outer)
+        body.grid(row=1, column=0, sticky='nsew')
+        body.columnconfigure(0, weight=3)
+        body.columnconfigure(1, weight=2)
+        body.rowconfigure(0, weight=1)
+        sound = ttk.Frame(body, padding=16, style='Card.TFrame')
+        sound.grid(row=0, column=0, sticky='nsew', padx=(0, 12))
+        sound.columnconfigure(0, weight=1)
+        sound.columnconfigure(1, weight=1)
+        ttk.Label(sound, text='01   SHAPE YOUR SOUND', style='CardHeading.TLabel').grid(row=0, column=0, columnspan=3, sticky='w', pady=(0, 10))
+        instruments = ttk.Combobox(sound, textvariable=self.instrument, values=tuple(INSTRUMENTS.values()), state='readonly')
+        instruments.grid(row=1, column=0, columnspan=3, sticky='ew', pady=(0, 7))
+        instruments.bind('<<ComboboxSelected>>', self.select_instrument)
+        ttk.Label(sound, textvariable=self.trim_label, style='CardMuted.TLabel').grid(row=2, column=0, columnspan=3, sticky='w', pady=(0, 8))
+        for row, (field, title, hint, low, high) in enumerate(CONTROL_ROWS):
+            line = row*2 + 3
+            ttk.Label(sound, text=title, style='Card.TLabel').grid(row=line, column=0, sticky='w')
+            value_label = ttk.Label(sound, text='', style='CardAccent.TLabel', width=11, anchor='e')
+            value_label.grid(row=line, column=2, sticky='e')
+            slider = ttk.Scale(sound, from_=low, to=high, variable=self.values[field],
+                               command=lambda v, f=field: self.control_changed(f))
+            slider.grid(row=line, column=1, sticky='ew', padx=(10, 8))
+            ttk.Label(sound, text=hint, style='Hint.TLabel').grid(row=line+1, column=0, columnspan=3, sticky='w', pady=(0, 8))
+            self.value_labels[field], self.sliders[field] = value_label, slider
+
+        shelf = ttk.Frame(body, padding=16, style='Card.TFrame')
+        shelf.grid(row=0, column=1, sticky='nsew')
+        shelf.columnconfigure(0, weight=1)
+        ttk.Label(shelf, text='02   YOUR PRESET SHELF', style='CardHeading.TLabel').grid(row=0, column=0, sticky='w', pady=(0, 10))
+        self.presets_combo = ttk.Combobox(shelf, textvariable=self.preset_choice, state='readonly')
+        self.presets_combo.grid(row=1, column=0, sticky='ew')
+        self.presets_combo.bind('<<ComboboxSelected>>', self.select_preset)
+        ttk.Label(shelf, textvariable=self.sound_label, style='CardMuted.TLabel', wraplength=365).grid(row=2, column=0, sticky='w', pady=(8, 12))
+        ttk.Label(shelf, text='Name your experiment', style='Card.TLabel').grid(row=3, column=0, sticky='w', pady=(0, 5))
+        ttk.Entry(shelf, textvariable=self.preset_name).grid(row=4, column=0, sticky='ew')
+        buttons = ttk.Frame(shelf, style='Card.TFrame')
+        buttons.grid(row=5, column=0, sticky='ew', pady=(8, 8))
+        ttk.Button(buttons, text='Save named preset', command=self.save_preset).pack(side='left', padx=(0, 8))
+        ttk.Button(buttons, text='Load JSON…', command=self.load_json).pack(side='left')
+        ttk.Button(shelf, text='Reset this instrument', command=self.reset_current).grid(row=6, column=0, sticky='ew', pady=(0, 6))
+        ttk.Button(shelf, text='Restore approved wooden marimba', command=lambda: self.apply_preset(factory())).grid(row=7, column=0, sticky='ew')
+        ttk.Label(shelf, text='Factory sounds stay safe. Save a name again to update it.', style='Hint.TLabel', wraplength=365).grid(row=8, column=0, sticky='w', pady=(8, 12))
+        self.wave = tk.Canvas(shelf, height=64, highlightthickness=0)
+        self.wave.grid(row=9, column=0, sticky='ew')
+        self.wave.bind('<Configure>', lambda event: self.draw_wave())
+        ttk.Label(shelf, text='Last rendered preview · no sound on startup', style='Hint.TLabel').grid(row=10, column=0, sticky='w', pady=(5, 0))
+
+        # The keyboard and Stop remain visible even when the editor needs scrolling.
+        play = ttk.Frame(self.root, padding=(16, 12), style='Card.TFrame')
+        play.grid(row=1, column=0, sticky='ew', padx=20, pady=(8, 10))
+        play.columnconfigure(0, weight=1)
+        controls = ttk.Frame(play, style='Card.TFrame')
+        controls.grid(row=0, column=0, sticky='ew')
+        ttk.Label(controls, text='03   PLAY A LITTLE', style='CardHeading.TLabel').pack(side='left', padx=(0, 16))
+        octave = ttk.Combobox(controls, textvariable=self.octave, values=('C3–C4', 'C4–C5', 'C5–C6'), state='readonly', width=7)
+        octave.pack(side='left', padx=(0, 10))
+        octave.bind('<<ComboboxSelected>>', self.change_octave)
+        shape = ttk.Combobox(controls, textvariable=self.shape, values=SHAPES, state='readonly', width=21)
+        shape.pack(side='left', padx=(0, 10))
+        shape.bind('<<ComboboxSelected>>', lambda e: self.preview_changed())
+        ttk.Label(controls, text='BPM', style='Card.TLabel').pack(side='left', padx=(0, 5))
+        tempo = ttk.Spinbox(controls, from_=60, to=160, textvariable=self.bpm, width=5, command=self.preview_changed)
+        tempo.pack(side='left')
+        tempo.bind('<KeyRelease>', lambda e: self.preview_changed())
+        ttk.Label(controls, textvariable=self.note_text, style='CardAccent.TLabel').pack(side='right')
+        self.keyboard = tk.Canvas(play, height=100, highlightthickness=0, takefocus=True)
+        self.keyboard.grid(row=1, column=0, sticky='ew', pady=(10, 5))
+        self.keyboard.bind('<Configure>', lambda event: self.draw_keyboard())
+        self.keyboard.bind('<Button-1>', self.click_key)
+        ttk.Label(play, text='Click a key to play the selected note, chord, or phrase. Edits take effect on the next preview.', style='Hint.TLabel').grid(row=2, column=0, sticky='w', pady=(0, 8))
+        transport = ttk.Frame(play, style='Card.TFrame')
+        transport.grid(row=3, column=0, sticky='ew')
+        ttk.Button(transport, text='▶  Play selection' if not self.silent else 'Render selection', style='Play.TButton', command=self.play).pack(side='left', padx=(0, 8))
+        ttk.Button(transport, text='■  STOP  ·  Esc', style='Stop.TButton', command=self.stop).pack(side='left')
+        ttk.Button(transport, text='Export MIDI…', command=self.export_midi).pack(side='right')
+        ttk.Button(transport, text='Export WAV…', command=self.export_wav).pack(side='right', padx=(8, 8))
+        ttk.Label(self.root, textvariable=self.status, style='Muted.TLabel', wraplength=940).grid(row=2, column=0, sticky='w', padx=20, pady=(0, 12))
+
+    def apply_theme(self):
+        colors = self.colors = THEMES[self.theme.get()]
+        self.root.configure(background=colors['bg'])
+        s = self.style
+        s.configure('.', font=('Segoe UI', 10), background=colors['bg'], foreground=colors['text'])
+        s.configure('TFrame', background=colors['bg'])
+        s.configure('TLabel', background=colors['bg'], foreground=colors['text'])
+        s.configure('Title.TLabel', font=('Segoe UI Semibold', 23))
+        s.configure('Subtitle.TLabel', font=('Segoe UI', 12), foreground=colors['muted'])
+        s.configure('Eyebrow.TLabel', font=('Segoe UI Semibold', 9), foreground=colors['accent'])
+        s.configure('Accent.TLabel', foreground=colors['accent'], font=('Segoe UI Semibold', 11))
+        s.configure('Muted.TLabel', foreground=colors['muted'])
+        s.configure('Card.TFrame', background=colors['panel'])
+        for name in ('Card.TLabel', 'CardHeading.TLabel', 'CardMuted.TLabel', 'CardAccent.TLabel', 'Hint.TLabel'):
+            s.configure(name, background=colors['panel'], foreground=colors['text'])
+        s.configure('CardHeading.TLabel', font=('Segoe UI Semibold', 10), foreground=colors['accent'])
+        s.configure('CardMuted.TLabel', foreground=colors['muted'], font=('Segoe UI', 9))
+        s.configure('CardAccent.TLabel', foreground=colors['accent'])
+        s.configure('Hint.TLabel', foreground=colors['muted'], font=('Segoe UI', 8))
+        s.configure('TButton', padding=(10, 7), background=colors['hover'], bordercolor=colors['border'], foreground=colors['text'])
+        s.map('TButton', background=[('active', colors['border'])])
+        s.configure('Play.TButton', background=colors['accent'], foreground=colors['inset'], font=('Segoe UI Semibold', 10))
+        s.map('Play.TButton', background=[('active', '#dde8b4')])
+        s.configure('Stop.TButton', background='#713e39', foreground='#fff1e5', font=('Segoe UI Semibold', 10))
+        s.map('Stop.TButton', background=[('active', '#8c4a43')])
+        for style in ('TEntry', 'TCombobox', 'TSpinbox'):
+            s.configure(style, fieldbackground=colors['inset'], foreground=colors['text'], arrowcolor=colors['accent'], padding=4)
+            s.map(style, fieldbackground=[('readonly', colors['inset'])], foreground=[('readonly', colors['text'])])
+        s.configure('Horizontal.TScale', background=colors['panel'], troughcolor=colors['inset'])
+        self.root.option_add('*TCombobox*Listbox.background', colors['inset'])
+        self.root.option_add('*TCombobox*Listbox.foreground', colors['text'])
+        self.root.option_add('*TCombobox*Listbox.selectBackground', colors['hover'])
+        # Decode bundled art only; thumbnails are in-memory UI display, no source edits.
+        try:
+            if self.theme.get() not in self.art_images:
+                from PIL import Image, ImageTk
+                with Image.open(APP_ROOT / 'art' / colors['art']) as source:
+                    picture = source.copy()
+                picture.thumbnail((224, 126), Image.Resampling.LANCZOS)
+                self.art_images[self.theme.get()] = ImageTk.PhotoImage(picture, master=self.root)
+            self.art_label.configure(image=self.art_images[self.theme.get()], text='')
+        except (ImportError, OSError, tk.TclError):
+            self.art_error = 'Bundled art could not be displayed; the sound editor is available.'
+            self.art_label.configure(image='', text='P A N T H E O N', style='Accent.TLabel')
+        self.wave.configure(bg=colors['inset'])
+        self.keyboard.configure(bg=colors['panel'])
+        self.viewport.configure(bg=colors['bg'])
+        self.draw_wave()
+        self.draw_keyboard()
+
+    def current(self):
+        return self.base_preset.changed(**{key: round(var.get(), 4) for key, var in self.values.items()})
+
+    def update_controls(self):
+        instrument = self.base_preset.instrument
+        self.sliders['attack_ms'].configure(to=5000 if instrument == 'pad' else 120)
+        self.sliders['mallet'].state(['!disabled'] if instrument == 'marimba' else ['disabled'])
+        for field, var in self.values.items():
+            value = var.get()
+            text = f'{value:.1f} ms' if field == 'attack_ms' else f'{value:.1f} dB' if field == 'output_db' else f'{value*100:.0f}%' if field == 'room' else f'{value:.2f}×'
+            self.value_labels[field].configure(text=text)
+        self.trim_label.set('Approved wooden tone · fixed −3 dB performance trim' if instrument == 'marimba' else 'Original coastal synthesis · 48 kHz')
+
+    def control_changed(self, field):
+        if self.loading:
+            return
+        self.stop(announce=False)
+        self.update_controls()
+        self.sound_label.set(f'{self.base_preset.name} · edited')
+        self.status.set('Sound updated. Click a key or Play to hear it.')
+
+    def apply_preset(self, preset):
+        self.stop(announce=False)
+        self.loading = True
+        self.base_preset = preset
+        self.instrument.set(INSTRUMENTS[preset.instrument])
+        for field, var in self.values.items():
+            var.set(getattr(preset, field))
+        self.preset_name.set(f'My {INSTRUMENTS[preset.instrument].lower()}' if preset == factory(preset.instrument) else preset.name)
+        self.sound_label.set(preset.name + (' · factory' if preset == factory(preset.instrument) else ' · saved'))
+        self.preset_choice.set(('Factory · ' if preset == factory(preset.instrument) else 'Saved · ') + preset.name)
+        self.loading = False
+        self.update_controls()
+        self.status.set(f'Loaded {preset.name}. Ready when you are.')
+
+    def select_instrument(self, event=None):
+        kind = next(k for k, v in INSTRUMENTS.items() if v == self.instrument.get())
+        self.apply_preset(factory(kind))
+
+    def reset_current(self):
+        self.apply_preset(factory(self.base_preset.instrument))
+
+    def refresh_presets(self):
+        self.preset_options = {'Factory · ' + factory(k).name: factory(k) for k in INSTRUMENTS}
+        saved, warnings = self.store.list()
+        for path, preset in saved:
+            self.preset_options['Saved · ' + preset.name] = preset
+        self.presets_combo.configure(values=tuple(self.preset_options))
+        if warnings:
+            self.status.set(f'{len(warnings)} invalid preset file(s) skipped. Other presets are ready.')
+
+    def select_preset(self, event=None):
+        self.apply_preset(self.preset_options[self.preset_choice.get()])
+
+    def save_preset(self):
+        try:
+            preset = self.current().changed(name=self.preset_name.get().strip())
+            path = self.store.save(preset)
+            self.refresh_presets()
+            self.base_preset = preset
+            self.preset_choice.set('Saved · ' + preset.name)
+            self.sound_label.set(preset.name + ' · saved')
+            self.status.set(f'Saved {preset.name} in user_presets. Factory sounds are unchanged.')
+        except (OSError, ValueError) as error:
+            self.show_error(error)
+
+    def load_json(self):
+        self.stop(announce=False)
+        path = filedialog.askopenfilename(parent=self.root, title='Load a MES preset', filetypes=[('MES preset', '*.json')], initialdir=self.store.directory if self.store.directory.exists() else APP_ROOT)
+        if path:
+            try:
+                self.apply_preset(load_preset(path))
+            except (OSError, ValueError) as error:
+                self.show_error(error)
+
+    def preview_changed(self):
+        self.stop(announce=False)
+        self.status.set('Preview updated. Click a key or Play when ready.')
+
+    def change_octave(self, event=None):
+        self.root_note = {'C3–C4': 48, 'C4–C5': 60, 'C5–C6': 72}[self.octave.get()]
+        self.note_text.set('Root: ' + note_name(self.root_note))
+        self.preview_changed()
+        self.draw_keyboard()
+
+    def draw_keyboard(self):
+        c = self.keyboard
+        c.delete('all')
+        width = max(c.winfo_width(), 400)
+        base = {'C3–C4': 48, 'C4–C5': 60, 'C5–C6': 72}[self.octave.get()]
+        unit = width/8
+        white = (0, 2, 4, 5, 7, 9, 11, 12)
+        for index, semitone in enumerate(white):
+            note = base + semitone
+            color = self.colors['accent'] if note == self.root_note else '#efeada'
+            c.create_rectangle(index*unit+1, 0, (index+1)*unit-1, 98, fill=color, outline='#afaf9d', tags=(f'note:{note}',))
+            c.create_text((index+.5)*unit, 81, text=note_name(note), fill='#273429', font=('Segoe UI', 10), tags=(f'note:{note}',))
+        for boundary, semitone in ((1, 1), (2, 3), (4, 6), (5, 8), (6, 10)):
+            note = base+semitone
+            color = '#778e51' if note == self.root_note else '#1b2723'
+            c.create_rectangle((boundary-.30)*unit, 0, (boundary+.30)*unit, 59, fill=color, outline='#506053', tags=(f'note:{note}',))
+            c.create_text(boundary*unit, 44, text=note_name(note), fill='#e8e8d3', font=('Segoe UI', 8), tags=(f'note:{note}',))
+
+    def click_key(self, event):
+        items = self.keyboard.find_overlapping(event.x, event.y, event.x, event.y)
+        for item in reversed(items):
+            for tag in self.keyboard.gettags(item):
+                if tag.startswith('note:'):
+                    self.root_note = int(tag.split(':')[1])
+                    self.note_text.set('Root: ' + note_name(self.root_note))
+                    self.draw_keyboard()
+                    self.play()
+                    return
+
+    def draw_wave(self):
+        c = self.wave
+        c.delete('all')
+        width, height = max(c.winfo_width(), 200), max(c.winfo_height(), 64)
+        c.create_line(0, height/2, width, height/2, fill=self.colors['border'])
+        if self.last_audio is None:
+            c.create_text(width/2, height/2, text='Your next sound starts here.', fill=self.colors['muted'], font=('Segoe UI', 10))
+            return
+        # Peak buckets display true amplitude, magnified 4x for quiet previews.
+        step = max(1, len(self.last_audio)//int(width))
+        for x, start in enumerate(range(0, len(self.last_audio), step)):
+            peak = min(1, float(np.max(np.abs(self.last_audio[start:start+step])))*4)
+            c.create_line(x, height/2-peak*(height/2-4), x, height/2+peak*(height/2-4), fill=self.colors['accent'])
+
+    def snapshot(self):
+        preset = self.current()
+        bpm = float(self.bpm.get())
+        return preset, make_preview(preset, self.root_note, self.shape.get(), bpm), bpm
+
+    def start_render(self, action):
+        self.stop(announce=False)
+        try:
+            preset, events, bpm = self.snapshot()
+            self.controller.submit(preset, events, action)
+            self.status.set('Growing a sound… Stop cancels this preview.')
+        except (ValueError, tk.TclError) as error:
+            self.show_error(error)
+
+    def play(self):
+        self.start_render(('preview', None))
+
+    def export_wav(self):
+        self.stop(announce=False)
+        path = filedialog.asksaveasfilename(parent=self.root, title='Export 48 kHz stereo WAV', defaultextension='.wav', filetypes=[('24-bit WAV', '*.wav')], initialfile='MES-preview.wav')
+        if path:
+            self.start_render(('wav', path))
+
+    def export_midi(self):
+        self.stop(announce=False)
+        try:
+            preset, events, bpm = self.snapshot()
+            path = filedialog.asksaveasfilename(parent=self.root, title='Export editable MIDI notes', defaultextension='.mid', filetypes=[('Standard MIDI', '*.mid')], initialfile='MES-phrase.mid')
+            if path:
+                write_midi(path, events, preset.instrument, bpm)
+                self.status.set('MIDI exported. Notes and timing are included; the MES timbre stays in your JSON preset and WAV.')
+        except (ValueError, OSError, tk.TclError) as error:
+            self.show_error(error)
+
+    def poll(self):
+        for action, result, error in self.controller.drain():
+            if error is not None:
+                self.show_error(error)
+                continue
+            self.last_audio = result.audio
+            self.draw_wave()
+            try:
+                details = f'{result.seconds:.2f} s · peak {result.peak_dbfs:.1f} dBFS'
+                if result.attenuation_db < 0:
+                    details += f' · peak guard {result.attenuation_db:.1f} dB'
+                if action[0] == 'wav':
+                    write_wav(action[1], result.audio)
+                    self.status.set('WAV saved · 48 kHz / 24-bit stereo · ' + details)
+                elif self.silent:
+                    self.status.set('Silent render complete · ' + details)
+                else:
+                    self.player.play(result.audio)
+                    self.status.set('Playing · ' + details + ' · Stop / Esc to silence')
+                    self.finish_after = self.root.after(round(result.seconds*1000)+150, self.finished)
+            except (OSError, ValueError, RuntimeError, ImportError) as error:
+                self.show_error(error)
+        self.root.after(50, self.poll)
+
+    def finished(self):
+        self.finish_after = None
+        self.player.stop()
+        self.status.set('Preview finished. Make a change, or save this sound.')
+
+    def stop(self, announce=True):
+        self.controller.stop()
+        self.player.stop()
+        if self.finish_after is not None:
+            self.root.after_cancel(self.finish_after)
+            self.finish_after = None
+        if announce:
+            self.status.set('Stopped. Nothing will play until you ask.')
+
+    def show_error(self, error):
+        self.status.set('Could not complete that action: ' + str(error))
+        messagebox.showerror('MES · action needs attention', str(error), parent=self.root)
+
+    def close(self):
+        self.stop(announce=False)
+        self.controller.close()
+        self.root.destroy()
+
+
+def main(silent=False, data_dir=None):
+    root = tk.Tk()
+    Workshop(root, silent=silent, data_dir=data_dir)
+    root.mainloop()

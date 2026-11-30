@@ -1,0 +1,61 @@
+MOSS ENGINE FAMILY
+
+ME   Moss Engine — the shared sound engine and identity.
+MES  Moss Engine Synth — the instrument; a place to make a musical mess.
+MEE  Moss Engine Effects — a future effects-pedal family.
+Signature: Powered by MOSS!
+
+THIS BUILD
+
+A modest desktop synth workshop with Pantheon and Moss themes, a protected
+wooden-marimba factory sound, three additional original voices, JSON presets,
+WAV export, and note/chord/phrase preview with MIDI export. It is separate from
+Pantheon and remains useful without the game installed.
+
+NEXT: DESKTOP HANDOFF
+
+After explicit permission to use the desktop, open the editor and check both
+themes, font scaling, scrolling, keyboard hit areas, preset dialogs, and errors.
+Then, at the owner's chosen listening level, check user-initiated playback,
+Stop, repeated notes, the approved wooden tone, and MOTU output routing. Do not
+change audio-device settings as part of this check without an explicit request.
+
+PLAYER COMPANION
+
+Prepare a self-contained Windows build only after the first usable version has
+passed those checks. Include factory recovery, user presets stored separately
+from the installed program, bundled art attribution, and a simple uninstall
+story. A player-facing package needs clean-machine testing and a decision on
+distribution terms for the original code and Pantheon artwork. No installer,
+public release, publishing, or signing has been performed in this build.
+
+VST DIRECTION
+
+The current boundary is intentional:
+
+  presets.py    Versioned, data-only instrument parameters and factory values.
+  engine.py     Note events -> deterministic PCM, without UI or device access.
+  audio.py      WAV/MIDI files and a Windows preview adapter.
+  controller.py Cancellable offline jobs, without Tk dependencies.
+  ui.py         Front panel and application interactions.
+
+A VST instrument will need a realtime, block-based voice engine with persistent
+oscillator/envelope state, note-on/note-off handling, voice limits and stealing,
+parameter smoothing and automation, host sample-rate support, state restore,
+and host-specific validation. This offline NumPy engine allocates arrays and
+renders whole notes; it is not safe to place directly in a realtime callback.
+Use the existing frozen references as audible and numerical regression targets
+when adapting or porting it. Keep preset version 1 readable through an explicit
+migration layer if the parameter model evolves. Do not promise binary-exact
+portability across future native or differently sampled implementations.
+
+MOSS ENGINE EFFECTS / MEE
+
+Keep effect processing separate from instruments and from the GUI. The current
+feed-forward room taps provide a small starting point for an eventual effects
+module. A pedal concept could later explore warm space, wooden resonance, and
+soft saturation, each with clear bypass and output level. MEE hardware, plugin
+effects, and pedal product design are ideas captured here, not implemented
+features of this first synth workshop.
+
+All of these remain future steps; no external service or SDK was downloaded.

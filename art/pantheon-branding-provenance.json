@@ -1,0 +1,61 @@
+{
+  "version": 3,
+  "identity": "Pantheon-specific golden H/V accretion-disk emblem and existing organic-cloud studio animation; replaces incorrect website roundel after owner correction.",
+  "original_artwork": {
+    "source_path": "C:\\Users\\darin\\Downloads\\Hughes Virtual Cosmic Emblem.png",
+    "sha256": "8e0bd3f0157cdfc54279c89ad9aa4e6c1a7f4d1a451f35470acf170ef7c9b123"
+  },
+  "original_animation": {
+    "source_path": "C:/Users/darin/Downloads/HughesVirtual_Studio_OrganicClouds (1).mp4",
+    "sha256": "02f947d3d4fb2cb4d742543a54d5487e361e6ec732bbac972f9cb36799bb6648"
+  },
+  "title_source": {
+    "source_path": "C:\\Users\\darin\\Downloads\\Pantheon_Game_Splash_Lively.mp4",
+    "sha256": "ce9302d5baf75f49270226dd78bcc6719d4ad7d8555397fad0196753a722a012"
+  },
+  "animation_derivation": "Complete 12.01-second owner-selected video with original stereo soundtrack, natural speed; native Theora q7/yuv420p all-keyframe (-g 1) video and Vorbis q5 audio. No trimming or replacement audio. Prior 3.6-second silent excerpt superseded at owner request.",
+  "title_derivation": "Exact frame at 3 seconds from existing Pantheon_Game_Splash_Lively.mp4.",
+  "icon_derivation": {
+    "source": "hughes-virtual-cosmic.png",
+    "crop_xyxy": [
+      524,
+      0,
+      1154,
+      630
+    ],
+    "sizes": [
+      16,
+      32,
+      48,
+      64,
+      128,
+      256,
+      512
+    ],
+    "edits": "Crop and resize only; no redesign."
+  },
+  "rights": "Owner-created Pantheon studio artwork/video, as confirmed by owner instruction and Create Animated GIF history. Trademark separate; project licensing remains pending. Original video retained in artifacts/branding-correction/.",
+  "replaced_website_logo": "hughes-virtual.svg retained as historical source; no longer active startup/icon.",
+  "outputs": {
+    "hughes-virtual-cosmic.png": {
+      "sha256": "8e0bd3f0157cdfc54279c89ad9aa4e6c1a7f4d1a451f35470acf170ef7c9b123",
+      "bytes": 1769696
+    },
+    "hughes-virtual-intro.ogv": {
+      "sha256": "a63afc58423f1062140103c34e685b3d83bb90b8ef0baff29ada4c3016d57a4d",
+      "bytes": 31583718
+    },
+    "pantheon-title.png": {
+      "sha256": "e5b4f1d1839e27e69bda760746254071406bb5d4e21cdecfb693d026b9dca6f7",
+      "bytes": 1876888
+    },
+    "hughes-virtual-icon.png": {
+      "sha256": "1bf6361a6a27c367387980aa24f9655503cca70feeacee9fa394944ffa1a2d2b",
+      "bytes": 458647
+    },
+    "hughes-virtual.ico": {
+      "sha256": "607d90f14fb100abbff7dc3f174cb3fc0eed7b0ee8f00efdb083a04acec16918",
+      "bytes": 191950
+    }
+  }
+}

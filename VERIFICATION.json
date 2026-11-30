@@ -1,0 +1,108 @@
+{
+  "application": "Moss Engine Synth",
+  "version": "0.1.0",
+  "verification_date": "2026-11-29",
+  "dependencies_and_assets": {
+    "application": "Moss Engine Synth",
+    "version": "0.1.0",
+    "python": "3.12.10",
+    "numpy": "2.4.3",
+    "soundfile": "0.13.1",
+    "tk": 8.6,
+    "windows_playback_available": true,
+    "factory_presets": 4,
+    "art_files_verified": 2,
+    "gui_opened": false,
+    "audio_played": false
+  },
+  "automated_checks": {
+    "command": "python -m unittest discover -s tests -v",
+    "passed": 19,
+    "failed": 0,
+    "last_observed_runtime_seconds": 1.225,
+    "compileall_passed": true,
+    "raw_factory_marimba": "sample-exact to archived original at MIDI 48, 60, 72, 84",
+    "dry_reference_max_error_bound": "one PCM24 quantization step",
+    "room_reference_max_error_bound": "three PCM24 quantization steps",
+    "other_default_voices": "sample-exact at tested factory note durations",
+    "ui_validation": "mocked widget construction and callbacks with headless Tcl; no real Tk window"
+  },
+  "example_wav": {
+    "sample_rate": 48000,
+    "channels": 2,
+    "subtype": "PCM_24",
+    "frames": 239448,
+    "seconds": 4.9885,
+    "peak_dbfs": -23.467503366715615,
+    "finite_samples": true,
+    "sha256": "f2ef93309e94cb553aeba7489f3d89c10eac944cf065ab8935058b650863be86"
+  },
+  "source_preservation": [
+    {
+      "source": "C:\\dev\\Pantheon\\tools\\tutorial\\compose_coastal_score.py",
+      "matches_original_read": true,
+      "sha256": "6eea7ffc528493b521275cd54eb83186b744c8aa66e3c196f13c31393eb605f6"
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\tools\\tutorial\\compose_coastal_score_v4.py",
+      "matches_original_read": true,
+      "sha256": "bcb102799bfbac0a5cb51f4e5b3268685203f6bd46c64220011ad17ea925ba91"
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\tools\\tutorial\\pcm_timeline.py",
+      "matches_original_read": true,
+      "sha256": "cd63f27ca388f15b7ac19989f731fda27e2b97144e760ea87d1c8ba3fabb3b79"
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\assets\\audio\\sources\\wood_marimba_v1\\preset.json",
+      "matches_original_read": true,
+      "sha256": "02e92d5b3efc78eb1123dc5e18f0c08ed1426e2fa08b928c831ea2c377d22497"
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\assets\\audio\\sources\\wood_marimba_v1\\README.md",
+      "matches_original_read": true,
+      "sha256": "4be14603075b8c7c010f51d205db7b46d260694958e120975fabcad6c9774598"
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\assets\\audio\\sources\\wood_marimba_v1\\wood_marimba_v1_C4_dry.wav",
+      "matches_original_read": true,
+      "sha256": "d50a27e7429810c69afe65420205b84a7231288ce0853fe91a24d9b609c6abde"
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\assets\\audio\\sources\\wood_marimba_v1\\wood_marimba_v1_C4_room.wav",
+      "matches_original_read": true,
+      "sha256": "b75d88129f600cbb5b0f843258cf49bc9394dafcb5b6e56ad519a2ffed3d349d"
+    },
+    {
+      "source": "C:/dev/Pantheon/assets/branding/pantheon-title.png",
+      "matches_original_read": true,
+      "sha256": "e5b4f1d1839e27e69bda760746254071406bb5d4e21cdecfb693d026b9dca6f7"
+    },
+    {
+      "source": "C:/dev/Pantheon/assets/branding/PROVENANCE.json",
+      "matches_original_read": true,
+      "sha256": "6d0195696dae24adc956da9098ac0b5e947a5527ce4226ca5e4b8d58da07a0c1"
+    },
+    {
+      "source": "C:/dev/Pantheon/artifacts/first-steps-tutorial/polish/stills/moss.jpg",
+      "matches_original_read": true,
+      "sha256": "640494b1b49c30d8dc385b0a084e6967f538756ee6e0ff2cf13a3a42a85019f7"
+    }
+  ],
+  "desktop_access": {
+    "visible_windows_opened": false,
+    "audio_played": false,
+    "input_or_focus_changed": false,
+    "audio_settings_changed": false,
+    "software_installed": false,
+    "network_services_used": false
+  },
+  "pending": [
+    "Visible GUI/layout inspection",
+    "Windows playback and Stop on a real audio device",
+    "MOTU routing/latency confirmation",
+    "Owner listening acceptance",
+    "Player installer",
+    "VST and MEE effects implementation"
+  ]
+}

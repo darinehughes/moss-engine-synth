@@ -1,0 +1,11 @@
+{
+  "name": "Approved wooden marimba",
+  "instrument": "marimba",
+  "attack_ms": 7.0,
+  "decay": 1.0,
+  "brightness": 1.0,
+  "mallet": 1.0,
+  "room": 1.0,
+  "output_db": -18.0,
+  "schema_version": 1
+}
