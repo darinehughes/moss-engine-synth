@@ -1,0 +1,63 @@
+{
+  "version": "0.7.1",
+  "native_launcher_check": {
+    "application": "Moss Engine Synth",
+    "version": "0.7.1",
+    "python": "3.12.10",
+    "numpy": "2.4.3",
+    "distribution_mode": "portable",
+    "python_isolated": true,
+    "soundfile": "0.13.1",
+    "tk": 8.6,
+    "windows_playback_available": true,
+    "factory_presets": 7,
+    "art_files_verified": 5,
+    "custom_app_icon": true,
+    "live_midi_backend": "Windows WinMM; devices not opened",
+    "live_audio_backends": [
+      "Windows WASAPI shared (default)",
+      "Windows WinMM compatibility"
+    ],
+    "arpeggiator": true,
+    "deep_sea_effects": true,
+    "generative_panel": true,
+    "adaptive_effects": true,
+    "predictive_arp": true,
+    "pipeline_presets": true,
+    "gui_opened": false,
+    "audio_played": false
+  },
+  "runtime_isolation": {
+    "isolated": true,
+    "user_site_disabled": true,
+    "external_paths_rejected": true,
+    "all_dependency_modules_bundled": true,
+    "private_tcl_loaded_without_tk": true,
+    "presets_outside_app": true,
+    "no_bytecode_writes": true
+  },
+  "offline_export": {
+    "rate": 48000,
+    "channels": 2,
+    "frames": 239448,
+    "subtype": "PCM_24",
+    "peak_dbfs": -23.46750259399414,
+    "midi_header_valid": true
+  },
+  "bundled_runtime_tests": {
+    "run": 354,
+    "passed": 352,
+    "skipped": 2,
+    "seconds": 10.553,
+    "failures": 0
+  },
+  "personal_data_excluded": true,
+  "owner_profile_paths_excluded": true,
+  "unchanged_manifest_files": 2160,
+  "gui_opened": false,
+  "devices_accessed": false,
+  "audio_played": false,
+  "limits": "Same workstation, isolated private runtime and poisoned Python environment; not a clean-machine or native GUI/listening test.",
+  "reproduced_exception": "KeyError('C4-C5')",
+  "withdrawn_ui_regression": true
+}

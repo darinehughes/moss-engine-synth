@@ -1,5 +1,7 @@
 """The MES desktop front panel. Windows and sound start only through main()."""
 from pathlib import Path
+import sys
+import traceback
 from dataclasses import replace
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
@@ -30,6 +32,14 @@ THEMES = {
                     accent='#e5bd72', hover='#344953', border='#455c67', art='pantheon-title.png'),
 }
 NOTE_NAMES = ('C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B')
+KEYBOARD_OCTAVES = {'C3-C4': 48, 'C4-C5': 60, 'C5-C6': 72}
+
+
+def keyboard_base(label):
+    # Accept the older typographic dash too; labels must never break Stop/Close.
+    return KEYBOARD_OCTAVES.get(label.replace('\u2013', '-'), 60)
+
+
 SHAPES = ('Single note', 'Major chord', 'Minor chord', 'Suspended chord', 'Little coastal phrase')
 CONTROL_ROWS = (
     ('attack_ms', 'Attack', 'How gently the sound begins', 1, 120),
@@ -48,6 +58,8 @@ def note_name(note):
 class Workshop:
     def __init__(self, root, silent=False, data_dir=None):
         self.root, self.silent = root, silent
+        self._closing = False
+        self._last_callback_error = None
         self.store = PresetStore(resolve_data_dir(data_dir))
         self.sound_library = SoundLibrary(self.store.directory / 'sounds')
         self.sound_options = {}
@@ -64,6 +76,7 @@ class Workshop:
         self.root.geometry('980x760')
         self.root.minsize(880, 700)
         self.root.protocol('WM_DELETE_WINDOW', self.close)
+        self.root.report_callback_exception = self.report_callback_exception
         self.root.bind('<Escape>', lambda event: self.stop())
         self.style = ttk.Style(root)
         self.style.theme_use('clam')
@@ -73,7 +86,7 @@ class Workshop:
         self.preset_name = tk.StringVar(root, 'My wooden marimba')
         self.sound_choice = tk.StringVar(root, 'Save a sound to keep it here')
         self.shape = tk.StringVar(root, SHAPES[0])
-        self.octave = tk.StringVar(root, 'C4–C5')
+        self.octave = tk.StringVar(root, 'C4-C5')
         self.bpm = tk.StringVar(root, '96')
         self.root_note = 60
         self.note_text = tk.StringVar(root, 'Root: C4')
@@ -142,6 +155,13 @@ class Workshop:
             button = ttk.Button(navigation, text=label, command=lambda page=key: self.show_page(page))
             button.pack(side='left', padx=(12 if key == 'pedal' else 4, 0))
             self.page_buttons[key] = button
+        ttk.Button(navigation, text='Generative...', command=self.show_generative).pack(side='left', padx=(8, 0))
+        ttk.Label(navigation, text='Prediction', style='Muted.TLabel').pack(side='left', padx=(10, 4))
+        self.prediction_combo = ttk.Combobox(navigation,
+            textvariable=self.generative_panel.toggles['predictive'], values=('Off', 'On'),
+            state='readonly', width=4)
+        self.prediction_combo.pack(side='left')
+        self.prediction_combo.bind('<<ComboboxSelected>>', lambda event: self.generative_panel.changed())
         theme_choice = ttk.Combobox(navigation, textvariable=self.theme, values=tuple(THEMES), state='readonly', width=11)
         theme_choice.pack(side='right')
         theme_choice.bind('<<ComboboxSelected>>', lambda event: self.apply_theme())
@@ -303,7 +323,7 @@ class Workshop:
         strip = ttk.Frame(transport, style='Card.TFrame')
         strip.grid(row=0, column=0, sticky='ew')
         self.note_text.set('C4')
-        octave = ttk.Combobox(strip, textvariable=self.octave, values=('C3-C4', 'C4-C5', 'C5-C6'), state='readonly', width=7)
+        octave = ttk.Combobox(strip, textvariable=self.octave, values=tuple(KEYBOARD_OCTAVES), state='readonly', width=7)
         octave.pack(side='left', padx=(0, 6))
         octave.bind('<<ComboboxSelected>>', self.change_octave)
         shape = ttk.Combobox(strip, textvariable=self.shape, values=SHAPES, state='readonly', width=19)
@@ -350,6 +370,11 @@ class Workshop:
         for name, frame in (('pedal', self.pedal_page), ('edit', self.editor_page)):
             frame.grid() if name == page else frame.grid_remove()
             self.page_buttons[name].configure(state='disabled' if name == page else 'normal')
+
+    def show_generative(self):
+        self.editor_section.set('Generative')
+        self.show_editor_section()
+        self.show_page('edit')
 
     def show_editor_section(self):
         selected = self.editor_section.get()
@@ -848,7 +873,7 @@ class Workshop:
         self._sync_pedal()
 
     def change_octave(self, event=None):
-        self.root_note = {'C3–C4': 48, 'C4–C5': 60, 'C5–C6': 72}[self.octave.get()]
+        self.root_note = keyboard_base(self.octave.get())
         self.note_text.set('Root: ' + note_name(self.root_note))
         self.preview_changed()
         self.draw_keyboard()
@@ -858,7 +883,7 @@ class Workshop:
         c.delete('all')
         width = max(c.winfo_width(), 400)
         height = max(c.winfo_height(), 48)
-        base = {'C3–C4': 48, 'C4–C5': 60, 'C5–C6': 72}[self.octave.get()]
+        base = keyboard_base(self.octave.get())
         unit = width/8
         white = (0, 2, 4, 5, 7, 9, 11, 12)
         for index, semitone in enumerate(white):
@@ -961,6 +986,17 @@ class Workshop:
             self.show_error(error)
 
     def poll(self):
+        if self._closing:
+            return
+        try:
+            self._poll_once()
+        except Exception:
+            self.report_callback_exception(*sys.exc_info())
+        finally:
+            if not self._closing:
+                self.root.after(50, self.poll)
+
+    def _poll_once(self):
         if self.live.poll():
             self.draw_keyboard()
         self.generative_panel.update_status(self.live.generative.snapshot())
@@ -986,7 +1022,6 @@ class Workshop:
                     self.finish_after = self.root.after(round(result.seconds*1000)+150, self.finished)
             except (OSError, ValueError, RuntimeError, ImportError) as error:
                 self.show_error(error)
-        self.root.after(50, self.poll)
 
     def finished(self):
         self.finish_after = None
@@ -1034,11 +1069,46 @@ class Workshop:
         self.status.set('Could not complete that action: ' + str(error))
         messagebox.showerror('MES · action needs attention', str(error), parent=self.root)
 
+    def _log_error(self, exc_type, error, tb):
+        try:
+            folder = self.store.directory / 'diagnostics'
+            folder.mkdir(parents=True, exist_ok=True)
+            log = folder / 'mes-errors.log'
+            # Bound diagnostics; do not serialize performances or audio.
+            mode = 'w' if log.exists() and log.stat().st_size > 262144 else 'a'
+            with log.open(mode, encoding='utf-8') as stream:
+                stream.write(''.join(traceback.format_exception(exc_type, error, tb)))
+        except Exception:
+            pass  # An unwritable log must never block recovery or Close.
+
+    def report_callback_exception(self, exc_type, error, tb):
+        signature = (exc_type.__name__, str(error))
+        if signature != self._last_callback_error:
+            self._log_error(exc_type, error, tb)
+            self._last_callback_error = signature
+        for action in (self._stop_preview, self.live.stop):
+            try:
+                action()
+            except Exception:
+                self._log_error(*sys.exc_info())
+        self.active_midi_notes.clear()
+        self.status.set('A UI error stopped playback. Try Play to reconnect, or close MES. Details: user_presets/diagnostics/mes-errors.log')
+
     def close(self):
-        self.stop(announce=False)
-        self.live.generative.close()
-        self.controller.close()
-        self.root.destroy()
+        if self._closing:
+            return
+        self._closing = True
+        # No drawing or editable-value parsing belongs on the shutdown path.
+        # Attempt every cleanup even if an earlier component raises an error.
+        try:
+            for action in (self._stop_preview, self.live.stop,
+                           self.live.generative.close, self.controller.close):
+                try:
+                    action()
+                except Exception:
+                    self._log_error(*sys.exc_info())
+        finally:
+            self.root.destroy()
 
 
 def main(silent=False, data_dir=None):
