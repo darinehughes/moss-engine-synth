@@ -8,6 +8,35 @@ from synth_workshop.ui import Workshop, KEYBOARD_OCTAVES, keyboard_base
 
 
 class RecoveryTests(TestCase):
+    def test_generative_edit_and_pedal_navigation_stays_reachable(self):
+        import tkinter as tk
+        interpreter = tk.Tcl()  # No Tk window or native devices.
+        app = Workshop.__new__(Workshop)
+        app.editor_section = tk.StringVar(interpreter, 'Sound')
+        app.editor_pages = {name: Mock() for name in ('Sound', 'Effects', 'Generative', 'MIDI')}
+        app.page_buttons = {name: Mock() for name in ('pedal', 'edit', 'generative')}
+        app.pedal_page, app.editor_page, app.editor_canvas = Mock(), Mock(), Mock()
+        for _ in range(3):
+            app.show_generative()
+            self.assertEqual(app.editor_section.get(), 'Generative')
+            app.page_buttons['edit'].configure.assert_called_with(state='normal')
+            app.page_buttons['generative'].configure.assert_called_with(state='disabled')
+            app.show_page('edit')
+            self.assertEqual(app.editor_section.get(), 'Sound')
+            app.editor_pages['Sound'].grid.assert_called()
+            app.page_buttons['generative'].configure.assert_called_with(state='normal')
+            app.show_page('pedal')
+            app.editor_page.grid_remove.assert_called()
+            app.page_buttons['edit'].configure.assert_called_with(state='normal')
+        # Selecting a subsection directly must also update the top buttons.
+        app.show_page('edit')
+        for section in ('Generative', 'Effects', 'MIDI'):
+            app.editor_section.set(section)
+            app.show_editor_section()
+            app.page_buttons['edit'].configure.assert_called_with(state='normal')
+            app.show_page('edit')
+            self.assertEqual(app.editor_section.get(), 'Sound')
+
     def test_stop_button_silences_but_internal_disconnect_still_closes_devices(self):
         app = Workshop.__new__(Workshop)
         app._stop_preview = Mock()

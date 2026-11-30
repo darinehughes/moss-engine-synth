@@ -155,7 +155,8 @@ class Workshop:
             button = ttk.Button(navigation, text=label, command=lambda page=key: self.show_page(page))
             button.pack(side='left', padx=(12 if key == 'pedal' else 4, 0))
             self.page_buttons[key] = button
-        ttk.Button(navigation, text='Generative...', command=self.show_generative).pack(side='left', padx=(8, 0))
+        self.page_buttons['generative'] = ttk.Button(navigation, text='Generative', command=self.show_generative)
+        self.page_buttons['generative'].pack(side='left', padx=(8, 0))
         ttk.Label(navigation, text='Prediction', style='Muted.TLabel').pack(side='left', padx=(10, 4))
         self.prediction_combo = ttk.Combobox(navigation,
             textvariable=self.generative_panel.toggles['predictive'], values=('Off', 'On'),
@@ -367,20 +368,34 @@ class Workshop:
         self.root.geometry(f'{max(980, width)}x{max(760, height)}')
 
     def show_page(self, page):
-        for name, frame in (('pedal', self.pedal_page), ('edit', self.editor_page)):
-            frame.grid() if name == page else frame.grid_remove()
-            self.page_buttons[name].configure(state='disabled' if name == page else 'normal')
+        if page not in ('pedal', 'edit', 'generative'):
+            raise ValueError('Unknown MES page.')
+        self._visible_page = page
+        if page != 'pedal':
+            self.editor_section.set('Generative' if page == 'generative' else 'Sound')
+            self.show_editor_section()
+        self.pedal_page.grid() if page == 'pedal' else self.pedal_page.grid_remove()
+        self.editor_page.grid_remove() if page == 'pedal' else self.editor_page.grid()
+        self._sync_navigation()
+
+    def _sync_navigation(self):
+        page = getattr(self, '_visible_page', 'pedal')
+        section = self.editor_section.get()
+        selected = ('pedal' if page == 'pedal' else
+                    'generative' if section == 'Generative' else
+                    'edit' if section == 'Sound' else None)
+        for name, button in self.page_buttons.items():
+            button.configure(state='disabled' if name == selected else 'normal')
 
     def show_generative(self):
-        self.editor_section.set('Generative')
-        self.show_editor_section()
-        self.show_page('edit')
+        self.show_page('generative')
 
     def show_editor_section(self):
         selected = self.editor_section.get()
         for name, frame in self.editor_pages.items():
             frame.grid() if name == selected else frame.grid_remove()
         self.editor_canvas.yview_moveto(0)
+        self._sync_navigation()
 
     def show_atmosphere(self):
         from .atmosphere_presets import SCENES
