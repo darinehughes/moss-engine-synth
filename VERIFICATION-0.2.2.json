@@ -1,0 +1,114 @@
+{
+  "application": "Moss Engine Synth",
+  "version": "0.2.2",
+  "verification_date": "2026-11-29",
+  "headless_tests": {
+    "passed": 152,
+    "failed": 0,
+    "seconds": 3.551,
+    "command": "python -m unittest discover -s tests -v"
+  },
+  "regressions": [
+    "An early mouse preview no longer suppresses startup MIDI connection",
+    "MIDI attaches to an existing live output without restarting its audio",
+    "Absent controller, enumeration failure and startup failure retry after three seconds",
+    "Stop, Auto Off and silent mode cancel or suppress retries; stale callbacks are harmless",
+    "Explicit Auto On, Play, or arp Off-to-On can resume automatic connection",
+    "Editing tempo/direction after Stop does not resume connection",
+    "Device/backend/buffer changes reconnect during an active Auto On session",
+    "Failed cleanup blocks reconnection until Stop succeeds",
+    "An early preview resolves and preserves the remembered MOTU output"
+  ],
+  "manual_simulation": {
+    "midi_arp": "C4 E4 G4 C4 E4 with enable-before-notes and enable-while-held",
+    "audio_blocks": [
+      240,
+      480,
+      960
+    ],
+    "hardware_access": false
+  },
+  "compilation": "all application/test Python files passed compile()",
+  "dependency_check": {
+    "application": "Moss Engine Synth",
+    "version": "0.2.2",
+    "python": "3.12.10",
+    "numpy": "2.4.3",
+    "soundfile": "0.13.1",
+    "tk": 8.6,
+    "windows_playback_available": true,
+    "factory_presets": 4,
+    "art_files_verified": 3,
+    "live_midi_backend": "Windows WinMM; devices not opened",
+    "live_audio_backends": [
+      "Windows WASAPI shared (default)",
+      "Windows WinMM compatibility"
+    ],
+    "arpeggiator": true,
+    "deep_sea_effects": true,
+    "gui_opened": false,
+    "audio_played": false
+  },
+  "source_preservation": [
+    {
+      "source": "C:\\dev\\Pantheon\\tools\\tutorial\\compose_coastal_score.py",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\tools\\tutorial\\compose_coastal_score_v4.py",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\tools\\tutorial\\pcm_timeline.py",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\assets\\audio\\sources\\wood_marimba_v1\\preset.json",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\assets\\audio\\sources\\wood_marimba_v1\\README.md",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\assets\\audio\\sources\\wood_marimba_v1\\wood_marimba_v1_C4_dry.wav",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\assets\\audio\\sources\\wood_marimba_v1\\wood_marimba_v1_C4_room.wav",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:/dev/Pantheon/assets/branding/pantheon-title.png",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:/dev/Pantheon/assets/branding/PROVENANCE.json",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:/dev/Pantheon/artifacts/first-steps-tutorial/polish/stills/moss.jpg",
+      "matches_read_only_snapshot": true
+    },
+    {
+      "source": "C:\\dev\\Pantheon\\artifacts\\first-steps-tutorial\\polish\\stills\\midnight.jpg",
+      "matches_read_only_snapshot": true
+    }
+  ],
+  "previous_audio_verification": "VERIFICATION-0.2.1.json",
+  "owner_report_addressed": "Arp works after Connect MIDI, but MIDI did not connect by default.",
+  "agent_hardware_access": {
+    "devices_opened": false,
+    "device_enumeration_performed": false,
+    "audio_played": false,
+    "visible_windows_opened": false,
+    "audio_settings_changed": false,
+    "packages_installed": false
+  },
+  "pending": [
+    "Owner automatic connection check after restart",
+    "Owner WASAPI listening/latency acceptance",
+    "Installer and VST packaging"
+  ],
+  "roadmap_only": "Psychedelic Morph/modulation/arp direction documented; no new sound effects implemented."
+}

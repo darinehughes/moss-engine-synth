@@ -35,16 +35,20 @@ python mes.py
 
 You can also run `Launch MES.cmd`. MIDI reconnects automatically; sound requires
 incoming MIDI notes or an explicit key/Play action.
-Ordinary previews use the Windows default output. Live MIDI and arpeggios can
-use an explicitly selected Windows output, including a MOTU output exposed by
-its driver. MES does not change system audio settings.
+With Auto connect On, mouse previews and MIDI share the selected live output,
+including a MOTU endpoint exposed by its driver. With Auto connect Off and no
+live stream, ordinary previews use the Windows default output. MES does not
+change system audio settings.
 
 ## Play with USB MIDI
 
 1. Restart MES to load this version. It reconnects to the last-used MIDI input
-   and output, or the first available input and Windows default output.
+   and output, or the first available input and Windows default output. If the
+   controller is not ready, Auto connect retries every three seconds.
 2. To change devices, scroll to **USB MIDI / LIVE SOUND**, Stop, then Refresh, choose the
-   input/output, then Connect MIDI. Auto connect can be turned Off there.
+   input/output, then Connect MIDI. During a connected session, changing the
+   device or audio engine reconnects automatically when Auto connect is On.
+   With Auto connect Off, connections remain manual.
 3. Play notes. Velocity and sustain (CC64) work; the channel selector defaults to All.
 4. For a knob, select a parameter under **MIDI LEARN**, click **Learn**, and move it.
 
@@ -53,8 +57,11 @@ channel-mode controls are reserved. The supported note range is C2-C7 (MIDI
 36-96). Timbre edits apply to new notes; room and
 output level change smoothly during held notes. Stop / Escape disconnects MIDI,
 closes the audio stream, and clears voices, sustain, arp latch, and effects tails.
-Click Connect MIDI to resume. Stop stays stopped for the rest of that session;
-it does not trigger an automatic reconnect. Silent mode never auto-connects.
+Stop cancels automatic retries. Play, switching Arpeggiator from Off to On, or
+explicitly selecting Auto connect On resumes automatic connection; Connect MIDI
+also works. Editing tempo or other arp settings after Stop does not reconnect.
+Silent mode never auto-connects. A mouse preview started before MIDI connects
+keeps playing while the controller is attached to the same live stream.
 
 Live audio now defaults to **WASAPI (shared)** at 48 kHz, using Windows audio
 events and the endpoint's native buffer size. It shares the output with other
@@ -100,7 +107,9 @@ and [buffer padding](https://learn.microsoft.com/windows/win32/api/audioclient/n
 
 The arp controls sit above the keyboard. Turn it **On**, set BPM, quarter/eighth/
 sixteenth steps, direction, one to three octaves, and optional latch. Hold MIDI
-notes or click a keyboard key / Play selection to use the selected chord or
+notes; there is no separate Play action for MIDI. Latch On keeps the pattern
+going after release. The chord dropdown applies to mouse previews; MIDI uses the
+notes you hold. Click a keyboard key / Play selection to use the selected chord or
 phrase's pitches. Gate is 65%. WAV/MIDI exports capture two bars; WAV includes
 release and effect tails. MIDI contains notes and timing, not the sound effects.
 
@@ -137,7 +146,9 @@ and extended listening checks remain pending. This is not yet a self-contained
 installer or VST.
 The original factory/offline renderer remains unchanged. The original 0.1.0
 checks are retained in [VERIFICATION.json](VERIFICATION.json).
-The latest fix is recorded in [VERIFICATION-0.2.1.json](VERIFICATION-0.2.1.json).
+Version 0.2.2 repairs skipped automatic MIDI connection, including early previews,
+late controllers, and reconnection after device changes. The latest checks are
+recorded in [VERIFICATION-0.2.2.json](VERIFICATION-0.2.2.json).
 
 ## Moss Engine family
 

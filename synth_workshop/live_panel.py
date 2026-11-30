@@ -55,6 +55,10 @@ class LivePanel:
         self._input_names, self._output_names = {}, {'Windows default output': 'Windows default output'}
         self._preferred_input, self._preferred_output = None, 'Windows default output'
         self._auto_suppressed = False
+        self._auto_timer = None
+        self._auto_epoch = 0
+        self._cleanup_failed = False
+        self._outputs_loaded = False
         self._session_info = {}
         self._last_diagnostics = {}
         self._next_diagnostics = 0.0
@@ -69,6 +73,7 @@ class LivePanel:
         self.learn_parameter = tk.StringVar(root, 'Brightness')
         self.learn_status = tk.StringVar(root, 'Choose a control, click Learn, then move a MIDI knob.')
         self.arp_enabled = tk.StringVar(root, 'Off')
+        self._arp_was_enabled = False
         self.division = tk.StringVar(root, '1/8')
         self.direction = tk.StringVar(root, 'Up')
         self.octaves = tk.StringVar(root, '1')
@@ -124,7 +129,7 @@ class LivePanel:
         ttk.Label(stream, text='Auto connect', style='Card.TLabel').pack(side='left', padx=(0, 6))
         auto = ttk.Combobox(stream, textvariable=self.auto_connect_enabled, values=('On', 'Off'), state='readonly', width=5)
         auto.pack(side='left', padx=(0, 12))
-        auto.bind('<<ComboboxSelected>>', lambda e: self._save_device_preferences())
+        auto.bind('<<ComboboxSelected>>', lambda e: self.auto_connect_changed())
         ttk.Button(stream, text='Save audio report...', command=self.save_audio_report).pack(side='right')
         ttk.Label(frame, textvariable=self.stream_status, style='Hint.TLabel', wraplength=920).grid(row=4, column=0, columnspan=5, sticky='w', pady=(0, 8))
         learn = ttk.Frame(frame, style='Card.TFrame')
@@ -160,7 +165,12 @@ class LivePanel:
 
     def update_arp(self):
         try:
-            self.runtime.set_arp(self.settings())
+            settings = self.settings()
+            self.runtime.set_arp(settings)
+            rearm = settings.enabled and not self._arp_was_enabled
+            self._arp_was_enabled = settings.enabled
+            if settings.enabled:
+                self.schedule_auto_connect(resume=rearm)
             text = 'Arp uses held MIDI notes or Play selection; BPM above sets tempo.' if self.arp_on else 'Arpeggiator off. Held MIDI notes play together.'
             self.on_status(text)
         except (ValueError, tk.TclError) as error:
@@ -172,8 +182,11 @@ class LivePanel:
 
     def device_changed(self):
         if self.active or self.input is not None:
-            self.stop()
-        self.midi_status.set('Device selected. Click Connect MIDI or Play to open it.')
+            if not self.stop(suppress_auto=False):
+                return
+        self._save_device_preferences()
+        self.midi_status.set('Device selected. Auto connect will resume; with Auto Off, click Connect MIDI.')
+        self.schedule_auto_connect()
 
     def _default_output_id(self):
         return None if self.audio_backend.get() == WASAPI_BACKEND else -1
@@ -190,7 +203,11 @@ class LivePanel:
 
     def backend_changed(self):
         self._preferred_output = self._output_names.get(self.output_name.get(), self._preferred_output)
-        self.stop()
+        if not self.stop(suppress_auto=False):
+            self.audio_backend.set(self._session_info.get('audio_backend', WASAPI_BACKEND))
+            self._update_backend_controls()
+            return
+        self._outputs_loaded = False
         self.outputs = {'Windows default output': self._default_output_id()}
         self._output_names = {'Windows default output': 'Windows default output'}
         self.output_name.set('Windows default output')
@@ -198,39 +215,80 @@ class LivePanel:
         if not self.silent:
             self.refresh_devices()
         self._save_device_preferences(preserve_output=True)
-        self.on_status('Audio engine changed. Click Connect MIDI or Play when ready.')
+        self.schedule_auto_connect()
+        self.on_status('Audio engine changed. Auto connect will resume; with Auto Off, click Connect MIDI.')
 
     def buffer_changed(self):
         if self.audio_backend.get() == WASAPI_BACKEND:
             self._update_backend_controls()
             return
-        self.stop()
+        if not self.stop(suppress_auto=False):
+            return
         self._save_device_preferences()
         frames, buffers = BUFFER_PROFILES[self.buffer_profile.get()]
-        self.stream_status.set(f'{frames*buffers/48:g} ms audio queue plus device latency. Click Connect MIDI to use it.')
+        self.stream_status.set(f'{frames*buffers/48:g} ms audio queue plus device latency. Auto connect resumes when enabled.')
+        self.schedule_auto_connect()
+
+    def _cancel_auto_connect(self):
+        self._auto_epoch += 1
+        if self._auto_timer is not None:
+            self.root.after_cancel(self._auto_timer)
+            self._auto_timer = None
+
+    def schedule_auto_connect(self, delay_ms=300, *, resume=False):
+        if resume:
+            self._auto_suppressed = False
+        self._cancel_auto_connect()
+        if self.silent or self._cleanup_failed or self._auto_suppressed or self.auto_connect_enabled.get() != 'On' or self.input is not None:
+            return
+        epoch = self._auto_epoch
+        def attempt():
+            if epoch != self._auto_epoch:
+                return
+            self._auto_timer = None
+            self.auto_start()
+        self._auto_timer = self.root.after(delay_ms, attempt)
+
+    def auto_connect_changed(self):
+        self._save_device_preferences()
+        self._cancel_auto_connect()
+        if self.auto_connect_enabled.get() == 'On':
+            self._auto_suppressed = False
+            self.auto_start()
 
     def auto_start(self):
-        if self.silent or self._auto_suppressed or self.auto_connect_enabled.get() != 'On' or self.active:
+        self._cancel_auto_connect()
+        if self.silent or self._cleanup_failed or self._auto_suppressed or self.auto_connect_enabled.get() != 'On' or self.input is not None:
             return
-        self.refresh_devices()
-        if self.input_name.get() in self.inputs:
-            self.toggle_midi()
+        # A preview can already own the audio stream. Attach MIDI to that stream
+        # instead of mistaking audio activity for a complete MIDI connection.
+        refreshed = self.refresh_devices(midi_only=self.active)
+        if refreshed and self.input_name.get() in self.inputs:
+            self.toggle_midi(automatic=True)
         else:
-            self.midi_status.set('No MIDI input found. Plug it in, then Refresh and Connect MIDI.')
+            if refreshed:
+                self.midi_status.set('Waiting for a MIDI input. Auto connect checks again every 3 seconds.')
+            self.schedule_auto_connect(3000)
 
-    def refresh_devices(self):
+    def refresh_devices(self, *, midi_only=False):
         if self.silent:
             self.on_status('Silent mode does not enumerate or open MIDI/audio devices.')
             return
-        if self.active:
+        if self.active and not midi_only:
             self.on_status('Stop before refreshing device choices.')
             return
         try:
             midi = windows_io.list_midi_inputs()
-            shared = self.audio_backend.get() == WASAPI_BACKEND
-            audio = (wasapi_io if shared else windows_io).list_audio_outputs()
             self.inputs = {f'{device.id + 1}: {device.name}': device.id for device in midi}
             self._input_names = {f'{device.id + 1}: {device.name}': device.name for device in midi}
+            self.input_combo.configure(values=tuple(self.inputs))
+            if self.input_name.get() not in self.inputs:
+                preferred = next((label for label, name in self._input_names.items() if name == self._preferred_input), None)
+                self.input_name.set(preferred or next(iter(self.inputs), 'No MIDI input found'))
+            if midi_only:
+                return True
+            shared = self.audio_backend.get() == WASAPI_BACKEND
+            audio = (wasapi_io if shared else windows_io).list_audio_outputs()
             self.outputs = {'Windows default output': self._default_output_id()}
             self._output_names = {'Windows default output': 'Windows default output'}
             endpoints = [device for device in audio if device.id is not None] if shared else [device for device in audio if device.id >= 0]
@@ -238,11 +296,7 @@ class LivePanel:
                 label = f'{index if shared else device.id+1}: {device.name}'
                 self.outputs[label] = device.id
                 self._output_names[label] = device.name
-            self.input_combo.configure(values=tuple(self.inputs))
             self.output_combo.configure(values=tuple(self.outputs))
-            if self.input_name.get() not in self.inputs:
-                preferred = next((label for label, name in self._input_names.items() if name == self._preferred_input), None)
-                self.input_name.set(preferred or next(iter(self.inputs), 'No MIDI input found'))
             if self.output_name.get() not in self.outputs:
                 self.output_name.set('Windows default output')
             if self.output_name.get() == 'Windows default output' and self._preferred_output != 'Windows default output':
@@ -250,9 +304,12 @@ class LivePanel:
                 if preferred:
                     self.output_name.set(preferred)
             self.midi_status.set(f'{len(self.inputs)} MIDI input(s). Nothing is connected yet.')
+            self._outputs_loaded = True
+            return True
         except (OSError, RuntimeError, ValueError) as error:
             hint = ' Select WinMM (compatibility) and Stable (85 ms) if WASAPI is unavailable.' if self.audio_backend.get() == WASAPI_BACKEND else ''
             self.on_status(f'Device refresh failed: {error}.{hint}')
+            return False
 
     def _native_error(self, generation, message):
         try:
@@ -263,11 +320,18 @@ class LivePanel:
     def ensure_output(self):
         if self.silent:
             raise RuntimeError('Silent mode cannot open MIDI/audio devices. Use offline arp previews and exports.')
+        if self._cleanup_failed:
+            raise RuntimeError('The previous device session is still closing. Press Stop again before reconnecting.')
         if self.output is not None:
             return
+        # An early mouse preview must resolve the remembered sound output before
+        # opening anything; otherwise it would silently use and save the default.
+        if not self._outputs_loaded and not self.refresh_devices():
+            raise RuntimeError('Device choices could not be refreshed. Check the selected audio engine and try again.')
         self.before_start()
         self.runtime.set_preset(self.preset)
         self.runtime.set_arp(self.settings())
+        self._arp_was_enabled = self.arp_on
         self.generation += 1
         generation = self.generation
         shared = self.audio_backend.get() == WASAPI_BACKEND
@@ -296,13 +360,15 @@ class LivePanel:
         self._next_diagnostics = 0
         self._update_diagnostics()
 
-    def toggle_midi(self):
+    def toggle_midi(self, *, automatic=False):
         if self.input is not None:
             self.stop()
             return
         if self.input_name.get() not in self.inputs:
             self.on_status('Click Refresh and choose a MIDI input first.')
             return
+        self._cancel_auto_connect()
+        had_output = self.active
         try:
             self.ensure_output()
             self.change_channel()
@@ -312,24 +378,38 @@ class LivePanel:
             self.input = midi
             midi.start()
             self._auto_suppressed = False
+            self._session_info['input'] = self.input_name.get()
             self._save_device_preferences()
             self.connect_button.configure(text='Disconnect MIDI')
             self.midi_status.set('Connected. Play your controller; Stop disconnects and clears all notes.')
             self.on_status('MIDI ready. Notes, velocity, sustain (CC64), and learned controls are active.')
         except (OSError, RuntimeError, ValueError) as error:
-            self.stop()
+            if had_output and self.input is not None:
+                try:
+                    self.input.close()
+                    self.input = None
+                except (OSError, RuntimeError) as cleanup_error:
+                    self.stop()
+                    self.on_status(f'MIDI cleanup needs attention: {cleanup_error}')
+                    return
+            elif not had_output:
+                self.stop(suppress_auto=not automatic)
             self.on_status(f'Could not connect MIDI: {error}')
+            if automatic:
+                self.schedule_auto_connect(3000)
 
     def start_arp(self, notes):
         self.clear_preview()
         self.ensure_output()
         self.runtime.set_arp(self.settings())
         self.runtime.set_preview_notes(list(notes))
+        self.schedule_auto_connect(resume=True)
         self.on_status('Arpeggiator playing. Stop / Esc clears notes and latch.')
 
     def play_preview(self, events):
         self.clear_preview()
         self.ensure_output()
+        self.schedule_auto_connect(resume=True)
         generation = self.generation
         def update(note, delta, velocity):
             if generation != self.generation:
@@ -527,8 +607,10 @@ class LivePanel:
                 self.on_status('MIDI traffic exceeded the queue limit. Notes were cleared; reconnect to resume.')
         return changed
 
-    def stop(self):
-        self._auto_suppressed = True
+    def stop(self, *, suppress_auto=True):
+        self._cancel_auto_connect()
+        if suppress_auto:
+            self._auto_suppressed = True
         self.generation += 1
         errors = []
         # Stop incoming events before draining the output and clearing synth state.
@@ -553,4 +635,8 @@ class LivePanel:
             self._effects.reset()
         if self.connect_button is not None:
             self.connect_button.configure(text='Connect MIDI' if self.input is None else 'Disconnect MIDI')
+        self._cleanup_failed = bool(errors)
+        if errors:
+            self._auto_suppressed = True
         self.midi_status.set('Stopped. Device connections and held/latching notes are cleared.' if not errors else 'Device cleanup needs attention: ' + '; '.join(errors))
+        return not errors

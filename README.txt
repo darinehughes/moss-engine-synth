@@ -1,4 +1,4 @@
-MOSS ENGINE SYNTH (MES) · 0.2.1
+MOSS ENGINE SYNTH (MES) · 0.2.2
 Powered by MOSS!
 Make a little musical mess.
 
@@ -52,6 +52,10 @@ USB MIDI / LIVE SOUND
 Restart MES to load this update. Normal GUI launches reconnect to your last-used
 MIDI input and sound output. With no saved device, the first available MIDI
 input and Windows default output are used. Auto connect can be turned Off.
+If the controller is not ready, Auto connect retries every three seconds. An
+early mouse preview no longer cancels this; MIDI joins the existing live stream.
+Device/audio-engine changes reconnect automatically during an active Auto On
+session; with Auto Off they require Connect MIDI.
 Live audio defaults to WASAPI (shared); WinMM (compatibility) is available as a
 fallback. Backend and device choices are saved. A saved connection from an older
 version uses WASAPI initially; its previous WinMM buffer choice is retained.
@@ -68,8 +72,11 @@ messages cannot be assigned. Cancel learn and Clear mapping are provided.
 The live synth renders short blocks with bounded polyphony and continuous voice
 state. Room/output change smoothly on held notes; other tone edits affect new
 notes. Stop/Escape disconnects devices and clears voices, sustain, arp latch,
-pending notes, and effect tails. Reconnect explicitly to resume MIDI; Stop
-suppresses any scheduled auto-connect for the current session.
+pending notes, and effect tails. Stop cancels pending automatic connections.
+Play, switching Arpeggiator Off to On, explicitly selecting Auto connect On,
+or Connect MIDI resumes. Merely editing tempo or arp settings after Stop does
+not restart connection. A failed device cleanup also blocks reconnection until
+Stop completes successfully.
 
 ARPEGGIATOR
 
@@ -118,8 +125,9 @@ No registry entries, device changes, or external game paths are needed.
 
 PLAYBACK AND MOTU
 
-All synthesis and exports use 48,000 sample frames per second. Ordinary preview uses
-Windows' default playback output through the standard-library winsound API,
+All synthesis and exports use 48,000 sample frames per second. With Auto connect
+On, mouse previews and MIDI share the selected live output. With Auto Off and no
+live stream, ordinary preview uses Windows' default output through winsound,
 with a temporary stereo 16-bit PCM WAV for broad Windows playback compatibility.
 Export stays 24-bit. Live MIDI/arp default to event-driven Windows WASAPI shared
 mode with stereo float32 audio at 48 kHz. Windows chooses the endpoint buffer
@@ -197,7 +205,8 @@ on 2026-11-29. WASAPI has headless checks only; listening acceptance, measured
 latency, and extended hardware checks remain open.
 VERIFICATION.json retains the original 0.1.0 snapshot; VERIFICATION-0.2.0.json
 records the initial feature checks; VERIFICATION-0.2.1.json records the streaming
-fix, automatic connection, and their remaining hardware-validation limits.
+fix and its hardware-validation limits. VERIFICATION-0.2.2.json records repairs
+to automatic MIDI connection, preview-first startup, and connection retries.
 
 See ROADMAP.txt for ME / MES / MEE and the future VST direction.
 See PROVENANCE.json and art/pantheon-branding-provenance.json for source lineage.

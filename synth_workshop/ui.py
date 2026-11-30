@@ -88,7 +88,7 @@ class Workshop:
         # User preference: normal GUI launches reconnect automatically. The
         # silent/headless paths never enumerate or open native MIDI/audio devices.
         if not silent:
-            self.root.after(300, self.live.auto_start)
+            self.live.schedule_auto_connect()
 
     def _build(self):
         self.root.columnconfigure(0, weight=1)
@@ -417,7 +417,7 @@ class Workshop:
             self.show_error(error)
 
     def play(self):
-        if not self.silent and (self.live.arp_on or self.live.active):
+        if not self.silent and (self.live.arp_on or self.live.active or self.live.auto_connect_enabled.get() == 'On'):
             try:
                 preset, events, bpm = self.snapshot()
                 if isinstance(events, EffectPerformance):

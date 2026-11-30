@@ -41,6 +41,29 @@ story. A player-facing package needs clean-machine testing and a decision on
 distribution terms for the original code and Pantheon artwork. No installer,
 public release, publishing, or signing has been performed in this build.
 
+PSYCHEDELIC ENGINE DIRECTION
+
+Make held chords evolve while keeping the keyboard response immediate. This is
+a proposed direction, not a claim that the following features are implemented.
+
+First: a Morph pad that interpolates compatible sound/effect parameters, a few
+tempo-synced modulation sources with clear destinations and depth controls, and
+an expanded arp with rhythm, swing, probability, rests, and octave movement.
+Keep instrument switching explicit when two sounds cannot interpolate cleanly.
+
+Next: reverse and ping-pong delays, reverb freeze, controlled feedback, and
+resonant filtering. Evolving pad layers and a small original sample/granular
+voice could broaden the palette after the core live engine is reliable.
+
+Make discoveries recoverable: save scene snapshots including sound, effects,
+arp and modulation; provide reversible randomization with parameter locks and
+Undo. Preserve the approved factory sound and conservative output. Stop must
+clear feedback, frozen audio, and held/latching notes predictably.
+
+Theme-linked scene collections can suggest different starting points: Moss for
+organic drift, Deep Sea for suspended textures, Pantheon for rhythmic movement.
+The visual theme itself should continue to leave the sound unchanged.
+
 VST DIRECTION
 
 The current boundary is intentional:

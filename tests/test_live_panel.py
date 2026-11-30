@@ -31,15 +31,24 @@ class Variable:
 class Root:
     def __init__(self):
         self.timers = {}
+        self.delays = {}
         self.next_timer = 0
 
     def after(self, milliseconds, callback):
         self.next_timer += 1
         self.timers[self.next_timer] = callback
+        self.delays[self.next_timer] = milliseconds
         return self.next_timer
 
     def after_cancel(self, timer):
         self.timers.pop(timer, None)
+        self.delays.pop(timer, None)
+
+    def run_next(self):
+        timer = next(iter(self.timers))
+        callback = self.timers.pop(timer)
+        self.delays.pop(timer)
+        callback()
 
 
 class FakeOutput:
@@ -158,6 +167,7 @@ class LivePanelTests(unittest.TestCase):
         self.assertEqual(self.panel.audio_report()['session']['sample_rate'], 48000)
 
     def test_buffer_change_disconnects_then_manual_reconnect_uses_new_profile(self):
+        self.panel.auto_connect_enabled.set('Off')
         self.panel.audio_backend.set(panel_module.WINMM_BACKEND)
         self.fixture.connect()
         previous_input, previous_output = self.panel.input, self.panel.output
@@ -177,6 +187,7 @@ class LivePanelTests(unittest.TestCase):
         self.assertEqual(self.fixture.create_winmm_output.call_count, 2)
 
     def test_backend_switch_stops_refreshes_by_name_and_never_reopens(self):
+        self.panel.auto_connect_enabled.set('Off')
         self.panel.refresh_devices()
         self.panel.output_name.set('1: MOTU test')
         self.panel.toggle_midi()
@@ -244,10 +255,12 @@ class LivePanelTests(unittest.TestCase):
                     reloaded.close()
 
     def test_explicit_winmm_choice_and_buffer_survive_reload(self):
+        self.panel.auto_connect_enabled.set('Off')
         self.panel.audio_backend.set(panel_module.WINMM_BACKEND)
         self.panel.buffer_profile.set('Extra buffer (171 ms)')
         self.panel.backend_changed()
         self.panel.output_name.set('4: MOTU test')
+        self.panel.auto_connect_enabled.set('On')
         self.panel.toggle_midi()
         stored = json.loads(self.panel.device_path.read_text())
         self.assertEqual(stored['schema_version'], 1)
@@ -278,6 +291,7 @@ class LivePanelTests(unittest.TestCase):
         self.fixture.create_winmm_output.assert_not_called()
         self.fixture.list_winmm_audio.assert_not_called()
         self.fixture.fail_output_start = False
+        self.panel.auto_connect_enabled.set('Off')
         self.panel.audio_backend.set(panel_module.WINMM_BACKEND)
         self.panel.backend_changed()
         self.assertEqual(self.panel.buffer_profile.get(), 'Responsive (32 ms)')
@@ -325,6 +339,301 @@ class LivePanelTests(unittest.TestCase):
         self.assertNotIn('buffers', report['session'])
         self.panel.stop()
         self.assertEqual(self.panel.audio_report(), report)
+
+    def test_auto_start_attaches_midi_to_preview_output_without_restarting_audio(self):
+        self.panel.ensure_output()
+        previous_output = self.panel.output
+        self.panel.runtime.set_preview_notes([60, 64])
+        self.panel.runtime.render(128)
+        self.panel.auto_start()
+        self.assertIs(self.panel.output, previous_output)
+        self.assertFalse(previous_output.closed)
+        self.assertIsNotNone(self.panel.input)
+        self.assertTrue(self.panel.input.started)
+        self.fixture.create_output.assert_called_once()
+        self.fixture.create_input.assert_called_once()
+        self.assertFalse(self.fixture.root.timers)
+
+    def test_early_preview_resolves_remembered_output_before_midi_auto_attach(self):
+        saved = {'schema_version': 1, 'auto_connect': True, 'midi_input': 'USB keys',
+                 'audio_output': 'MOTU test', 'buffer_profile': 'Stable (85 ms)',
+                 'audio_backend': panel_module.WASAPI_BACKEND}
+        self.panel.device_path.write_text(json.dumps(saved))
+        self.fixture.close()
+        reloaded = PanelFixture(self.directory.name)
+        try:
+            reloaded.list_audio.assert_not_called()
+            reloaded.panel.play_preview((NoteEvent(60, 0, .1),))
+            preview_output = reloaded.panel.output
+            self.assertEqual(preview_output.kwargs['device_id'], 'motu-endpoint')
+            self.assertEqual(reloaded.panel.output_name.get(), '1: MOTU test')
+            self.assertIsNone(reloaded.panel.input)
+            reloaded.panel.auto_start()
+            self.assertIsNotNone(reloaded.panel.input)
+            self.assertIs(reloaded.panel.output, preview_output)
+            self.assertEqual(reloaded.panel._preferred_output, 'MOTU test')
+            persisted = json.loads(reloaded.panel.device_path.read_text())
+            self.assertEqual(persisted['audio_output'], 'MOTU test')
+            reloaded.create_output.assert_called_once()
+            reloaded.list_audio.assert_called_once()
+        finally:
+            reloaded.close()
+
+    def test_auto_midi_attach_failure_preserves_preview_output_and_retries(self):
+        self.panel.ensure_output()
+        previous_output = self.panel.output
+        previous_generation = self.panel.generation
+        self.panel.runtime.set_preview_notes([60, 64])
+        self.panel.runtime.render(128)
+        self.fixture.fail_input_start = True
+        self.panel.auto_start()
+        self.assertIs(self.panel.output, previous_output)
+        self.assertFalse(previous_output.closed)
+        self.assertIsNone(self.panel.input)
+        self.assertEqual(self.panel.generation, previous_generation)
+        self.assertGreater(self.panel.runtime.active_voice_count, 0)
+        self.assertIn('input_close', self.fixture.calls)
+        self.assertEqual(list(self.fixture.root.delays.values()), [3000])
+        self.fixture.fail_input_start = False
+        self.fixture.root.run_next()
+        self.assertIsNotNone(self.panel.input)
+        self.assertIs(self.panel.output, previous_output)
+        self.fixture.create_output.assert_called_once()
+        self.assertEqual(self.fixture.create_input.call_count, 2)
+        self.assertFalse(self.fixture.root.timers)
+
+    def test_first_workshop_play_uses_live_preview_and_keeps_midi_auto_connect_armed(self):
+        from synth_workshop.ui import Workshop
+        workshop = Workshop.__new__(Workshop)
+        workshop.silent = False
+        workshop.live = self.panel
+        workshop.snapshot = MagicMock(return_value=(factory(), (NoteEvent(60, 0, .1),), 96))
+        workshop._stop_preview = MagicMock()
+        workshop.start_render = MagicMock()
+        workshop.show_error = MagicMock()
+        workshop.play()
+        workshop.show_error.assert_not_called()
+        workshop.start_render.assert_not_called()
+        self.assertTrue(self.panel.active)
+        self.assertIsNone(self.panel.input)
+        timer = next(timer for timer, delay in self.fixture.root.delays.items() if delay == 300)
+        callback = self.fixture.root.timers.pop(timer)
+        self.fixture.root.delays.pop(timer)
+        callback()
+        self.assertIsNotNone(self.panel.input)
+        self.fixture.create_output.assert_called_once()
+
+    def test_auto_connect_retries_late_input_once_per_timer(self):
+        self.fixture.list_midi.return_value = []
+        self.panel.auto_start()
+        self.assertFalse(self.panel.active)
+        self.assertEqual(list(self.fixture.root.delays.values()), [3000])
+        old_callback = next(iter(self.fixture.root.timers.values()))
+        self.panel.auto_start()
+        self.assertEqual(list(self.fixture.root.delays.values()), [3000])
+        self.assertEqual(self.fixture.list_midi.call_count, 2)
+        old_callback()  # A replaced timer already dequeued by Tk is harmless.
+        self.assertEqual(self.fixture.list_midi.call_count, 2)
+        self.assertEqual(len(self.fixture.root.timers), 1)
+        self.fixture.list_midi.return_value = [Device(2, 'USB keys')]
+        self.fixture.root.run_next()
+        self.assertIsNotNone(self.panel.input)
+        self.assertTrue(self.panel.active)
+        self.assertFalse(self.fixture.root.timers)
+        self.fixture.create_input.assert_called_once()
+        self.fixture.create_output.assert_called_once()
+
+    def test_auto_connect_retries_start_failure_without_backend_fallback(self):
+        self.fixture.fail_output_start = True
+        self.panel.auto_start()
+        self.assertFalse(self.panel.active)
+        self.assertIsNone(self.panel.input)
+        self.assertEqual(list(self.fixture.root.delays.values()), [3000])
+        self.fixture.create_winmm_output.assert_not_called()
+        self.fixture.fail_output_start = False
+        self.fixture.root.run_next()
+        self.assertTrue(self.panel.active)
+        self.assertIsNotNone(self.panel.input)
+        self.assertEqual(self.fixture.create_output.call_count, 2)
+        self.fixture.create_input.assert_called_once()
+        self.assertFalse(self.fixture.root.timers)
+
+    def test_auto_connect_retries_transient_enumeration_error(self):
+        self.fixture.list_midi.side_effect = OSError('controller is not ready')
+        self.panel.auto_start()
+        self.assertIsNone(self.panel.input)
+        self.assertFalse(self.panel.active)
+        self.assertEqual(list(self.fixture.root.delays.values()), [3000])
+        self.fixture.create_input.assert_not_called()
+        self.fixture.create_output.assert_not_called()
+        self.fixture.list_midi.side_effect = None
+        self.fixture.root.run_next()
+        self.assertIsNotNone(self.panel.input)
+        self.assertTrue(self.panel.active)
+        self.assertFalse(self.fixture.root.timers)
+
+    def test_explicit_stop_cancels_retry_and_configuration_changes_stay_stopped(self):
+        self.fixture.list_midi.return_value = []
+        self.panel.auto_start()
+        old_callback = next(iter(self.fixture.root.timers.values()))
+        self.panel.stop()
+        self.assertFalse(self.fixture.root.timers)
+        old_callback()
+        self.panel.auto_start()
+        self.assertEqual(self.fixture.list_midi.call_count, 1)
+        self.panel.audio_backend.set(panel_module.WINMM_BACKEND)
+        self.panel.backend_changed()
+        self.panel.buffer_profile.set('Responsive (32 ms)')
+        self.panel.buffer_changed()
+        self.panel.device_changed()
+        self.assertFalse(self.fixture.root.timers)
+        self.fixture.create_input.assert_not_called()
+        self.fixture.create_output.assert_not_called()
+        self.fixture.create_winmm_output.assert_not_called()
+
+    def test_explicit_auto_on_rearms_after_stop_and_auto_off_cancels_retry(self):
+        self.fixture.list_midi.return_value = []
+        self.panel.auto_start()
+        old_callback = next(iter(self.fixture.root.timers.values()))
+        self.panel.auto_connect_enabled.set('Off')
+        self.panel.auto_connect_changed()
+        self.assertFalse(self.fixture.root.timers)
+        old_callback()
+        self.assertEqual(self.fixture.list_midi.call_count, 1)
+        self.panel.stop()
+        self.fixture.list_midi.return_value = [Device(2, 'USB keys')]
+        self.panel.auto_connect_enabled.set('On')
+        self.panel.auto_connect_changed()
+        self.assertTrue(self.panel.active)
+        self.assertIsNotNone(self.panel.input)
+        self.assertFalse(self.fixture.root.timers)
+        self.assertTrue(json.loads(self.panel.device_path.read_text())['auto_connect'])
+
+    def test_silent_schedule_and_rearm_never_enumerate_or_open_devices(self):
+        self.panel.silent = True
+        self.panel.schedule_auto_connect(resume=True)
+        self.panel.auto_connect_changed()
+        self.panel.auto_start()
+        self.assertFalse(self.fixture.root.timers)
+        self.fixture.list_midi.assert_not_called()
+        self.fixture.list_audio.assert_not_called()
+        self.fixture.list_winmm_audio.assert_not_called()
+        self.fixture.create_input.assert_not_called()
+        self.fixture.create_output.assert_not_called()
+        self.fixture.create_winmm_output.assert_not_called()
+
+    def test_auto_backend_change_reconnects_after_delay_with_selected_backend(self):
+        self.fixture.connect()
+        previous_input, previous_output = self.panel.input, self.panel.output
+        self.panel.audio_backend.set(panel_module.WINMM_BACKEND)
+        self.panel.backend_changed()
+        self.assertTrue(previous_input.closed)
+        self.assertTrue(previous_output.closed)
+        self.assertFalse(self.panel.active)
+        self.assertEqual(list(self.fixture.root.delays.values()), [300])
+        self.fixture.create_winmm_output.assert_not_called()
+        self.fixture.root.run_next()
+        self.assertIsNotNone(self.panel.input)
+        self.assertTrue(self.panel.active)
+        self.assertEqual(self.panel.output.backend, 'WinMM')
+        self.assertEqual(self.panel.output.kwargs['block_frames'], 1024)
+        self.assertEqual(self.panel.output.kwargs['buffers'], 4)
+
+    def test_auto_device_change_reconnects_selected_input_after_delay(self):
+        self.fixture.list_midi.return_value = [Device(2, 'USB keys'), Device(7, 'Other keys')]
+        self.fixture.connect()
+        previous_input, previous_output = self.panel.input, self.panel.output
+        self.panel.input_name.set('8: Other keys')
+        self.panel.device_changed()
+        self.assertTrue(previous_input.closed)
+        self.assertTrue(previous_output.closed)
+        self.assertEqual(list(self.fixture.root.delays.values()), [300])
+        self.assertIsNone(self.panel.input)
+        self.fixture.root.run_next()
+        self.assertIsNotNone(self.panel.input)
+        self.assertEqual(self.panel.input.device_id, 7)
+
+    def test_failed_output_cleanup_blocks_retry_until_successful_stop(self):
+        self.fixture.connect()
+        previous_output = self.panel.output
+        with patch.object(previous_output, 'close', side_effect=RuntimeError('worker still closing')):
+            self.panel.device_changed()
+            self.assertIsNone(self.panel.input)
+            self.assertIs(self.panel.output, previous_output)
+            self.assertFalse(self.fixture.root.timers)
+            self.assertIn('cleanup needs attention', self.panel.midi_status.get())
+            self.panel.schedule_auto_connect(resume=True)
+            self.panel.auto_start()
+            self.assertFalse(self.fixture.root.timers)
+            self.fixture.create_input.assert_called_once()
+            self.fixture.create_output.assert_called_once()
+            with self.assertRaisesRegex(RuntimeError, 'still closing'):
+                self.panel.ensure_output()
+        self.assertTrue(self.panel.stop())
+        self.assertIsNone(self.panel.output)
+        self.assertFalse(self.fixture.root.timers)
+        self.panel.toggle_midi()
+        self.assertIsNotNone(self.panel.input)
+        self.assertTrue(self.panel.active)
+        self.assertIsNot(self.panel.output, previous_output)
+        self.assertEqual(self.fixture.create_input.call_count, 2)
+        self.assertEqual(self.fixture.create_output.call_count, 2)
+
+    def test_auto_winmm_buffer_change_reconnects_selected_profile_after_delay(self):
+        self.panel.audio_backend.set(panel_module.WINMM_BACKEND)
+        self.fixture.connect()
+        previous_output = self.panel.output
+        self.panel.buffer_profile.set('Responsive (32 ms)')
+        self.panel.buffer_changed()
+        self.assertTrue(previous_output.closed)
+        self.assertFalse(self.panel.active)
+        self.assertEqual(list(self.fixture.root.delays.values()), [300])
+        self.fixture.root.run_next()
+        self.assertTrue(self.panel.active)
+        self.assertIsNotNone(self.panel.input)
+        self.assertEqual(self.panel.output.kwargs['block_frames'], 512)
+        self.assertEqual(self.panel.output.kwargs['buffers'], 3)
+
+    def test_explicit_arp_enable_rearms_midi_after_stop(self):
+        self.panel.stop()
+        self.panel.arp_enabled.set('On')
+        self.panel.update_arp()
+        self.assertEqual(list(self.fixture.root.delays.values()), [300])
+        self.assertIsNone(self.panel.input)
+        self.fixture.root.run_next()
+        self.assertIsNotNone(self.panel.input)
+        self.assertTrue(self.panel.active)
+
+    def test_arp_edits_after_stop_stay_stopped_until_off_to_on(self):
+        self.panel.arp_enabled.set('On')
+        self.panel.update_arp()
+        self.fixture.root.run_next()
+        self.assertTrue(self.panel.active)
+        self.assertIsNotNone(self.panel.input)
+        self.panel.stop()
+        for mocked in (self.fixture.list_midi, self.fixture.list_audio, self.fixture.list_winmm_audio,
+                       self.fixture.create_input, self.fixture.create_output, self.fixture.create_winmm_output):
+            mocked.reset_mock()
+        self.panel.bpm.set('120')
+        self.panel.update_arp()
+        self.panel.direction.set('Down')
+        self.panel.update_arp()
+        self.assertFalse(self.fixture.root.timers)
+        self.assertFalse(self.panel.active)
+        for mocked in (self.fixture.list_midi, self.fixture.list_audio, self.fixture.list_winmm_audio,
+                       self.fixture.create_input, self.fixture.create_output, self.fixture.create_winmm_output):
+            mocked.assert_not_called()
+        self.panel.arp_enabled.set('Off')
+        self.panel.update_arp()
+        self.assertFalse(self.fixture.root.timers)
+        self.panel.arp_enabled.set('On')
+        self.panel.update_arp()
+        self.assertEqual(list(self.fixture.root.delays.values()), [300])
+        self.fixture.root.run_next()
+        self.assertTrue(self.panel.active)
+        self.assertIsNotNone(self.panel.input)
+        self.fixture.create_output.assert_called_once()
+        self.fixture.create_input.assert_called_once()
 
     def test_auto_start_chooses_first_input_and_windows_default_output(self):
         self.panel.auto_start()
