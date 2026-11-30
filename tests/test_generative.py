@@ -253,7 +253,7 @@ class GenerativeTests(unittest.TestCase):
         original = controller(settings)
         before = train(original, (48, 50, 53, 51, 56, 58, 60))
         exported = original.export_model()
-        self.assertEqual(set(exported), {'version', 'notes_seen', 'counts'})
+        self.assertEqual(set(exported), {'version', 'notes_seen', 'counts', 'motifs', 'context'})
         self.assertTrue(all(set(item) == {'interval', 'rhythm', 'count'} for item in exported['counts']))
         data = json.loads(json.dumps(exported))
         restored = controller(settings)

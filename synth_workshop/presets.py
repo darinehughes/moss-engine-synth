@@ -9,7 +9,7 @@ import os
 import tempfile
 
 INSTRUMENTS = {'marimba': 'Wooden marimba', 'key': 'Soft keys',
-               'glass': 'Glass tones', 'pad': 'Warm pad'}
+               'glass': 'Glass tones', 'pad': 'Warm pad', 'pluck': 'Moss strings', 'bass': 'Root bass', 'reed': 'Breathing reed'}
 BOUNDS = {'attack_ms': (1, 5000), 'decay': (.25, 2.5),
           'brightness': (0, 2), 'mallet': (0, 2), 'room': (0, 2),
           'output_db': (-48, -6)}
@@ -67,6 +67,9 @@ def factory(instrument='marimba'):
         'key': ('Coastal soft keys', 18.0),
         'glass': ('Coastal glass tones', 6.0),
         'pad': ('Coastal warm pad', 1500.0),
+        'pluck': ('Moss strings', 4.0),
+        'bass': ('Root bass', 12.0),
+        'reed': ('Breathing reed', 65.0),
     }
     if instrument not in defaults:
         raise ValueError('Unknown instrument.')

@@ -112,7 +112,7 @@ def write_midi(path, events, instrument, bpm=96):
     import math
     if not isinstance(bpm, (int, float)) or not math.isfinite(bpm) or not 60 <= bpm <= 160:
         raise ValueError('Tempo must be 60–160 BPM.')
-    programs = {'marimba': 12, 'key': 4, 'glass': 8, 'pad': 89}
+    programs = {'marimba': 12, 'key': 4, 'glass': 8, 'pad': 89, 'pluck': 24, 'bass': 38, 'reed': 71}
     if instrument not in programs:
         raise ValueError('Unknown MIDI instrument.')
     events = sorted(events, key=lambda e: e.start)

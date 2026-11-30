@@ -2,10 +2,12 @@
 
 The audio thread only publishes bounded human-onset observations and its frame
 clock. A modest worker derives activity and immutable 64-step prediction plans.
-The learner keeps at most 256 weighted interval/rhythm transitions in 75 bins;
+The learner keeps at most 256 weighted interval/rhythm transitions in 75 bins
+and 256 weighted transitions between interval/rhythm pairs;
 halving counts at capacity gives recent playing more influence. It does not
 record MIDI performances. Saved models contain these statistics, never pitches,
-timestamps, held notes, or audio. The settings seed reproduces the same plan.
+timestamps, held notes, or audio. Version 2 additionally stores interval/rhythm
+pair counts and the last interval context; version 1 models still load. The settings seed reproduces the same plan.
 
 FX targets always start from the user's stable base. StereoEffects supplies the
 audible smoothing. This module never controls gain, devices, or transport.
@@ -115,6 +117,36 @@ def validate_model_state(data):
     An imported model is data only: validation neither starts a worker nor
     changes settings. Strict sizes also bound work when loading an untrusted file.
     """
+    if type(data) is dict and type(data.get('version')) is int and data['version'] == 2:
+        if set(data) != {'version', 'notes_seen', 'counts', 'motifs', 'context'}:
+            raise ValueError('Invalid sequence model fields.')
+        base = validate_model_state({'version': 1, 'notes_seen': data['notes_seen'], 'counts': data['counts']})
+        rows = data['motifs']
+        if type(rows) is not list or len(rows) > MAX_TRANSITIONS:
+            raise ValueError('Too many motif bins.')
+        seen, total, clean = set(), 0, []
+        for row in rows:
+            if type(row) is not list or len(row) != 5:
+                raise ValueError('Invalid motif bin.')
+            a, ar, b, br, weight = row
+            if any(type(v) is not int or not -12 <= v <= 12 for v in (a, b)) or any(
+                    type(v) not in (int, float) or v not in _RHYTHMS for v in (ar, br)):
+                raise ValueError('Invalid motif interval/rhythm.')
+            if type(weight) is not int or not 1 <= weight <= MAX_TRANSITIONS:
+                raise ValueError('Invalid motif weight.')
+            key = (a, float(ar), b, float(br))
+            if key in seen:
+                raise ValueError('Duplicate motif bin.')
+            seen.add(key); total += weight; clean.append([*key, weight])
+        if total > min(MAX_TRANSITIONS, base['notes_seen']):
+            raise ValueError('Motif weights exceed bounds.')
+        context = data['context']
+        if context is not None and (type(context) is not list or len(context) != 2 or
+                type(context[0]) is not int or not -12 <= context[0] <= 12 or
+                type(context[1]) not in (int, float) or context[1] not in _RHYTHMS):
+            raise ValueError('Invalid motif context.')
+        return {**base, 'version': 2, 'motifs': sorted(clean),
+                'context': None if context is None else [context[0], float(context[1])]}
     if type(data) is not dict or set(data) != {'version', 'notes_seen', 'counts'}:
         raise ValueError('Unknown or incomplete generative model fields.')
     if type(data['version']) is not int or data['version'] != 1:
@@ -200,6 +232,8 @@ class GenerativeController:
         self._queue = deque(maxlen=MAX_OBSERVATIONS)
         self._recent = deque(maxlen=MAX_OBSERVATIONS)
         self._counts = Counter()
+        self._motifs = Counter()
+        self._last_transition = None
         self._notes_seen = 0
         self._dropped = 0
         self._clock = 0
@@ -304,6 +338,8 @@ class GenerativeController:
         if not learn or not self._accepting or self._settings.freeze_learning:
             self._anchor = None
             return
+        if self._anchor is None:
+            self._last_transition = None
         if self._anchor is not None:
             previous, onset = self._anchor
             delta = frame - onset
@@ -318,12 +354,21 @@ class GenerativeController:
                 if sum(self._counts.values()) >= MAX_TRANSITIONS:
                     self._counts = Counter({key: value // 2 for key, value in self._counts.items()
                                             if value // 2})
-                self._counts[(interval, rhythm)] += 1
+                transition = (interval, rhythm)
+                self._counts[transition] += 1
+                if self._last_transition is not None:
+                    if sum(self._motifs.values()) >= MAX_TRANSITIONS:
+                        self._motifs = Counter({key: value//2 for key, value in self._motifs.items() if value//2})
+                    self._motifs[(*self._last_transition, *transition)] += 1
+                self._last_transition = transition
+            else:
+                self._last_transition = None
         self._anchor = (note, frame)
 
     def _make_plan(self):
         signature = (self._settings.predictive, self._settings.seed, self._settings.surprise,
-                     self._settings.arp_influence, tuple(sorted(self._counts.items())))
+                     self._settings.arp_influence, tuple(sorted(self._counts.items())),
+                     tuple(sorted(self._motifs.items())), self._last_transition)
         if signature == self._plan_signature:
             return
         self._plan_signature = signature
@@ -335,7 +380,17 @@ class GenerativeController:
             weights = [(1 - surprise) * self._counts[key] / total + surprise / len(choices)
                        for key in choices]
             rng = random.Random(self._settings.seed)
-            chosen = rng.choices(choices, weights=weights, k=PLAN_LENGTH)
+            chosen = []
+            context = self._last_transition
+            for _ in range(PLAN_LENGTH):
+                successors = [self._motifs[(*context, *key)] if context is not None else 0 for key in choices]
+                support = sum(successors)
+                # Require repeated evidence before following a sequence. Surprise
+                # still explores; sparse contexts back off to the global model.
+                conditional = ([(1-surprise)*weight/support + surprise/len(choices)
+                                for weight in successors] if support >= 2 else weights)
+                context = rng.choices(choices, weights=conditional, k=1)[0]
+                chosen.append(context)
             intervals = tuple(item[0] for item in chosen)
             rhythms = tuple(item[1] for item in chosen)
             use = tuple(rng.random() < self._settings.arp_influence for _ in range(PLAN_LENGTH))
@@ -406,6 +461,8 @@ class GenerativeController:
         with self._process_lock:
             self._clear_activity()
             self._counts.clear()
+            self._motifs.clear()
+            self._last_transition = None
             self._notes_seen = 0
             self._dropped = 0
             self._publish()
@@ -413,7 +470,9 @@ class GenerativeController:
     def export_model(self):
         """Export only already-processed learned statistics; do not drain audio."""
         with self._process_lock:
-            return {'version': 1, 'notes_seen': self._notes_seen,
+            return {'version': 2, 'motifs': [[*key, value] for key, value in sorted(self._motifs.items())],
+                    'context': list(self._last_transition) if self._last_transition is not None else None,
+                    'notes_seen': self._notes_seen,
                     'counts': [{'interval': key[0], 'rhythm': key[1], 'count': value}
                                for key, value in sorted(self._counts.items())]}
 
@@ -425,6 +484,8 @@ class GenerativeController:
             self._clear_activity()
             self._counts = Counter({(item['interval'], item['rhythm']): item['count']
                                     for item in model['counts']})
+            self._motifs = Counter({tuple(row[:4]): row[4] for row in model.get('motifs', [])})
+            self._last_transition = tuple(model['context']) if model.get('context') is not None else None
             self._notes_seen = model['notes_seen']
             self._publish()
 

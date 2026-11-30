@@ -8,12 +8,13 @@ import math
 import threading
 import numpy as np
 from .presets import Preset
+from .palette import palette_voice
 
 SR = 48000
 MAX_SECONDS = 30
 PEAK_CEILING = 10 ** (-6 / 20)
 MARIMBA_TRIM_DB = -3.0
-DURATIONS = {'marimba': 2.5, 'key': 4.0, 'glass': 4.0, 'pad': 6.0}
+DURATIONS = {'marimba': 2.5, 'key': 4.0, 'glass': 4.0, 'pad': 6.0, 'pluck': 3.0, 'bass': 3.0, 'reed': 5.0}
 ROOM_TAPS = ((.113, .11, False), (.191, .09, True), (.307, .075, True),
              (.449, .055, False), (.683, .04, True), (.997, .027, False), (1.413, .018, True))
 
@@ -71,6 +72,10 @@ def render_voice(preset: Preset, event: NoteEvent):
     f, phase, duration = hz(event.note), event.phase, event.duration
     attack = preset.attack_ms / 1000
     b, d = preset.brightness, preset.decay
+    if preset.instrument in ('pluck', 'bass', 'reed'):
+        y = palette_voice(preset, t, f, phase)
+        release = np.clip((duration-t)/.25, 0, 1)
+        return (y*(.5-.5*np.cos(np.pi*release))).astype(np.float32)
     if preset.instrument == 'marimba':
         decay = .78 * (261.6256 / f) ** .45 * d
         y = np.sin(2*np.pi*f*t) * np.exp(-t/decay)

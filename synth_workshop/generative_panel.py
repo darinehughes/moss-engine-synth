@@ -90,7 +90,7 @@ class GenerativePanel:
             self._toggle(right, 'predictive', 'Predictive Arp', row=0)
             self._slider(right, 'arp_influence', 'Prediction influence', row=1)
             self._slider(right, 'surprise', 'Surprise', row=2)
-            ttk.Label(right, text='Predictions use only the notes you hold and their octaves.',
+            ttk.Label(right, text='Learns recurring interval/rhythm sequences. Variations use only the notes you hold and their octaves.',
                       style='Hint.TLabel', wraplength=420).grid(row=3, column=0, columnspan=2, sticky='w', pady=(6, 0))
 
             learning = ttk.Frame(frame, style='Card.TFrame')

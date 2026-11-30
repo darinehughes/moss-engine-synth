@@ -15,7 +15,7 @@ def main():
     parser.add_argument('--silent', action='store_true', help='Open GUI with all playback disabled (still opens a window)')
     parser.add_argument('--export-wav', type=Path, help='Render a preview quietly to 48 kHz / 24-bit stereo WAV')
     parser.add_argument('--export-midi', type=Path, help='Export the same note selection as an editable MIDI guide')
-    parser.add_argument('--instrument', choices=('marimba', 'key', 'glass', 'pad'), default='marimba')
+    parser.add_argument('--instrument', choices=('marimba', 'key', 'glass', 'pad', 'pluck', 'bass', 'reed'), default='marimba')
     parser.add_argument('--preset', type=Path, help='Load a saved MES JSON preset')
     parser.add_argument('--phrase', action='store_true', help='Use the short coastal phrase for offline export')
     parser.add_argument('--note', type=int, default=60)
@@ -41,7 +41,7 @@ def main():
         for name in ('moss.jpg', 'pantheon-title.png', 'deep-sea.jpg', 'moss-engine.png', 'moss-engine.ico'):
             with Image.open(root/'art'/name) as art:
                 art.verify()
-        for instrument in ('marimba', 'key', 'glass', 'pad'):
+        for instrument in ('marimba', 'key', 'glass', 'pad', 'pluck', 'bass', 'reed'):
             factory(instrument)
         from synth_workshop import __version__
         from synth_workshop.paths import portable_root, resolve_data_dir
@@ -53,7 +53,7 @@ def main():
                           'python_isolated': bool(sys.flags.isolated),
                           'soundfile': soundfile.__version__, 'tk': tkinter.TkVersion,
                           'windows_playback_available': importlib.util.find_spec('winsound') is not None,
-                          'factory_presets': 4, 'art_files_verified': 5, 'custom_app_icon': True,
+                          'factory_presets': 7, 'art_files_verified': 5, 'custom_app_icon': True,
                           'live_midi_backend': 'Windows WinMM; devices not opened',
                           'live_audio_backends': ['Windows WASAPI shared (default)', 'Windows WinMM compatibility'],
                           'arpeggiator': True, 'deep_sea_effects': True,

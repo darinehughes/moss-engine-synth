@@ -586,7 +586,7 @@ class PipelineWorkshopTests(unittest.TestCase):
         self.assertEqual(app.effects.current(), FXSettings())
         self.assertEqual(app.generative_panel.current(), GenerativeSettings())
         self.assertEqual(app.live.generative_settings, GenerativeSettings())
-        self.assertEqual(app.live.generative.export_model(), {'version': 1, 'notes_seen': 0, 'counts': []})
+        self.assertEqual(app.live.generative.export_model(), {'version': 2, 'notes_seen': 0, 'counts': [], 'motifs': [], 'context': None})
         self.assertFalse(app.generative_panel._undo_available)
         self.assertFalse(app.live.arp_on)
         self.assertEqual(app.live.latch.get(), 'Off')

@@ -12,6 +12,7 @@ import numpy as np
 
 from .engine import SR, PEAK_CEILING, MARIMBA_TRIM_DB, ROOM_TAPS, hz
 from .presets import Preset, factory
+from .palette import palette_voice
 
 _BLOCK = 1024
 _MAX_RENDER = 16384
@@ -119,7 +120,7 @@ class RealtimeSynth:
             return
         level = self._release_gain(voice)
         seconds = {'marimba': .20, 'key': .35, 'glass': .4,
-                   'pad': 1.2*voice.preset.decay}[voice.preset.instrument]
+                   'pad': 1.2*voice.preset.decay, 'pluck': .25, 'bass': .25, 'reed': .4}[voice.preset.instrument]
         voice.release_level = level
         voice.release_at = voice.age
         voice.release_frames = _STEAL_FADE if steal else max(1, round(seconds*SR))
@@ -218,6 +219,8 @@ class RealtimeSynth:
             y += .05*p.brightness*np.sin(2*np.pi*f*2*t+phase*.2)*np.exp(-t/.055)
             y *= (1-np.exp(-t/attack))/1.22
             y *= 10**(MARIMBA_TRIM_DB/20)
+        elif p.instrument in ('pluck', 'bass', 'reed'):
+            y = palette_voice(p, t, f, phase)
         elif p.instrument in ('key', 'glass'):
             key = p.instrument == 'key'
             modes = (((1, 1, 2.65), (2, .21, 1.45), (3, .065, .8), (4, .018, .45)) if key else

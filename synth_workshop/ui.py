@@ -517,7 +517,7 @@ class Workshop:
     def update_controls(self):
         instrument = self.base_preset.instrument
         self.sliders['attack_ms'].configure(to=5000 if instrument == 'pad' else 120)
-        self.sliders['mallet'].state(['!disabled'] if instrument == 'marimba' else ['disabled'])
+        self.sliders['mallet'].state(['!disabled'] if instrument in ('marimba', 'pluck', 'bass', 'reed') else ['disabled'])
         for field, var in self.values.items():
             value = var.get()
             text = f'{value:.1f} ms' if field == 'attack_ms' else f'{value:.1f} dB' if field == 'output_db' else f'{value*100:.0f}%' if field == 'room' else f'{value:.2f}×'
