@@ -284,4 +284,3 @@ class FirstSongTests(unittest.TestCase):
         self.assertIn('no audio is played or recorded', self.guide.message.get())
         self.assertIsNone(self.guide.moment)
         self.assertFalse(self.guide.awaiting_keep)
-
