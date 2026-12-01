@@ -7,7 +7,7 @@ the filename **Moss Engine Synth.exe**. This is a standalone development preview
 
 1. Open [GitHub Releases](https://github.com/darinehughes/moss-engine-synth/releases).
    Choose the Windows ZIP attached to the desired release, such as
-   `Moss-Engine-Synth-0.27.0-Windows.zip`. GitHub's automatically generated
+   `Moss-Engine-Synth-0.28.0-Windows.zip`. GitHub's automatically generated
    “Source code” archives do **not** include the portable Python runtime.
 2. Extract the **entire ZIP** into a writable folder, for example
    `Documents\MESI`. Keep `app`, `runtime` and `user_presets` beside the EXE.
@@ -22,7 +22,7 @@ The package is an unsigned Windows x64 development build. A SHA-256 file is
 provided alongside a published ZIP. In PowerShell you can compare it with:
 
 ```powershell
-Get-FileHash -Algorithm SHA256 '.\Moss-Engine-Synth-0.27.0-Windows.zip'
+Get-FileHash -Algorithm SHA256 '.\Moss-Engine-Synth-0.28.0-Windows.zip'
 ```
 
 ## USB MIDI and sound output
@@ -56,6 +56,9 @@ On **Play**, choose a **Soundscape** below the musical controls. Play notes,
 then leave a gap to hear reverse trails and octave fragments. **Depth** changes
 the amount; **Undo soundscape** restores your earlier effects. The download
 includes original WAV demos in `Listening examples/Dream soundscapes`.
+Open **Journey...** to move toward another texture; **Pause here** holds it.
+**STOP / Esc** also pauses the move. Save my sound saves the current point;
+KEEP THAT! captures the audible journey.
 New saves use sound format 14 / FX format 6; older sounds still load. Keep backups
 if you want to return to an earlier application version.
 
@@ -67,6 +70,8 @@ The last up to 60 seconds are saved inside `user_presets/takes/Keep-.../`:
 Open **Songs & moments** at the top of the app to name, search and replay recordings,
 or trim, repeat and drag parts into a song on the graphical timeline.
 **Play song** auditions your edits; **Export song WAV** saves the result.
+**Saved songs** keeps named versions; include `takes/songs` and all original
+recordings in your backups. Copying a song JSON alone does not copy its audio.
 Older sketches open as full-length parts and get a recovery copy before editing.
 You can keep playing while it saves. Stop and idle silence preserve the recent
 moment; closing MESI discards anything you have not kept. Copy the entire

@@ -297,6 +297,7 @@ class HeadlessUIWiringTests(unittest.TestCase):
         tcl = tk.Tcl()
         original_string, original_double = tk.StringVar, tk.DoubleVar
         original_canvas, original_button, original_native_button = tk.Canvas, ttk.Button, tk.Button
+        original_combo = ttk.Combobox
         root = MagicMock(spec=tk.Tk)
         buttons = []
         def widget(kind):
@@ -307,6 +308,8 @@ class HeadlessUIWiringTests(unittest.TestCase):
                 if kind is original_canvas:
                     value.winfo_width.return_value = 640
                     value.winfo_height.return_value = 100
+                if kind is original_combo:
+                    value.current.return_value = -1  # No selected shelf entry.
                 return value
             return create
         with tempfile.TemporaryDirectory() as tmp, ExitStack() as stack:

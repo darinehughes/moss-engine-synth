@@ -868,13 +868,20 @@ class Workshop:
         self.effects.apply(FXSettings())
         self.apply_preset(factory())
 
+    def apply_soundscape_frame(self, settings):
+        self._soundscape_gesture = True
+        try:self.effects.apply(settings)
+        finally:self._soundscape_gesture = False
+
     def effects_changed(self, settings):
         self._mark_sound_edited()
-        if not getattr(self, '_applying_awesome', False):
+        gesture = getattr(self, '_soundscape_gesture', False)
+        if not getattr(self, '_applying_awesome', False) and (not gesture or self._awesome_undo is not None):
             self._clear_awesome()
-        self._stop_preview()
-        self.live.set_effects(settings)
-        self.status.set('Deep Sea effects enabled. Click Play or use connected MIDI.' if settings.enabled else 'Deep Sea effects bypassed; extra tails cleared.')
+        if not gesture:self._stop_preview()
+        if gesture:self.live.set_effects(settings, preserve_adaptive=True)
+        else:self.live.set_effects(settings)
+        if not gesture:self.status.set('Deep Sea effects enabled. Click Play or use connected MIDI.' if settings.enabled else 'Deep Sea effects bypassed; extra tails cleared.')
         self._sync_pedal()
 
     def generative_changed(self, settings):
@@ -1492,7 +1499,9 @@ class Workshop:
         self.duet_panel.prediction.set('On' if self.live.generative_settings.predictive else 'Off')
         self._sync_pedal()
         self._update_performance_status()
-        if hasattr(self,'playroom'):self.playroom.refresh()
+        if hasattr(self,'playroom'):
+            self.playroom.soundscapes.advance()
+            self.playroom.refresh()
         for action, result, error in self.controller.drain():
             if error is not None:
                 self.show_error(error)
@@ -1530,6 +1539,7 @@ class Workshop:
             self.finish_after = None
 
     def stop(self, announce=True, *, disconnect=False):
+        if getattr(self,'playroom',None) is not None:self.playroom.soundscapes.pause_travel()
         self._stop_preview()
         self.live.stop() if disconnect else self.live.silence()
         if getattr(self,'duet_panel',None) is not None:self.duet_panel.audition.set('Together')

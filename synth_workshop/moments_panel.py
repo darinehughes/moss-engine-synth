@@ -4,19 +4,80 @@ import tkinter as tk
 import re
 from tkinter import ttk, filedialog
 from .moments import MomentLibrary, SongSketch, TimelineClip
+from .song_projects import SongProjects, _duration
 from .song_timeline import SongTimeline, song_layout
 from dataclasses import replace
 from .engine import SR
 
 
-def catalog(library):
+def catalog(library, projects=None):
     rows, warnings = library.scan()
     try:
         sketch = library.read_sketch()
     except (OSError, ValueError) as error:
         sketch = None
         warnings.append('Song sketch: '+str(error))
-    return rows, warnings, sketch
+    if projects is None:return rows, warnings, sketch
+    saved, project_warnings=projects.list()
+    return rows, warnings+project_warnings, sketch, saved
+
+
+class NamedSongSaveError(RuntimeError):
+    """The working song is safe, but its separate named snapshot did not save."""
+    def __init__(self,sketch,error):
+        self.sketch=sketch
+        super().__init__('Your working arrangement is saved, but the named song could not be saved: '+str(error))
+
+
+def change_project(library, projects, action, current, active_id, selected_id, frame_counts):
+    """Worker-only shelf operations; results describe durable working state.
+
+    An incoming project is read and checked before preserving the outgoing song.
+    Backup copies are independent named entries, so changing songs is recoverable
+    even after closing MESI. No project is silently updated by timeline editing.
+    """
+    _duration(current, frame_counts)
+    previous_saved=None
+    if action in ('save','update'):
+        if action=='update':
+            if active_id is None:raise ValueError('Open a saved song, or save this as a new song first.')
+            projects.load(active_id)
+        library.save_sketch(current)
+        try:
+            project=projects.save(current,identifier=active_id if action=='update' else None,frame_counts=frame_counts)
+        except (OSError,ValueError,RuntimeError) as error:
+            raise NamedSongSaveError(current,error) from error
+        saved,warnings=projects.list()
+        return project,current,saved,warnings,None
+    if action in ('open','alternate'):
+        chosen=projects.load(selected_id)
+        _duration(chosen.sketch, frame_counts)
+    elif action!='fresh':
+        raise ValueError('Unknown saved song action.')
+    if action in ('open','alternate','fresh') and current!=SongSketch():
+        same=False
+        if active_id is not None:
+            try:same=projects.load(active_id).sketch==current
+            except (OSError,ValueError):pass
+        if not same:previous_saved=projects.save(current,frame_counts=frame_counts)
+    if action=='open':
+        project=chosen;target=chosen.sketch
+    elif action=='alternate':
+        project=projects.duplicate(selected_id,chosen.name[:68]+' (alternate)');target=project.sketch
+    elif action=='fresh':
+        project=None;target=SongSketch('My next song',bpm=current.bpm,snap=current.snap)
+    try:library.save_sketch(target)
+    except (OSError,ValueError,RuntimeError) as error:
+        # These are separate atomic files. A completed safe copy can survive a
+        # later working-file failure; report that honestly without opening it.
+        notice=''
+        if action=='alternate':
+            notice=' The named version is already saved; Refresh shows it on the shelf.'
+        elif previous_saved is not None:
+            notice=' Your previous arrangement was kept on the shelf; Refresh shows it.'
+        raise RuntimeError('Could not change the working song: '+str(error)+notice) from error
+    saved,warnings=projects.list()
+    return project,target,saved,warnings,previous_saved
 
 
 def clock_text(seconds):
@@ -27,6 +88,7 @@ class MomentsPanel:
     def __init__(self, root, app):
         self.root, self.app = root, app
         self.library = MomentLibrary(app.store.directory/'takes')
+        self.projects = SongProjects(self.library.directory/'songs')
         self.executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix='MES-moments')
         self.future = None
         self._kind = None
@@ -43,15 +105,21 @@ class MomentsPanel:
         self.rows = {}
         self.sketch = SongSketch()
         self._undo_song=[];self._redo_song=[];self._history_action='edit'
+        self._undo_project_ids=[];self._redo_project_ids=[]
+        self._projects={};self._project_ids=[];self._active_project=None
+        self._project_action=None;self._project_outgoing=None
         self._wave_request=None;self._replay_offset=0;self._song_replay=False
         self.search = tk.StringVar(root, '')
         self.name = tk.StringVar(root, '')
         self.notes = tk.StringVar(root, '')
         self.song_name = tk.StringVar(root, self.sketch.name)
+        self.project_choice = tk.StringVar(root, '')
+        self.project_status = tk.StringVar(root, 'Save a song to keep a named version. Your working arrangement saves automatically.')
         self.status = tk.StringVar(root, 'Your kept moments appear here. Nothing plays until you press Replay.')
         self.detail = tk.StringVar(root, 'Keep a moment, then give it a name you will remember.')
         self.play_status = tk.StringVar(root, 'Replay stopped. STOP / Esc always works.')
         self.search.trace_add('write', lambda *args: self.filter())
+        self.song_name.trace_add('write', lambda *args: self.controls())
 
     def build(self, parent):
         frame = self.frame = ttk.Frame(parent, padding=14, style='Card.TFrame')
@@ -86,8 +154,21 @@ class MomentsPanel:
         ttk.Label(frame,text="VOYAGER'S SONG",style='CardHeading.TLabel').grid(row=8,column=0,sticky='w')
         song=ttk.Frame(frame,style='Card.TFrame');song.grid(row=9,column=0,sticky='ew',pady=6);song.columnconfigure(1,weight=1)
         ttk.Label(song,text='Song name',style='Card.TLabel').grid(row=0,column=0,padx=(0,8))
-        ttk.Entry(song,textvariable=self.song_name).grid(row=0,column=1,sticky='ew')
+        self.song_name_entry=ttk.Entry(song,textvariable=self.song_name);self.song_name_entry.grid(row=0,column=1,sticky='ew')
         self.song_title_button=ttk.Button(song,text='Save song name',command=self.save_song_name);self.song_title_button.grid(row=0,column=2,padx=(8,0))
+        shelf=ttk.Frame(song,style='Card.TFrame');shelf.grid(row=1,column=0,columnspan=3,sticky='ew',pady=(9,0));shelf.columnconfigure(1,weight=1)
+        ttk.Label(shelf,text='Saved songs',style='Card.TLabel').grid(row=0,column=0,padx=(0,8))
+        self.project_picker=ttk.Combobox(shelf,textvariable=self.project_choice,state='readonly',width=42)
+        self.project_picker.grid(row=0,column=1,sticky='ew');self.project_picker.bind('<<ComboboxSelected>>',lambda event:self.controls())
+        self.project_picker.bind('<Return>',lambda event:self._key(self.open_project))
+        open_button=ttk.Button(shelf,text='Open song',command=self.open_project);open_button.grid(row=0,column=2,padx=(8,0))
+        project_actions=ttk.Frame(song,style='Card.TFrame');project_actions.grid(row=2,column=0,columnspan=3,sticky='w',pady=(6,0))
+        self.project_buttons={'open':open_button}
+        for key,label,callback in (('save','Save as new song',self.save_project),
+                                   ('update','Update saved song',self.update_project),('alternate','Make alternate',self.alternate_project),
+                                   ('fresh','Keep & start new',self.new_project)):
+            button=ttk.Button(project_actions,text=label,command=callback);button.pack(side='left',padx=(0,6));self.project_buttons[key]=button
+        ttk.Label(song,textvariable=self.project_status,style='Hint.TLabel',wraplength=710).grid(row=3,column=0,columnspan=3,sticky='ew',pady=(5,0))
         self.timeline=SongTimeline(frame,self);self.timeline.frame.grid(row=10,column=0,sticky='ew')
         order_holder=ttk.Frame(frame,style='Card.TFrame');self.order_holder=order_holder;order_holder.grid(row=11,column=0,sticky='ew');order_holder.columnconfigure(0,weight=1)
         self.order=ttk.Treeview(order_holder,columns=('part','length'),show='headings',height=5,selectmode='browse',style='Moment.Treeview')
@@ -151,21 +232,90 @@ class MomentsPanel:
             if key=='down':enabled=enabled and index<len(self.sketch.moments)-1
             button.state(['!disabled'] if enabled else ['disabled'])
         self.song_title_button.state(['disabled'] if busy else ['!disabled'])
+        self.song_name_entry.state(['disabled'] if busy else ['!disabled'])
         self.refresh_button.state(['disabled'] if busy else ['!disabled'])
         self.timeline.state(not busy)
+        if hasattr(self,'project_buttons'):
+            selected=self.selected_project_id()
+            active=self._projects.get(self._active_project)
+            changed=active is None or self.sketch!=active.sketch or self.song_name.get()!=active.name
+            for key,button in self.project_buttons.items():
+                enabled=not busy and self._song_loaded
+                if key in ('open','alternate'):enabled=enabled and selected is not None
+                if key=='update':enabled=enabled and active is not None and changed
+                if key=='fresh':enabled=enabled and (self.sketch!=SongSketch('My next song',bpm=self.sketch.bpm,snap=self.sketch.snap) or self.song_name.get()!=self.sketch.name)
+                button.state(['!disabled'] if enabled else ['disabled'])
+            self.project_picker.configure(state='disabled' if busy else 'readonly')
+            if active is None:
+                message='Working song saves automatically. Save as new song keeps a named version.'
+            elif changed:
+                message=f'Editing “{active.name}”. Update saved song keeps these changes; Save as new song keeps another version.'
+            else:
+                message=f'“{active.name}” is saved. Open changes the working song; your previous arrangement stays safe.'
+            self.project_status.set(message)
 
     def _submit(self, kind, function, *args):
         if self.future is not None or self._closing:return False
         self._kind=kind;self._replay_epoch=self._epoch
         self.future=self.executor.submit(function,*args)
-        self.status.set({'scan':'Finding your moments...','rename':'Saving name and notes...','sound':'Loading the sound snapshot...','replay':'Preparing replay...','sketch':'Saving your song sketch...','export':'Saving your song as audio...','wave':'Showing your moment...'}[kind])
+        self.status.set({'scan':'Finding your moments and songs...','rename':'Saving name and notes...','sound':'Loading the sound snapshot...','replay':'Preparing replay...','sketch':'Saving your song sketch...','project':'Keeping your songs safe...','export':'Saving your song as audio...','wave':'Showing your moment...'}[kind])
         self.controls();return True
 
     def refresh(self, preferred=None):
         if self._closing:return
         if preferred:self._preferred=preferred
         if self.future is not None:self._refresh_pending=True;return
-        self._submit('scan',catalog,self.library)
+        self._submit('scan',catalog,self.library,self.projects)
+
+    def selected_project_id(self):
+        if not hasattr(self,'project_picker'):return None
+        index=self.project_picker.current()
+        return self._project_ids[index] if 0<=index<len(self._project_ids) else None
+
+    def _draw_projects(self,projects,preferred=None):
+        selected=preferred or self.selected_project_id()
+        self._projects={project.identifier:project for project in projects}
+        self._project_ids=list(self._projects)
+        if not hasattr(self,'project_picker'):return
+        values=[f'{i+1}. {project.name} · {len(project.sketch.clips)} parts' for i,project in enumerate(projects)]
+        self.project_picker.configure(values=values)
+        if selected in self._projects:self.project_picker.current(self._project_ids.index(selected))
+        elif values:self.project_picker.current(0)
+        else:self.project_choice.set('')
+
+    def _change_project(self,action):
+        if self.future is not None or self._closing or not self._song_loaded:return
+        selected=self.selected_project_id()
+        if action in ('open','alternate') and selected is None:return
+        try:
+            current=replace(self.sketch,name=self.song_name.get())
+            frames={identifier:row.frames for identifier,row in self.rows.items()}
+            if self._submit('project',change_project,self.library,self.projects,action,current,self._active_project,selected,frames):
+                self._project_action=action;self._project_outgoing=current
+                self.stop_song_replay()
+        except ValueError as error:self.status.set(str(error))
+
+    def save_project(self):self._change_project('save')
+    def open_project(self):self._change_project('open')
+    def update_project(self):self._change_project('update')
+    def alternate_project(self):self._change_project('alternate')
+    def new_project(self):self._change_project('fresh')
+
+    def _remember_song(self,result,history='edit',previous=None):
+        if not hasattr(self,'_undo_project_ids'):
+            self._undo_project_ids=[None]*len(self._undo_song);self._redo_project_ids=[None]*len(self._redo_song)
+        active=getattr(self,'_active_project',None)
+        previous=self.sketch if previous is None else previous
+        if history=='undo':
+            self._undo_song.pop();self._redo_song.append(previous)
+            self._redo_project_ids.append(active);self._active_project=self._undo_project_ids.pop()
+        elif history=='redo':
+            self._redo_song.pop();self._undo_song.append(previous)
+            self._undo_project_ids.append(active);self._active_project=self._redo_project_ids.pop()
+        else:
+            self._undo_song.append(previous);self._undo_song=self._undo_song[-32:];self._redo_song.clear()
+            self._undo_project_ids.append(active);self._undo_project_ids=self._undo_project_ids[-32:];self._redo_project_ids.clear()
+        self.sketch=result;self._song_loaded=True;self.song_name.set(result.name)
 
     def filter(self):
         if not hasattr(self,'tree'):return
@@ -224,7 +374,7 @@ class MomentsPanel:
                 row=self.rows.get(clip.identifier)
                 if row is not None:total+=clip.length(row.frames)
             if total>600*SR:raise ValueError('This song is over ten minutes. Export a section before building another.')
-            if sketch==self.sketch:return
+            if sketch==self.sketch and history=='edit':return
             if sketch.clips!=self.sketch.clips:self.stop_song_replay()
             self._history_action=history
             self._submit('sketch',self.library.save_sketch,sketch)
@@ -324,6 +474,7 @@ class MomentsPanel:
             result=future.result()
             if kind in ('scan','rename'):
                 rows,warnings=result[:2];self.rows={r.identifier:r for r in rows}
+                if kind=='scan' and len(result)>3:self._draw_projects(result[3])
                 if kind=='scan' and not self._song_loaded:
                     if result[2] is not None:
                         self.sketch=result[2];self.song_name.set(self.sketch.name);self._song_loaded=True
@@ -332,11 +483,30 @@ class MomentsPanel:
                 self.filter();self._draw_song()
                 self.status.set(f'{len(rows)} moments. '+(' | '.join(warnings[:2]) if warnings else 'Choose a moment, then Replay. Names and notes do not change recordings.'))
             elif kind=='sketch':
-                if self._history_action=='undo':self._undo_song.pop();self._redo_song.append(self.sketch)
-                elif self._history_action=='redo':self._redo_song.pop();self._undo_song.append(self.sketch)
-                else:self._undo_song.append(self.sketch);self._undo_song=self._undo_song[-32:];self._redo_song.clear()
-                self.sketch=result;self._song_loaded=True;self.song_name.set(result.name);self._draw_song();self.status.set('Song saved. Undo restores your previous edit.')
+                self._remember_song(result,self._history_action)
+                self._draw_song();self.status.set('Song saved. Undo restores your previous edit.')
                 if getattr(self.app,'first_song',None) is not None:self.app.first_song.song_finished()
+            elif kind=='project':
+                project,target,projects,warnings,previous_saved=result
+                active=project.identifier if project is not None else None
+                previous=self._project_outgoing if self._project_action in ('open','alternate','fresh') else self.sketch
+                changed=target!=previous or active!=self._active_project
+                if changed:self._remember_song(target,previous=previous)
+                else:self.sketch=target;self.song_name.set(target.name)
+                self._active_project=active
+                self._draw_projects(projects,self._active_project or (previous_saved.identifier if previous_saved else None))
+                self._song_loaded=True;self._draw_song()
+                action=self._project_action
+                if action=='fresh' and not changed:message='A fresh song is already ready.'
+                elif action=='fresh':
+                    kept=previous_saved is not None or (self._undo_project_ids and self._undo_project_ids[-1] in self._projects)
+                    message='A fresh song is ready. '+('Your previous arrangement is on the saved-song shelf; Undo brings it back.' if kept else 'Undo brings back your previous arrangement.')
+                elif action=='open':message=f'Opened “{project.name}”. Undo brings back your previous arrangement.' if changed else f'“{project.name}” is already open.'
+                elif action=='alternate':message=f'“{project.name}” is ready to change. The original saved song stays as it was.'
+                else:message=f'“{project.name}” is saved on your song shelf. Timeline edits will not change that version until you update it.'
+                if previous_saved is not None and action!='fresh':message+=' Your previous arrangement was also kept on the shelf.'
+                if warnings:message+=' '+ ' | '.join(warnings[:2])
+                self.status.set(message)
             elif kind=='wave':
                 identifier,frames,peaks=result;self.timeline.waveforms[identifier]=(frames,peaks)
                 while len(self.timeline.waveforms)>64:
@@ -356,6 +526,9 @@ class MomentsPanel:
                 self.status.set('This sound is ready to play. Bring back my sound returns to your previous setup.')
             elif kind=='export':self.status.set('Song WAV saved: '+str(result))
         except (OSError, ValueError, RuntimeError) as error:
+            if kind=='project' and isinstance(error,NamedSongSaveError):
+                if error.sketch!=self.sketch:self._remember_song(error.sketch)
+                self._draw_song()
             self.status.set('Could not complete that action: '+str(error))
             if kind=='sketch' and getattr(self.app,'first_song',None) is not None:self.app.first_song.song_finished(error)
         if getattr(self.app,'first_song',None) is not None:self.app.first_song.browser_finished(kind)

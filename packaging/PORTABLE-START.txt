@@ -1,4 +1,4 @@
-MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.27.0
+MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.28.0
 Powered by MOSS!
 
 MAKE SOME MUSIC
@@ -26,7 +26,9 @@ TRY A TRIPPIER LANDSCAPE
 On Play, choose a Soundscape. Try Moss Dreamwalk for reversed swells or Night
 Lens Prism for octave fragments. Play a short phrase, then pause. Depth blends
 the space; Undo soundscape restores your previous effects. No autoplay.
-Four new landscapes and four original atmospheres are ready to explore.
+Open Journey... to head toward another texture by hand or over 8, 16 or 32
+seconds. Pause here holds it; Back to start restores the start. STOP pauses
+the journey. Echo rhythm stays steady and adaptive effects keep responding.
 Listening examples / Dream soundscapes contains WAV demos and matching sounds.
 Save my sound remembers the full setup; KEEP THAT! remembers the performance.
 
@@ -36,10 +38,11 @@ Open Songs & moments (Ctrl+M). Choose a recording, give it a name, and Add to so
 Click a part in the timeline. Drag START and END on its waveform to keep the
 best bit. Repeat it or drag parts into order. Undo edit brings changes back.
 Play song auditions your arrangement; Export song WAV saves it as audio.
-Edits save automatically. Original moments stay safe. Timing details and List
+Edits save automatically. Saved songs keeps named arrangements and alternate
+versions. Original moments stay safe. Timing details and List
 view offer precise cuts and keyboard controls when you need them.
 
-One working song can hold up to 32 parts / ten minutes. This is a continuous
+Each song can hold up to 32 parts / ten minutes. This is a continuous
 song lane; layered tracks and changing recording speed are not available yet.
 See WHAT IS NEW.md for splitting, trimming and song recovery details.
 

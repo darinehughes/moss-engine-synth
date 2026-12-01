@@ -515,16 +515,26 @@ class LivePanel:
                 self._effects_reset = True
         self.runtime.set_preset(preset)
 
-    def set_effects(self, settings):
+    def set_effects(self, settings, *, preserve_adaptive=False):
+        target = settings
+        if preserve_adaptive:
+            # Continuous performance gestures must publish the learned response
+            # with their new base, not erase it on every UI tick. Configure on
+            # Tk's thread before publishing one final audio-thread target.
+            self._configure_generative(base_fx=settings)
+            snapshot = self.generative.snapshot()
+            if (snapshot.settings == self.generative_settings and snapshot.base_fx == settings
+                    and (self.generative_settings.adaptive or self.generative_settings.predictive_fx)):
+                target = snapshot.effective_fx
         with self._effects_lock:
             self._effects_settings = settings
-            self._effective_fx = settings
-            self._effects_pending = settings
+            self._effective_fx = target
+            self._effects_pending = target
             if not settings.enabled:
                 self._effects_reset = True
-        self._configure_generative()
+        if not preserve_adaptive:self._configure_generative()
 
-    def _configure_generative(self):
+    def _configure_generative(self, *, base_fx=None):
         # The editable tempo box may be temporarily blank while typing. FX
         # controls and recovery must still work; use the last accepted tempo.
         try:
@@ -533,7 +543,7 @@ class LivePanel:
                 raise ValueError('Tempo is outside the supported range.')
         except (ValueError, tk.TclError):
             bpm = self.runtime.arp.bpm
-        self.generative.configure(self.generative_settings, base_fx=self._effects_settings,
+        self.generative.configure(self.generative_settings, base_fx=self._effects_settings if base_fx is None else base_fx,
                                   bpm=bpm, division=self.division.get())
 
     def set_duet(self, settings):

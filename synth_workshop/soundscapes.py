@@ -42,7 +42,7 @@ DEPTH_FIELDS = ('reverb', 'delay', 'bloom', 'drift', 'mist', 'reverse', 'prism')
 
 
 def choose_soundscape(current, name):
-    if not isinstance(current, FXSettings) or name not in SOUNDSCAPES:
+    if not isinstance(current, FXSettings) or type(name) is not str or name not in SOUNDSCAPES:
         raise ValueError('Choose a soundscape from the list.')
     scene = SOUNDSCAPES[name]
     return replace(current, enabled=True, **{key: getattr(scene, key) for key in SPACE_FIELDS})
