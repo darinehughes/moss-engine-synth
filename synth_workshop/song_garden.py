@@ -75,7 +75,7 @@ def tick(b,beat,held,plan):
     b._band_joined=driving
     if joining:
         b._refresh=True;b._band_join_until=b._clock+round(2*beat)
-    if driving and b._clock<b._band_join_until:performance.label='Band: joining your theme'
+    if driving and b._clock<b._band_join_until and not performance.returning:performance.label='Band: joining your theme'
     touch=performance.velocity if driving else b._velocity
     new_input=b._source_revision!=b._voiced_revision
     refresh=b._refresh or (position%2==0 and new_input)

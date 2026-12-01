@@ -1,4 +1,4 @@
-MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.39.0
+MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.40.0
 Powered by MOSS!
 
 Return your audio system to its NORMAL listening level before playing.
@@ -20,6 +20,12 @@ resume in this session. Your music stays safe. See WHAT IS NEW.md.
    compare with your original, and adjust its mix. Undo restores the original.
 4. Enjoyed a moment? Press KEEP THAT! (Ctrl+K) to remember your recent playing.
    Playing tools / Save my sound remembers settings without a performance.
+
+FIND THE GROOVE AGAIN
+
+After a jam, leave space and return to the same rhythm. A few matching
+notes bring the band back into your established groove sooner. A different
+rhythm develops fresh. Stop clears this short-term memory.
 
 SUPPORT THE GROOVE, EXPLORE THE GAPS
 
