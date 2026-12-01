@@ -24,7 +24,7 @@ class PerformancePanel:
         self.frame.grid(row=1,column=0,sticky='ew')
         self.frame.columnconfigure(0,weight=1)
         top=ttk.Frame(self.frame,style='Card.TFrame');top.grid(row=0,column=0,sticky='ew')
-        ttk.Label(top,text='PERFORMANCE SCENES',style='CardHeading.TLabel').pack(side='left',padx=(0,12))
+        ttk.Label(top,text='FIND YOUR SOUND',style='CardHeading.TLabel').pack(side='left',padx=(0,12))
         self.combo=ttk.Combobox(top,values=tuple(s.name for s in self.scenes),textvariable=self.choice,state='readonly',width=26)
         self.combo.pack(side='left');self.combo.bind('<<ComboboxSelected>>',self.load)
         ttk.Button(top,text='Hear this scene',command=self.hear).pack(side='left',padx=8)
@@ -45,7 +45,7 @@ class PerformancePanel:
         role=ttk.Frame(self.frame,style='Card.TFrame');role.grid(row=3,column=0,sticky='w',pady=4)
         panel=self.app.duet_panel
         for label,var,options,width in (
-            ('Companion role',panel.behavior,BEHAVIORS,15),
+            ('Play alongside me',panel.behavior,BEHAVIORS,15),
             ('Key',panel.key,KEYS,3),('Scale',panel.scale,tuple(SCALES),16)):
             ttk.Label(role,text=label,style='Card.TLabel').pack(side='left',padx=(0,4))
             select=ttk.Combobox(role,textvariable=var,values=options,state='readonly',width=width)

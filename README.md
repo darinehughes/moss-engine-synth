@@ -11,12 +11,12 @@ melodies, build drum grooves and improvise with a generative partner, all on one
 scrolling stomp-pedal board. MESI runs independently of Pantheon and never edits
 the game's worlds, saves or assets.
 
-**[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.24.0](MY-MOMENTS-0.24.0.md)**
+**[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.25.0](SONG-TIMELINE-0.25.0.md)**
 
 ## Start making music
 
-New installations open in **Hearth Playroom**. Choose one of twelve **Performance
-Scenes**, play a key, and shape it with **Tone, Space, Motion and Companion**.
+Start on **Play**. Under **Find your sound**, choose one of twelve musical
+starting points, play a key, and shape it with **Tone, Space, Motion and Companion**.
 **Hear this scene** plays an example; **Your turn** follows your own playing.
 Choose **Answer me**, **Support me** or **Build with me** for a clear musical role.
 
@@ -27,16 +27,18 @@ adjust its mix. Press **KEEP THAT! / Ctrl+K** below the piano to save the last
 60 seconds as WAV, editable multitrack MIDI and a complete sound snapshot.
 **Save my sound** saves the setup without a performance.
 
-Open **My moments** (or **Ctrl+M**) to browse, name, search and replay those takes.
-Use **Add to sketch** to put moments in song order, then **Play sketch** or
-**Export song WAV**. Your working order saves automatically; originals stay intact.
+Open **Songs & moments** (or **Ctrl+M**) and choose **Add to song**. Trim the best
+bit on its waveform, press **Repeat**, and drag parts into order on the timeline.
+**Split here**, **Undo edit**, and **Redo** help shape the song safely. Press
+**Play song** or **Export song WAV** when ready. Edits save automatically and
+original recordings stay intact. Detailed timing stays tucked away until needed.
 
 Choose **Build a groove** for a ready-made 3/4 melody and drums, or **Meet your
 duet** to hear a complementary part and then hand it your own melody. Setup
 selection is silent; each has a clearly named Play button. **STOP / Escape**
 clears all parts and leaves MIDI ready.
 
-**Full workshop** opens every editor. Switching views preserves your work, and
+**More controls** opens every sound editor. Switching views preserves your work, and
 MESI remembers your preferred view. See the [Playroom guide](PLAYROOM-0.20.0.md).
 
 The portable Windows ZIP includes its private Python runtime. Extract everything

@@ -7,21 +7,21 @@ the filename **Moss Engine Synth.exe**. This is a standalone development preview
 
 1. Open [GitHub Releases](https://github.com/darinehughes/moss-engine-synth/releases).
    Choose the Windows ZIP attached to the desired release, such as
-   `Moss-Engine-Synth-0.24.0-Windows.zip`. GitHub's automatically generated
+   `Moss-Engine-Synth-0.25.0-Windows.zip`. GitHub's automatically generated
    “Source code” archives do **not** include the portable Python runtime.
 2. Extract the **entire ZIP** into a writable folder, for example
    `Documents\MESI`. Keep `app`, `runtime` and `user_presets` beside the EXE.
 3. Double-click **Moss Engine Synth.exe**. No separate Python installation,
    administrator access, account or internet connection is required to play.
-4. In **Hearth Playroom**, choose a **Performance Scene** and play a piano key.
-   **Hear this scene** plays an example; **Your turn** hands the companion to you. **Full workshop** opens every editor.
+4. Open **Play**, choose a starting point under **Find your sound**, and play a piano key.
+   **Hear this scene** plays an example; **Your turn** hands the companion to you. **More controls** opens every editor.
    Setup selection itself is silent. **STOP / Esc** clears notes and tails.
 
 The package is an unsigned Windows x64 development build. A SHA-256 file is
 provided alongside a published ZIP. In PowerShell you can compare it with:
 
 ```powershell
-Get-FileHash -Algorithm SHA256 '.\Moss-Engine-Synth-0.24.0-Windows.zip'
+Get-FileHash -Algorithm SHA256 '.\Moss-Engine-Synth-0.25.0-Windows.zip'
 ```
 
 ## USB MIDI and sound output
@@ -54,8 +54,10 @@ This check opens no GUI or audio/MIDI device. If normal launch fails, use:
 Press **KEEP THAT!** below the piano, or **Ctrl+K**, after a moment you like.
 The last up to 60 seconds are saved inside `user_presets/takes/Keep-.../`:
 `performance.wav`, `performance.mid`, `sound.json` and a timing report.
-Open **My moments** at the top of the app to name, search and replay recordings,
-or arrange them into a song sketch and export its WAV.
+Open **Songs & moments** at the top of the app to name, search and replay recordings,
+or trim, repeat and drag parts into a song on the graphical timeline.
+**Play song** auditions your edits; **Export song WAV** saves the result.
+Older sketches open as full-length parts and get a recovery copy before editing.
 You can keep playing while it saves. Stop and idle silence preserve the recent
 moment; closing MESI discards anything you have not kept. Copy the entire
 `user_presets` folder when updating, including its `takes` subfolder.

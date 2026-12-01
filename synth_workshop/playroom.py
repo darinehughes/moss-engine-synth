@@ -110,7 +110,7 @@ class PlayRoom:
             button=ttk.Button(chords,text=label,command=lambda note=note,shape=shape:self.chord(note,shape))
             button.pack(side='left',padx=3); self.chord_buttons.append(button)
         shape=ttk.Frame(card,style='Card.TFrame'); shape.grid(row=8,column=0,sticky='ew',pady=4); shape.columnconfigure(1,weight=1)
-        ttk.Label(shape,text='Instrument level',style='Card.TLabel').grid(row=0,column=0,sticky='w',padx=(0,8))
+        ttk.Label(shape,text='Volume',style='Card.TLabel').grid(row=0,column=0,sticky='w',padx=(0,8))
         ttk.Scale(shape,from_=-48,to=-6,variable=self.app.values['output_db'],command=lambda value:self.app.control_changed('output_db')).grid(row=0,column=1,sticky='ew')
         ttk.Label(shape,textvariable=self.level_text,style='Card.TLabel',width=9).grid(row=0,column=2,padx=(8,0))
         from .pedal_ui import PedalSwitch
@@ -132,11 +132,11 @@ class PlayRoom:
         ttk.Label(awesome_controls,textvariable=self.app.awesome_take,style='CardAccent.TLabel').grid(row=2,column=0,columnspan=3,sticky='w')
         ttk.Label(awesome_controls,text='Bloom, grit, pulse and space. Compare, adjust the mix, then KEEP THAT! below the piano.',style='Hint.TLabel',wraplength=740).grid(row=3,column=0,columnspan=3,sticky='w')
         keep=ttk.Frame(card,style='Card.TFrame'); keep.grid(row=10,column=0,sticky='w',pady=(12,8))
-        for title,command in (('Save my sound...',self.app.save_pipeline),('Load sound...',self.load),('Undo setup change',self.restore),('Open full workshop',lambda:self.app.set_workspace('Workshop'))):
+        for title,command in (('Save my sound...',self.app.save_pipeline),('Load sound...',self.load),('Undo setup change',self.restore),('More sound controls',lambda:self.app.set_workspace('Workshop'))):
             button=ttk.Button(keep,text=title,command=command)
             button.pack(side='left',padx=(0,8))
             if title=='Undo setup change':self.restore_button=button
-        ttk.Label(card,text='Save my sound keeps the setup. KEEP THAT! saves your recent playing into user_presets/takes. No recording to arm.',style='Hint.TLabel',wraplength=740).grid(row=11,column=0,sticky='w',pady=4)
+        ttk.Label(card,text='Save my sound remembers the sound. KEEP THAT! remembers your playing. Find it in Songs & moments.',style='Hint.TLabel',wraplength=740).grid(row=11,column=0,sticky='w',pady=4)
         ttk.Label(card,textvariable=self.connection,style='Hint.TLabel',wraplength=740).grid(row=12,column=0,sticky='w',pady=4)
         ttk.Button(card,text='No sound? / Connect a keyboard',command=self.toggle_help).grid(row=13,column=0,sticky='w')
         self.help=ttk.Frame(card,style='Card.TFrame')
@@ -234,7 +234,7 @@ class PlayRoom:
         self.undo.configure(state='normal' if self.app._awesome_undo is not None else 'disabled')
         self.restore_button.configure(state='normal' if getattr(self.app,'_recovery_sound',None) is not None else 'disabled')
         self.performance.refresh()
-        self.level_text.set(f"{self.app.values['output_db'].get():.1f} dB")
+        self.level_text.set(f"{10**((self.app.values['output_db'].get()+6)/20)*100:.0f}%")
         live=self.app.live
         visible=live.duet_settings.enabled
         if visible!=self._carry_visible:

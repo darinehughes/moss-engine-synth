@@ -4,6 +4,7 @@ Catalog scans, WAV reads and exports run on the browser worker. Display names
 live in small sidecars; original Keep folders and their audio/MIDI never move.
 """
 from dataclasses import dataclass
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 import json
@@ -59,13 +60,72 @@ class Moment:
 
 
 @dataclass(frozen=True)
+class TimelineClip:
+    identifier: str
+    start: int = 0
+    end: int | None = None
+    repeats: int = 1
+
+    def __post_init__(self):
+        checked_ids((self.identifier,))
+        if type(self.start) is not int or not 0 <= self.start < 60*SR:
+            raise ValueError('Choose a start within the moment.')
+        if self.end is not None and (type(self.end) is not int or not self.start < self.end <= 60*SR):
+            raise ValueError('The end must come after the start, within the moment.')
+        if type(self.repeats) is not int or not 1 <= self.repeats <= 16:
+            raise ValueError('A part can play 1–16 times.')
+
+    def bounds(self, frames):
+        end = frames if self.end is None else self.end
+        if not 0 <= self.start < end <= frames:
+            raise ValueError('This part extends beyond its recording. Restore the recording or trim the part again.')
+        return self.start, end
+
+    def length(self, frames):
+        start, end = self.bounds(frames)
+        return (end-start)*self.repeats
+
+
+@dataclass(frozen=True)
 class SongSketch:
     name: str = 'My first song sketch'
     moments: tuple = ()
+    clips: tuple = ()
+    bpm: float = 96.
+    snap: bool = False
 
     def __post_init__(self):
         object.__setattr__(self, 'name', checked_text(self.name, 80))
         object.__setattr__(self, 'moments', checked_ids(self.moments))
+        if type(self.clips) is not tuple or len(self.clips)>MAX_CLIPS or any(not isinstance(c,TimelineClip) for c in self.clips):
+            raise ValueError('A song can contain up to 32 parts.')
+        clips = self.clips or tuple(TimelineClip(i) for i in self.moments)
+        ids = tuple(c.identifier for c in clips)
+        if self.moments and self.moments != ids:
+            raise ValueError('Song references do not match its parts.')
+        from .sequencer import checked_tempo
+        checked_tempo(self.bpm)
+        if type(self.snap) is not bool:
+            raise ValueError('Choose whether to snap edits to the beat.')
+        object.__setattr__(self,'clips',clips)
+        object.__setattr__(self,'moments',ids)
+
+    def with_clips(self, clips):
+        return replace(self,moments=(),clips=tuple(clips))
+
+
+def split_part(clip, at, frames):
+    """Split at an arrangement-frame offset, preserving all repeated material."""
+    start,end=clip.bounds(frames);length=end-start
+    if type(at) is not int or not 0<at<length*clip.repeats:
+        raise ValueError('Click inside a part before splitting it.')
+    whole,part=divmod(at,length);pieces=[]
+    if whole:pieces.append(replace(clip,repeats=whole))
+    if part:
+        pieces += [TimelineClip(clip.identifier,start,start+part),TimelineClip(clip.identifier,start+part,end)]
+    remaining=clip.repeats-whole-bool(part)
+    if remaining:pieces.append(replace(clip,repeats=remaining))
+    return tuple(pieces)
 
 
 @dataclass(frozen=True)
@@ -186,9 +246,18 @@ class MomentLibrary:
         if not self._regular(path, optional=True):
             return SongSketch()
         data = self._json(path)
-        if type(data) is not dict or set(data) != {'version', 'name', 'moments'} or type(data['version']) is not int or data['version'] != 1:
+        if type(data) is not dict or type(data.get('version')) is not int:
             raise ValueError('Unknown song sketch format.')
-        return SongSketch(data['name'], checked_ids(data['moments']))
+        if data['version']==1 and set(data)=={'version','name','moments'}:
+            return SongSketch(data['name'], checked_ids(data['moments']))
+        if data['version']!=2 or set(data)!={'version','name','clips','bpm','snap'} or type(data['clips']) is not list or len(data['clips'])>MAX_CLIPS:
+            raise ValueError('Unknown song timeline format.')
+        clips=[]
+        for entry in data['clips']:
+            if type(entry) is not dict or set(entry)!={'moment','start','end','repeats'}:
+                raise ValueError('Incomplete song part.')
+            clips.append(TimelineClip(entry['moment'],entry['start'],entry['end'],entry['repeats']))
+        return SongSketch(data['name'],clips=tuple(clips),bpm=data['bpm'],snap=data['snap'])
 
     def save_sketch(self, sketch):
         if not isinstance(sketch, SongSketch):
@@ -197,21 +266,33 @@ class MomentLibrary:
         self.guard._directory_ready(create=True)
         path = self.directory/'song-sketch.json'
         self._regular(path, optional=True)
-        data = dict(version=1, name=sketch.name, moments=list(sketch.moments))
+        # Preserve the original v1 document once, before its first timeline save.
+        if path.exists():
+            previous=self._json(path)
+            backup=self.directory/'song-sketch-before-timeline.json'
+            if type(previous) is dict and type(previous.get('version')) is int and previous.get('version')==1:
+                if not self._regular(backup,optional=True):atomic_write(backup,path.read_bytes())
+        data = dict(version=2, name=sketch.name, clips=[dict(moment=c.identifier,start=c.start,end=c.end,repeats=c.repeats) for c in sketch.clips],bpm=sketch.bpm,snap=sketch.snap)
         atomic_write(path, (json.dumps(data, ensure_ascii=False, indent=2)+'\n').encode('utf-8'))
         return sketch
 
     def prepare(self, identifiers):
-        identifiers = checked_ids(identifiers)
-        if not identifiers:
+        if isinstance(identifiers,SongSketch):parts=identifiers.clips
+        else:parts=tuple(TimelineClip(i) for i in checked_ids(identifiers))
+        if not parts:
             raise ValueError('Choose a moment or add moments to your song sketch first.')
         cache, clips, total = {}, [], 0
-        for identifier in identifiers:
-            if identifier not in cache:
-                row, _ = self._describe(identifier)
-                path, info = self._audio_path(identifier)
-                audio, rate = sf.read(path, frames=info.frames+1, dtype='float32', always_2d=True)
-                if rate != SR or len(audio) != info.frames:
+        for part in parts:
+            path, info = self._audio_path(part.identifier)
+            start,end=part.bounds(info.frames)
+            total+=(end-start)*part.repeats
+            if total>MAX_SECONDS*SR:
+                raise ValueError('Keep one song under ten minutes; export a section before starting another.')
+            key=(part.identifier,start,end)
+            if key not in cache:
+                row, _ = self._describe(part.identifier)
+                audio, rate = sf.read(path, start=start, frames=end-start, dtype='float32', always_2d=True)
+                if rate != SR or len(audio) != end-start:
                     raise ValueError('The recording changed while loading. Refresh and try again.')
                 validate_audio(audio)
                 # Short edge fades avoid clicks at retrospective cut points.
@@ -221,13 +302,20 @@ class MomentLibrary:
                     audio[:count] *= ramp[:, None]
                     audio[-count:] *= ramp[::-1, None]
                 audio.flags.writeable = False
-                cache[identifier] = ReplayClip(identifier, row.name, audio)
-            clip = cache[identifier]
-            total += len(clip.audio)
-            if total > MAX_SECONDS*SR:
-                raise ValueError('Keep one song sketch under ten minutes; split longer songs into separate exports.')
-            clips.append(clip)
+                cache[key] = ReplayClip(part.identifier, row.name, audio)
+            clips.extend((cache[key],)*part.repeats)
         return tuple(clips)
+
+    def waveform(self, identifier):
+        """Small peak envelope for drawing, computed off the UI/audio threads."""
+        path,info=self._audio_path(identifier)
+        audio,rate=sf.read(path,frames=info.frames,dtype='float32',always_2d=True)
+        if rate!=SR or len(audio)!=info.frames:raise ValueError('The recording changed. Refresh and try again.')
+        validate_audio(audio)
+        mono=audio.mean(axis=1);count=min(640,len(mono))
+        edges=np.linspace(0,len(mono),count+1,dtype=np.int64)
+        peaks=tuple((float(mono[a:b].min()),float(mono[a:b].max())) for a,b in zip(edges[:-1],edges[1:]))
+        return identifier,info.frames,peaks
 
     def export(self, identifiers, destination):
         destination = Path(destination).absolute()

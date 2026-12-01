@@ -190,10 +190,10 @@ class Workshop:
         header=ttk.Frame(navigation);header.pack(side='top',fill='x',pady=(0,5))
         modes=ttk.Frame(navigation);modes.pack(side='top',fill='x',pady=(0,5))
         self.workspace_buttons={}
-        for key,label in (('Playroom','Hearth Playroom'),('Workshop','Full workshop')):
+        for key,label in (('Playroom','Play'),('Workshop','More controls')):
             button=ttk.Button(modes,text=label,command=lambda key=key:self.set_workspace(key))
             button.pack(side='left',padx=(0,8));self.workspace_buttons[key]=button
-        ttk.Button(modes,text='My moments',command=lambda:self.show_page('moments')).pack(side='left',padx=(0,8))
+        ttk.Button(modes,text='Songs & moments',command=lambda:self.show_page('moments')).pack(side='left',padx=(0,8))
         shortcuts=ttk.Frame(navigation);shortcuts.pack(side='top',fill='x')
         self.workshop_shortcuts=shortcuts
         ttk.Label(header, text='MOSS ENGINE  /  POWERED BY MOSS', style='Eyebrow.TLabel').pack(side='left')
@@ -205,7 +205,7 @@ class Workshop:
         theme_choice = ttk.Combobox(header, textvariable=self.theme, values=tuple(THEMES), state='readonly', width=11)
         theme_choice.pack(side='right')
         theme_choice.bind('<<ComboboxSelected>>', lambda event: self.apply_theme())
-        ttk.Label(header, text='Finish', style='Muted.TLabel').pack(side='right', padx=8)
+        ttk.Label(header, text='Look', style='Muted.TLabel').pack(side='right', padx=8)
         text_choice=ttk.Combobox(header,textvariable=self.text_size,values=('Standard','Larger labels'),state='readonly',width=13)
         text_choice.pack(side='right',padx=(8,0));text_choice.bind('<<ComboboxSelected>>',lambda event:self.set_readability())
         ttk.Label(header,text='Text',style='Muted.TLabel').pack(side='right',padx=(8,0))
@@ -603,6 +603,7 @@ class Workshop:
 
     def apply_theme(self):
         colors = self.colors = THEMES[self.theme.get()]
+        if getattr(self,'moments',None) is not None:self.moments.timeline.set_theme(colors)
         self.sequence_panel.set_theme(colors)
         self.drum_panel.set_theme(colors)
         self.root.configure(background=colors['bg'])

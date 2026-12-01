@@ -1,181 +1,69 @@
-MY MOMENTS / 0.24.0
-
-Open My moments at the top, or press Ctrl+M. Browse your kept takes, save names
-and notes, replay recordings, or recall their sounds. Browsing never autoplays.
-Add moments to Voyager's Song Sketch, reorder or repeat them, then Play sketch
-or Export song WAV. The working order saves automatically. Originals stay intact.
-Stop / Esc or a new MIDI note returns to live playing. Copy all of user_presets,
-including takes, when updating. See WHAT IS NEW.md for details and current limits.
-
-MAKE AWESOME + KEEP THAT! / 0.23.0
-
-MAKE AWESOME and KEEP THAT! stay below the piano in both views.
-Awesome now explores bloom, drive, pulse and space. In Playroom choose a named
-direction, compare the original and adjust the mix. Undo restores the original.
-KEEP THAT! / Ctrl+K saves up to 60 seconds of recent playing as WAV, multitrack
-MIDI and a sound snapshot in user_presets/takes. No recording to arm. Stop
-preserves the recent moment; closing discards anything you haven't saved.
-Keep the entire user_presets folder, including takes, when updating.
-See WHAT IS NEW.md for capture limits and MIDI import details.
-
-PERFORMANCE SCENES / 0.22.0
-
-Choose a scene at the top of Hearth Playroom, then play a key. Try Pip Answers:
-play three notes and release; the glass partner answers in the gap. Hear this
-scene plays a prepared example; Your turn hands it back to your keyboard.
-Tone / Space / Motion / Companion shape the actual saved sound. Companion zero
-keeps you solo. Answer me waits for gaps; Support me follows your harmony;
-Build with me gradually adds bass pickups. STOP / Escape always ends playback.
-New complete sounds use schema 13; versions 1-12 load with their old behavior.
-See WHAT IS NEW.md for the twelve scenes and remaining acceptance checks.
-
-COMPANION CONTINUATION / 0.21.0
-
-In Hearth Playroom: Meet your duet > Your turn > After input stops > Until Stop.
-Play a phrase, then release the keys and let the companion carry on. New notes
-steer it again. STOP / Escape always ends it. Short reply remains the default;
-1 bar and 4 bars provide finite replies. Full workshop > Duet has the same control.
-New complete sounds use schema 12; earlier sounds load with their old behavior.
-Code is MIT-licensed; art/branding have separate terms. See LICENSE,
-LICENSING.md, PANTHEON-ASSETS.md and WHAT IS NEW.md.
-
-HEARTH PLAYROOM / 0.20.0
-
-New installations open in Hearth Playroom. Press Play a phrase, click the piano,
-or try a chord. No MIDI controller is required. Build a groove and Meet your duet
-prepare examples silently; press their Play buttons to listen. Your turn lets
-the duet follow your own melody. STOP / Escape always clears playback.
-Full workshop opens all editors. Switching views keeps your work and remembers
-your preferred view. Save my sound keeps settings; audio export is in Workshop.
-See WHAT IS NEW.md and WINDOWS-INSTALL.md.
-
-HEARTH PATHS / 0.19.0
-
-Click Start or press F1 for three silent guided setups, full-sound recovery,
-current performance status and a direct numeric parameter editor. Drums and
-Sequence include text step controls. Text > Larger labels and Finish > High
-contrast improve readability. The piano supports Left/Right then Enter/Space.
-Screen-reader interoperability remains unverified. See WHAT IS NEW.md and
-WINDOWS-INSTALL.md. The executable retains the name Moss Engine Synth.exe.
-
-MOSS ENGINE SYNTH - WINDOWS x64 PORTABLE PREVIEW
+MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.25.0
 Powered by MOSS!
 
-PANTHEON PEDALBOARD / 0.18.0
+MAKE SOME MUSIC
 
-Sound is Hearth Workshop; Sequence is Voyager's Chart; Duet is Hearth Companion;
-Generative is Night Lens; MIDI is Listening Gate. Drowned Horizon is the renamed
-Deep Sea Space pedal. Factory sounds and patterns have new display names, with
-the same stored settings and sound. The shortcut order matches the board and
-there is one Note prediction switch in Night Lens. All controls remain on the
-scrolling front panel; keyboard and Stop stay fixed. See WHAT IS NEW.md in the
-portable folder or PANTHEON-UI-0.18.0.md in the source for the name-change guide.
+1. Extract the whole ZIP into a writable folder. Keep app and runtime beside
+   Moss Engine Synth.exe, then double-click that EXE. Python is included.
+2. Open Play. Under Find your sound, choose a starting point and play a key.
+   Click the piano or use your USB MIDI keyboard. Hear this scene plays an
+   example; Your turn lets the companion follow you.
+3. Shape the sound with Tone, Space, Motion and Companion. Try MAKE AWESOME,
+   compare with your original, and adjust its mix. Undo restores the original.
+4. Enjoyed a moment? Press KEEP THAT! (Ctrl+K) to remember your recent playing.
+   Save my sound remembers the sound settings without a performance.
 
+Nothing plays until you play a note or press a Play button. STOP / Esc stops
+all parts and effects; your MIDI keyboard stays ready for the next idea.
 
-NEW: THE BROKEN CHOIR DRUM MACHINE
+MAKE A SONG
 
-Open Drums, choose Bram's Table / 3/4, Load rhythm, then Play drums. Seven original
-percussion pads and six rhythms are named for Pantheon characters and places.
-Click steps to toggle, right-click for accents, M to mute a lane. Play Together
-starts drums and the melodic sequence on a shared downbeat. Save Sound keeps it
-all. Drums WAV / Together WAV / Drums MIDI export your rhythm. Stop remains fixed.
-See WHAT IS NEW.md in the portable folder or BROKEN-CHOIR-0.17.0.md in the source.
+Open Songs & moments (Ctrl+M). Choose a recording, give it a name, and Add to song.
+Click a part in the timeline. Drag START and END on its waveform to keep the
+best bit. Repeat it or drag parts into order. Undo edit brings changes back.
+Play song auditions your arrangement; Export song WAV saves it as audio.
+Edits save automatically. Original moments stay safe. Timing details and List
+view offer precise cuts and keyboard controls when you need them.
 
-1. Extract the whole ZIP to a writable folder. Keep app and runtime beside the EXE.
-2. Double-click Moss Engine Synth.exe. Python is included; no separate install is needed.
-3. Play MIDI notes or click the keyboard. Stop / Escape clears notes and effects.
-4. Press Make Awesome, compare with your original, then Save Sound to keep everything.
+One working song can hold up to 32 parts / ten minutes. This is a continuous
+song lane; layered tracks and changing recording speed are not available yet.
+See WHAT IS NEW.md for splitting, trimming and song recovery details.
 
-Mamajuloosa's Pressure Cooker is the new compressor at the top of FX. Start with
-Hearth Simmer, then lower Threshold for more reduction. Ratio sets the squeeze;
-Parallel mix restores the original attack. The live readout shows reduction
-before makeup and mix; offline key previews do not drive that meter. It starts
-bypassed in existing sounds. See WHAT IS NEW.md for lore links and controls.
+FIND YOUR WAY
 
-The main view is one scrolling pedalboard. Tone, Space, Motion and Level are your
-everyday controls. Scroll down to all details, including the branded FX pedals:
-Moss Fuzz, Bram's Breakfast (tremolo), Angler's Delay and Deep Sea Space. PitGoat
-Drive! is a recipe inside Moss Fuzz. The top buttons jump to sections; Pedal
-returns to the top. Keyboard, tempo, arp and Stop remain fixed below. Make Awesome chooses a treatment; pressing again explores another.
-Awesome mix fades that treatment from Dry to Full; Compare restores Original FX.
-Save Sound also adds a complete copy to the Sound Library selector for quick recall.
-Instrument-only presets remain under Edit / Sound.
+Play is the simple front page. More controls opens the whole stomp-pedal board:
+sounds, effects, drums, sequencer, duet and generative controls. Switching views
+keeps your work. Tone, Space, Motion and Companion remain your everyday controls.
+Use Text > Larger labels or Look > High contrast for easier reading.
 
-Sound Library includes 27 Factory sounds across all seven instruments, from the
-approved dry marimba to fuzz, tremolo, wide delays, deep ambience and prediction.
-The hint below the pedal tells you how to try each sound. Factory and Saved entries
-stay separate; saving your own version never overwrites the factory original.
-Loading a sound clears the previous notes and tails and never starts playback.
+NO SOUND?
 
-Sequence jumps to the graphical piano roll. Choose one of 13 patterns, then
-Load pattern. Try Lantern Waltz / 3/4 first. Loading is silent and undoable.
-Meters: 4/4 (16 steps), 3/4 or 6/8 (12), 5/4 (20), 7/8 (14). The selected step
-division sets loop length in bars; BPM always counts quarter notes. MIDI export
-includes the time signature. Changing meter trims/pads steps; Undo recovers them. Click to add notes, drag to move
-them, right-click to erase, and drag the velocity bars. Undo/Redo restore edits.
-Fit notes and the octave buttons change the view. Editing is silent. Play Sequence starts its loop; Stop / Esc stops
-it. Moss Motor and Glass Constellation include showcase patterns. Save Sound keeps
-the steps, voice, FX, arp and generative settings together. Sequence WAV/MIDI export
-saves one cycle. Oracle Garden includes hand-authored demo prediction statistics;
-it continues learning from your playing. See WHAT IS NEW.md for the sound guide.
+Connect your USB MIDI keyboard before starting MESI. The app reconnects to your
+remembered input or the first available one. Try an on-screen piano key first.
+On Play, open No sound? / Connect a keyboard for help. More controls > MIDI lets
+you choose an input or audio output. STOP / Esc is always available.
+See WINDOWS-INSTALL.md for connection help and quiet package diagnostics.
 
-Eight new improvisation presets start at Moss Co-Pilot. Hold a chord to give the
-predictive arp its harmony, then change notes or phrasing to steer it. Afterglow
-Reply and Patient Ocean have Latch ON: they continue after key release until a
-new chord replaces the old one or you press Stop / Esc. Listening Room and Future
-Bloom keep arp off so you can play the melody through performance-sensitive FX.
+KEEP YOUR MUSIC WHEN UPDATING
 
-Duet adds a separate improvising instrument alongside your unchanged melody.
-Open Duet, choose On, set your key/scale and Follow: My playing or Sequencer.
-For Sequencer, press Play Sequence. The panel shows the source and added notes. Turning Duet on enables
-Prediction and switches Arp off; enabling Arp switches Duet off. The partner uses
-the main BPM and leaves more space during busy playing. Stop / Esc clears both
-parts and keeps MIDI ready. Try Wood and Lantern, Glass and Moss, or Reed and Tide.
-WAV preview export includes both instruments; MIDI export is a melody guide only.
-For fuller backing choose Mode: Chords & bass, or load Lantern Ensemble / Midnight
-Ensemble. Chords follow your recent melody, with smooth
-voicings and an independent bass. Follow: Sequencer uses its meter; My playing
-uses four quarter-note beats per bar. Higher How busy adds bass pickups; Adventure
-lets learned interval forecasts influence harmony. Choose the key yourself.
-Save Sound includes all duet settings. New sounds use format 11; older MES versions
-cannot read them. Formats 1-10 still load; old sequences become 4/4.
+Close MESI and extract the new ZIP into a separate folder. Copy the entire
+user_presets folder from your previous version, including takes. Keep a backup
+and the previous release until you have checked the new one. Sounds you saved
+elsewhere should also be backed up. Older song sketches open automatically;
+the first timeline edit keeps a recovery copy of the original sketch.
 
-Try the three examples in Duet. Play this example loads and loops its pattern.
-Compare Lead only / Partner only / Together, then change controls as it plays.
-Restore my sound returns your previous complete setup. Example 3 uses a clearly
-labelled prepared prediction model: the same E is harmonized as C major with
-Prediction Off and A minor with it On. This demonstrates influence, not certainty.
-Listen is temporary and is not saved; Stop returns it to Together. Key / voice /
-mode edits now resume an active part. Prediction changes reach the next partner
-step; normal chord changes follow the bar. Pattern edits play on the next loop.
-Sequence WAV includes its selected Duet; MIDI exports only the lead pattern.
+ABOUT THIS BUILD
 
-Your instruments and MIDI preferences are stored in user_presets beside the EXE.
-They are separate from app and runtime. Keep that folder when updating. Complete
-pipeline files go wherever you choose in the save dialog. No personal presets or
-device preferences from the developer's workstation are included.
+This is a Windows x64 standalone preview. No separate Python, account or
+internet connection is needed to play. Audio/export is stereo 48 kHz. Your
+sound settings and recordings stay local. The public ZIP has no personal takes.
 
-The first launch uses the default audio output and first available MIDI input.
-No notes are played automatically. The app does not change system audio settings.
-Under MIDI you can select a different input or sound output.
+The EXE is not a VST plugin. A separate, limited VST3 marimba preview exists;
+full MESI integration remains unfinished. See VST3-ASSESSMENT.md.
+Silent tests and withdrawn UI checks passed; live MIDI/audio, visible desktop,
+clean-machine and screen-reader acceptance remain unverified for this release.
 
-To check this package without a window, audio or devices, run from PowerShell:
-    & '.\Moss Engine Synth.exe' --check
-
-For a console diagnostic if a normal launch cannot start:
-    & '.\runtime\python.exe' -I -B '.\app\mes.py' --check
-
-This is an unsigned development preview for Windows x64, not an installer and
-not a VST plugin. It has headless package tests; another computer and actual GUI,
-MIDI/audio compatibility still need checking. The current source and original
-Pantheon artwork have no public distribution terms selected yet.
-
-All sound synthesis/export is 48 kHz. Existing hardware/driver latency still
-applies. No paid service, account, network connection or package download is needed.
-
-Remove this preview by deleting its extracted folder after backing up your saved
-patches. No Start menu, registry or system audio changes are made by the package.
-The runtime is private to this folder and is not a general Python installation.
-
-Third-party runtime notices and license locations: THIRD-PARTY-NOTICES.txt.
-Package file hashes: FILES-SHA256.json. Runtime versions: BUNDLED-RUNTIME.json.
+Code: MIT. Pantheon artwork/branding: separate terms. See LICENSE, LICENSING.md
+and PANTHEON-ASSETS.md. Bundled runtime notices: THIRD-PARTY-NOTICES.txt.
+File checksums: FILES-SHA256.json. To remove MESI, back up your music and delete
+its extracted folder. The package makes no registry or audio-settings changes.

@@ -315,7 +315,7 @@ class HeadlessUIWiringTests(unittest.TestCase):
             stack.enter_context(patch.object(ui.tk, 'Canvas', side_effect=widget(tk.Canvas)))
             for name in ('Frame', 'Label', 'Button'):
                 stack.enter_context(patch.object(ui.tk, name, side_effect=widget(getattr(tk, name))))
-            for name in ('Frame', 'Label', 'Button', 'Radiobutton', 'Combobox', 'Entry', 'Scale', 'Spinbox', 'Scrollbar', 'Treeview', 'Separator'):
+            for name in ('Frame', 'Label', 'Button', 'Radiobutton', 'Combobox', 'Entry', 'Scale', 'Spinbox', 'Scrollbar', 'Treeview', 'Separator', 'Checkbutton'):
                 stack.enter_context(patch.object(ui.ttk, name, side_effect=widget(getattr(ttk, name))))
             stack.enter_context(patch.object(ui.ttk, 'Style', return_value=MagicMock(spec=ttk.Style)))
             stack.enter_context(patch('PIL.ImageTk.PhotoImage', return_value='headless-image'))
