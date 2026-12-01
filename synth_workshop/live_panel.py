@@ -650,6 +650,9 @@ class LivePanel:
             self.runtime.set_prediction(plan)
             self._prediction_plan = plan
         target = snapshot.effective_fx if (self.generative_settings.adaptive or self.generative_settings.predictive_fx) else self._effects_settings
+        if self.duet_settings.behavior=='Grow a song' and self.runtime.duet.snapshot[0]:
+            from .band_exploration import explore
+            target=explore(target,self._effects_settings,self.generative_settings,self.runtime.duet.backing.rhythm.motion)
         if target != self._effective_fx:
             with self._effects_lock:
                 self._effective_fx = target

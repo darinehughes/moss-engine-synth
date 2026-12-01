@@ -33,7 +33,7 @@ class GardenInvitationTests(TestCase):
             phrase(d,bpm);calls=listen(d,bpm)
             self.assertGreaterEqual(len(calls),3)
             self.assertEqual(len({call[1] for call in calls[:3]}),3)
-            self.assertTrue(all(b[2]-a[2]>=4 for a,b in zip(calls,calls[1:])))
+            self.assertTrue(all(b[2]-a[2]>=3 for a,b in zip(calls,calls[1:])))
             self.assertTrue(all((event[0]-d.settings.key)%12 in PARENT_SCALES[d.settings.scale] for event in events))
             self.assertLessEqual(len(d.backing._song_notes),2)
 

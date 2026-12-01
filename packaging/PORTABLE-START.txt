@@ -1,4 +1,4 @@
-MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.38.0
+MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.39.0
 Powered by MOSS!
 
 Return your audio system to its NORMAL listening level before playing.
@@ -21,11 +21,15 @@ resume in this session. Your music stays safe. See WHAT IS NEW.md.
 4. Enjoyed a moment? Press KEEP THAT! (Ctrl+K) to remember your recent playing.
    Playing tools / Save my sound remembers settings without a performance.
 
-BAND INVITATIONS AND MUSICAL STOP
+SUPPORT THE GROOVE, EXPLORE THE GAPS
+
+Steady playing builds extra hats and pickups even at a soft touch. Enabled
+adaptive FX gently develop existing pedal colours, then explore more in gaps.
+Your FX locks and bypasses stay in charge.
 
 In a Song Garden, play a short phrase (four or more gestures), release the
 keys, and listen. The band offers a new motif, then leaves a bar for your
-answer. It tries a different shape every four bars while continuation runs.
+answer. It varies your own phrase, with three to five bars between offers.
 Return on your keyboard and it immediately goes back to supporting you.
 STOP / fade eases the whole mix out over 1.2 seconds, including reverb and
 replay. A fresh note resumes smoothly. Esc is immediate silence.

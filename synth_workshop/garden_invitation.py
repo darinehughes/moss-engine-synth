@@ -12,9 +12,11 @@ class GardenInvitation:
     def reset(self):
         self.start=None;self.next_bar=None;self.number=0;self.variant=0
         self.direction=1;self.anchor=67;self.last_note=None;self.label=''
+        self.slots=();self.shapes=();self.gap_offers=0
 
     def interrupt(self):
         self.start=None;self.next_bar=None;self.last_note=None;self.label=''
+        self.gap_offers=0
 
     def update(self,b,beat,held,ticks):
         """Return (occupies upper voice, optional pitch target in scale steps)."""
@@ -30,23 +32,35 @@ class GardenInvitation:
                 if not gestures or frame-gestures[-1][2]>.03*SR:
                     gestures.append((note,velocity,frame))
             if len(gestures)<4:return False,None
-            gap=max(2*beat,1.5*max(b.rhythm.performance.cycle,default=beat))
+            gap=max(ticks*.5*beat,1.75*max(b.rhythm.performance.cycle,default=beat))
             if b._clock-b._last_input<gap or position!=0:return False,None
             if self.next_bar is not None and bar<self.next_bar:return False,None
-            self.start=bar;self.next_bar=bar+4
+            if self.gap_offers>=3:return False,None
+            self.start=bar;self.next_bar=bar+3+(b.settings.seed+gestures[-1][0]+self.number)%3
+            self.gap_offers+=1
             self.variant=(b.settings.seed+self.number)%3;self.number+=1
             self.direction=-1 if gestures[-1][0]>gestures[-4][0] else 1
             self.anchor=max(62,min(79,gestures[-1][0]+5));self.last_note=None
+            # Transform the player's contour and spacing, not canned melodies.
+            fragment=gestures[-4:]
+            intervals=[max(-4,min(4,round((note-fragment[0][0])/2))) for note,_,_ in fragment]
+            if self.variant==1:intervals=list(reversed(intervals))
+            elif self.variant==2:intervals=[-value for value in intervals]
+            if len(set(intervals))==1:intervals[-1]+=self.variant+1
+            raw=[round((frame-fragment[0][2])/(.5*beat)) for _,_,frame in fragment]
+            span=max(1,raw[-1]);slots=[];shapes=[]
+            for offset,value in zip(raw,intervals):
+                slot=min(ticks-2,round(offset*(ticks-2)/span))
+                if slot not in slots:slots.append(slot);shapes.append(value)
+            self.slots,self.shapes=tuple(slots),tuple(shapes)
         elapsed=bar-self.start
         if elapsed==1:
             self.label='Band: your turn';return True,None
         if elapsed>=2 or elapsed<0:
             self.start=None;return False,None
         self.label='Band: offering a new idea'
-        # Different contours AND rhythms, with an audible space after each.
-        # All meters have at least six eighths; never more than four notes/bar.
-        slots=((0,2,ticks-3,ticks-1),(1,2,ticks-2),(0,3,ticks-1))[self.variant]
-        shapes=((0,2,4,1),(2,1,-1),(-2,0,3))[self.variant]
+        # Never more than four notes/bar, with a breath before the next bar.
+        slots,shapes=self.slots,self.shapes
         if position not in slots:return True,None
         return True,shapes[slots.index(position)]*self.direction
 

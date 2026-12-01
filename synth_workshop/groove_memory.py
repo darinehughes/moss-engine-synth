@@ -13,7 +13,7 @@ class GrooveMemory:
     def __init__(self):self.reset()
 
     def reset(self):
-        self.onsets=deque(maxlen=32);self.confidence=0.;self.energy=0.
+        self.onsets=deque(maxlen=32);self.confidence=0.;self.energy=0.;self.investment=0.
         self.supporting=False;self.engaged=False;self.active=False;self.velocity=72.
         self.cycle=();self.updated=None;self.expiry=None;self.label='Growing the song'
 
@@ -53,6 +53,8 @@ class GrooveMemory:
         target=min(1.,.15+.4*pace+.35*self.velocity/127+.1*lift) if self.active and (self.supporting or self.engaged) else 0.
         elapsed=max(0.,(clock-self.updated)/beat) if self.updated is not None else 0.
         self.energy+=(target-self.energy)*(1-math.exp(-elapsed/(1.5 if target>self.energy else 4.)))
+        commitment=self.confidence if self.active and self.supporting else .35 if self.engaged else 0.
+        self.investment+=(commitment-self.investment)*(1-math.exp(-elapsed/(4 if commitment>self.investment else 8)))
         self.updated=clock
         self.label=('Band: leaning in' if self.energy>=.75 else 'Band: holding your groove') if self.supporting and self.active else (
             'Band: answering your phrase' if self.supporting else 'Growing the song')
