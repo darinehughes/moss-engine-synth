@@ -95,11 +95,12 @@ class PedalWidgetTests(unittest.TestCase):
         dial._drag(SimpleNamespace(y=1000))
         self.assertEqual(value.get(), 0)
 
-    def test_keyboard_wheel_and_reset_are_explicit_user_actions(self):
+    def test_keyboard_and_reset_edit_but_wheel_is_left_for_page_scrolling(self):
         dial, value, callback = self.dial()
         dial.canvas.bindings['<Up>'](None)
         self.assertAlmostEqual(value.get(), .3565)
-        self.assertEqual(dial._wheel(SimpleNamespace(delta=-120)), 'break')
+        self.assertNotIn('<MouseWheel>',dial.canvas.bindings)
+        dial.canvas.bindings['<Down>'](None)
         self.assertAlmostEqual(value.get(), .35)
         dial.canvas.bindings['<Home>'](None)
         self.assertEqual(value.get(), 0)

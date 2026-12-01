@@ -165,6 +165,7 @@ class Workshop:
         from .first_song import FirstSongGuide
         self.first_song=FirstSongGuide(root,self)
         self._build()
+        self._install_scroll_guards()
         self.apply_theme()
         self._install_access_keys()
         self.set_workspace(self.startup_view,remember=False)
@@ -232,6 +233,8 @@ class Workshop:
         self.editor_canvas.bind('<Configure>',lambda event:self.editor_canvas.itemconfigure(self._board_window,width=event.width))
         self.editor_host.bind('<Configure>',lambda event:self.editor_canvas.configure(scrollregion=self.editor_canvas.bbox('all')))
         self.root.bind('<MouseWheel>',self._scroll_board,add='+')
+        self.root.bind('<Button-4>',self._scroll_board,add='+')
+        self.root.bind('<Button-5>',self._scroll_board,add='+')
         self.pedal_surface = tk.Canvas(self.editor_host, highlightthickness=0)
         self.pedal_surface.grid(row=0, column=0, sticky='ew')
         self.viewport = self.editor_canvas
@@ -514,10 +517,25 @@ class Workshop:
         if current!=getattr(self,'_visible_page',None):
             self._visible_page=current;self._sync_navigation()
 
+    def _install_scroll_guards(self):
+        # Tk's closed combobox/spinbox class bindings edit values before the
+        # toplevel receives the wheel. Consume it at the widget instead.
+        # Only main-window controls are guarded: an opened dropdown's list
+        # keeps its native scrolling, and keyboard/click editing stays intact.
+        def visit(parent):
+            for widget in parent.winfo_children():
+                if widget.winfo_class() in ('TCombobox','TSpinbox','Spinbox','TScale','Scale'):
+                    for event in ('<MouseWheel>','<Button-4>','<Button-5>'):
+                        widget.bind(event,self._scroll_board)
+                visit(widget)
+        visit(self.root)
+
     def _scroll_board(self,event):
-        # Dials and the piano roll consume their own wheel events first.
+        # Piano roll, timeline and moment lists retain their own view scrolling.
         canvas=self.playroom.canvas if getattr(self,'workspace_view','Workshop')=='Playroom' else self.editor_canvas
-        if event.delta:canvas.yview_scroll(-int(event.delta/120) or (-1 if event.delta>0 else 1),'units')
+        number=getattr(event,'num',None)
+        delta=120 if number==4 else -120 if number==5 else event.delta
+        if delta:canvas.yview_scroll(-int(delta/120) or (-1 if delta>0 else 1),'units')
         return 'break'
 
     def show_atmosphere(self):

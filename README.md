@@ -13,7 +13,8 @@ the game's worlds, saves or assets.
 
 **[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.30.0](MIDI-LANTERN-0.30.0.md)**
 
-Current development: [The Pantheon atlas skin](PANTHEON-SKIN-0.34.0.md).
+Current development: [Safe scrolling, 0.34.1](SCROLL-SAFETY-0.34.1.md), building on
+[the Pantheon atlas skin](PANTHEON-SKIN-0.34.0.md).
 Art from Hearth to the depths, raised enamel pedals, brass controls, and a quieter
 front page put presets first. The full performance presets, Moss Twins chorus,
 Night Lens Radio and Feather Touch compression remain intact. The latest

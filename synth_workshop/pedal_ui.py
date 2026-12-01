@@ -6,8 +6,9 @@ import tkinter as tk
 class RotaryDial:
     """A keyboard-accessible rotary readout backed by one existing Tk variable.
 
-    Drag vertically, use the wheel, or press arrow keys; double-click restores
+    Drag vertically or press arrow keys; double-click restores
     the supplied default. Programmatic variable changes only redraw the dial.
+    Wheel events bubble to the page so scrolling never changes the sound.
     """
     def __init__(self, parent, label, detail, variable, low, high, default, command, colors, formatter):
         self.variable, self.low, self.high = variable, low, high
@@ -20,7 +21,6 @@ class RotaryDial:
         self.canvas.bind('<Button-1>', self._press)
         self.canvas.bind('<B1-Motion>', self._drag)
         self.canvas.bind('<Double-Button-1>', lambda event: self.set_user_value(self.default))
-        self.canvas.bind('<MouseWheel>', self._wheel)
         self.canvas.bind('<Up>', lambda event: self._step(1))
         self.canvas.bind('<Right>', lambda event: self._step(1))
         self.canvas.bind('<Down>', lambda event: self._step(-1))
@@ -51,11 +51,6 @@ class RotaryDial:
     def _drag(self, event):
         if self._drag_y is not None:
             self.set_user_value(self._drag_value + (self._drag_y - event.y) * (self.high - self.low) / 140)
-
-    def _wheel(self, event):
-        if event.delta:
-            self._step(1 if event.delta > 0 else -1)
-        return 'break'
 
     def _step(self, direction):
         self.set_user_value(float(self.variable.get()) + direction * (self.high - self.low) / 100)
