@@ -20,6 +20,9 @@ class DrumPanel:
         self.mix_text=tk.StringVar(root,'Drum level -18.0 dB')
         self.colors=dict(DEFAULT_COLORS);self.canvas=None;self.playhead=-1;self.selected=(0,0)
         self.loading=False;self._shown=None
+        self.lane_names=tuple(kind+' / '+name for name,kind,_ in VOICES)
+        self.edit_lane=tk.StringVar(root,self.lane_names[0]);self.edit_step=tk.StringVar(root,'1');self.edit_velocity=tk.StringVar(root,'85')
+        self.selection_text=tk.StringVar(root,'Kick, step 1, velocity 85. Lane active.');self.step_choice=None
 
     def build(self,parent):
         frame=ttk.Frame(parent,padding=14,style='Card.TFrame');frame.grid(row=0,column=0,sticky='ew');frame.columnconfigure(0,weight=1)
@@ -40,6 +43,8 @@ class DrumPanel:
         self.canvas.bind('<Button-3>',lambda event:self.click(event,True))
         for key in ('Left','Right','Up','Down','space','Delete'):
             self.canvas.bind('<'+key+'>',lambda event,key=key:self.key(key))
+        self.canvas.bind('<FocusIn>',lambda event:self.canvas.configure(highlightthickness=2))
+        self.canvas.bind('<FocusOut>',lambda event:self.canvas.configure(highlightthickness=1))
         self.canvas.bind('<Control-z>',lambda event:self.undo());self.canvas.bind('<Control-y>',lambda event:self.redo())
         ttk.Label(frame,text='Click a step to toggle it. Right-click cycles soft / normal / accent / off. Click a pad name to play; M mutes its lane. Arrow keys + Space also edit.',style='Hint.TLabel',wraplength=870).grid(row=4,column=0,sticky='w')
         mix=ttk.Frame(frame,style='Card.TFrame');mix.grid(row=5,column=0,sticky='ew',pady=8);mix.columnconfigure(1,weight=1)
@@ -54,7 +59,18 @@ class DrumPanel:
             ttk.Button(transport,text=title,command=command).pack(side='left',padx=3)
         ttk.Label(frame,textvariable=self.status,style='CardAccent.TLabel',wraplength=870).grid(row=7,column=0,sticky='w',pady=5)
         ttk.Label(frame,text='Main BPM drives both. Play Together restarts drums + sequence on a shared downbeat; tempo changes restart that pair. Different meters can make overlapping rhythms. Save Sound keeps this kit.',style='Hint.TLabel',wraplength=870).grid(row=8,column=0,sticky='w')
-        self.draw()
+        inspector=ttk.Frame(frame,style='Card.TFrame');inspector.grid(row=9,column=0,sticky='w',pady=(12,5))
+        ttk.Label(inspector,text='Text step editor',style='CardHeading.TLabel').pack(side='left',padx=(0,8))
+        lane=ttk.Combobox(inspector,textvariable=self.edit_lane,values=self.lane_names,state='readonly',width=25);lane.pack(side='left',padx=(0,8));lane.bind('<<ComboboxSelected>>',lambda event:self.select_text())
+        ttk.Label(inspector,text='Step',style='Card.TLabel').pack(side='left',padx=(0,5))
+        self.step_choice=ttk.Combobox(inspector,textvariable=self.edit_step,values=tuple(str(i) for i in range(1,17)),state='readonly',width=4);self.step_choice.pack(side='left');self.step_choice.bind('<<ComboboxSelected>>',lambda event:self.select_text())
+        values=ttk.Frame(frame,style='Card.TFrame');values.grid(row=10,column=0,sticky='w',pady=5)
+        ttk.Label(values,text='Velocity (0 = off)',style='Card.TLabel').pack(side='left',padx=(0,8))
+        value=ttk.Entry(values,textvariable=self.edit_velocity,width=5,name='drum_velocity');value.pack(side='left',padx=(0,8));value.bind('<Return>',lambda event:self.commit_text())
+        for label,command in (('Apply step',self.commit_text),('Mute / unmute lane',self.toggle_selected_mute),('Audition pad',lambda:self.on_hit(self.selected[0]))):
+            ttk.Button(values,text=label,command=command).pack(side='left',padx=(0,8))
+        ttk.Label(frame,textvariable=self.selection_text,style='CardAccent.TLabel',wraplength=820).grid(row=11,column=0,sticky='w',pady=5)
+        self._sync_inspector();self.draw()
 
     def current(self):return self.pattern
 
@@ -64,7 +80,7 @@ class DrumPanel:
         self.loading=True;self.pattern=pattern
         self.meter.set(pattern.meter);self.level.set(pattern.level_db);self.swing.set(pattern.swing)
         self.mix_text.set(f'Drum level {pattern.level_db:.1f} dB');self.loading=False
-        self.selected=(self.selected[0],min(self.selected[1],len(pattern.tracks[0])-1));self.draw()
+        self.selected=(self.selected[0],min(self.selected[1],len(pattern.tracks[0])-1));self._sync_inspector();self.draw()
         if notify:self.on_change(pattern)
 
     def change(self,pattern):
@@ -117,8 +133,31 @@ class DrumPanel:
         else:
             lane=max(0,min(len(VOICES)-1,lane+{'Up':-1,'Down':1}.get(key,0)))
             step=max(0,min(len(self.pattern.tracks[0])-1,step+{'Left':-1,'Right':1}.get(key,0)))
-            self.selected=(lane,step);self.draw()
+            self.selected=(lane,step);self._sync_inspector();self.draw()
         return 'break'
+
+    def _sync_inspector(self):
+        lane,step=self.selected
+        self.edit_lane.set(self.lane_names[lane]);self.edit_step.set(str(step+1));self.edit_velocity.set(str(self.pattern.tracks[lane][step]))
+        if self.step_choice is not None:self.step_choice.configure(values=tuple(str(i) for i in range(1,len(self.pattern.tracks[0])+1)))
+        self.selection_text.set(f'{self.lane_names[lane]}, step {step+1}, velocity {self.pattern.tracks[lane][step]}. Lane '+('muted.' if self.pattern.muted[lane] else 'active.'))
+
+    def select_text(self):
+        lane=self.lane_names.index(self.edit_lane.get());step=int(self.edit_step.get())-1
+        self.selected=(lane,max(0,min(len(self.pattern.tracks[0])-1,step)));self._sync_inspector();self.draw()
+
+    def commit_text(self):
+        try:
+            value=int(self.edit_velocity.get())
+            if not 0<=value<=127:raise ValueError('Drum velocity must be 0 (off) through 127.')
+            lane,step=self.selected;rows=[list(row) for row in self.pattern.tracks];rows[lane][step]=value
+            self.change(replace(self.pattern,tracks=tuple(tuple(row) for row in rows)));self._sync_inspector()
+        except (ValueError,tk.TclError) as error:self.on_status(str(error))
+        return 'break'
+
+    def toggle_selected_mute(self):
+        lane=self.selected[0];muted=list(self.pattern.muted);muted[lane]=not muted[lane]
+        self.change(replace(self.pattern,muted=tuple(muted)))
 
     def set_theme(self,colors):self.colors=dict(colors);self.draw()
 
@@ -131,7 +170,7 @@ class DrumPanel:
 
     def draw(self):
         if self.canvas is None:return
-        c=self.canvas;p=self.colors;c.configure(bg=p['inset'],highlightbackground=p['border']);c.delete('all')
+        c=self.canvas;p=self.colors;c.configure(bg=p['inset'],highlightbackground=p['border'],highlightcolor=p['accent']);c.delete('all')
         width,cw=self.geometry()
         for step in range(len(self.pattern.tracks[0])):
             c.create_text(self.LEFT+(step+.5)*cw,14,text=str(step+1),fill=p['muted'],font=('Segoe UI',9))

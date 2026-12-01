@@ -1,0 +1,91 @@
+# Install and run MESI on Windows
+
+MESI is the **Moss Engine Synthetic Instrument**. Current Windows releases keep
+the filename **Moss Engine Synth.exe**. This is a standalone development preview.
+
+## Portable Windows x64 download
+
+1. Open [GitHub Releases](https://github.com/darinehughes/moss-engine-synth/releases).
+   Choose the Windows ZIP attached to the desired release, such as
+   `Moss-Engine-Synth-0.19.0-Windows.zip`. GitHub's automatically generated
+   “Source code” archives do **not** include the portable Python runtime.
+2. Extract the **entire ZIP** into a writable folder, for example
+   `Documents\MESI`. Keep `app`, `runtime` and `user_presets` beside the EXE.
+3. Double-click **Moss Engine Synth.exe**. No separate Python installation,
+   administrator access, account or internet connection is required to play.
+4. Click **Start**, choose a setup, and then explicitly play a key or press Play.
+   Setup selection itself is silent. **STOP / Esc** clears notes and tails.
+
+The package is an unsigned Windows x64 development build. A SHA-256 file is
+provided alongside a published ZIP. In PowerShell you can compare it with:
+
+```powershell
+Get-FileHash -Algorithm SHA256 '.\Moss-Engine-Synth-0.19.0-Windows.zip'
+```
+
+## USB MIDI and sound output
+
+Connect your controller before starting MESI. It reconnects to the remembered
+MIDI input, or the first available input, and uses the default/remembered sound
+output. Select **MIDI / Listening Gate** to choose another input or output.
+Use **Refresh**, then **Connect MIDI** if automatic connection has not completed.
+Stop keeps MIDI ready; the connection controls can disconnect devices explicitly.
+
+Audio is stereo **48 kHz**. WASAPI shared is the default backend. If it is
+unavailable, select **WinMM compatibility** and a stable buffer. Device and driver
+latency still apply. MESI does not change Windows audio-device settings. Close
+another application using the MIDI input if that driver does not allow sharing.
+
+For a quiet package diagnostic from the extracted directory:
+
+```powershell
+& '.\Moss Engine Synth.exe' --check
+```
+
+This check opens no GUI or audio/MIDI device. If normal launch fails, use:
+
+```powershell
+& '.\runtime\python.exe' -I -B '.\app\mes.py' --check
+```
+
+## Updating and removing
+
+Close MESI before updating. Extract each release into its own folder. Copy your
+old `user_presets` folder into the new release, keeping a backup. Complete sound
+JSON files saved elsewhere should also be backed up. Keep the previous release
+until you have checked the new one. Do not replace the private runtime piecemeal.
+
+To remove MESI, back up your sounds and delete its extracted folder. The portable
+package does not install a service or write Start-menu, registry or audio settings.
+
+## Run from source
+
+If a portable asset is unavailable, download this repository using Code → Download
+ZIP, or clone it with Git. Install **64-bit Python 3.12** with pip and Tcl/Tk; the
+portable build was assembled from Python 3.12.10. See Python's official
+[Windows installation documentation](https://docs.python.org/3.12/using/windows.html).
+From the extracted repository folder, use PowerShell:
+
+```powershell
+py -3.12 -m venv .venv
+& '.\.venv\Scripts\python.exe' -m pip install -r requirements.txt
+& '.\.venv\Scripts\python.exe' mes.py --check
+& '.\.venv\Scripts\python.exe' mes.py
+```
+
+The dependency install needs internet access. Normal playing and synthesis are
+local. There are no paid music or AI-service dependencies. Building the portable
+launcher itself also requires the MSVC/Windows SDK toolchain described under
+`packaging/windows`; source users do not need to build that launcher.
+
+## VST and validation limits
+
+The standalone EXE/ZIP cannot be loaded as a VST in Cakewalk. `native/vst3`
+contains a separate, limited native marimba preview; it does not yet include the
+full MESI UI, palette, effects, drums or generative features. See
+[VST3 assessment](VST3-ASSESSMENT.md) for its exact scope.
+
+Current verification uses silent tests and withdrawn UI layouts on the developer's
+Windows workstation. Another computer, hardware MIDI/audio, visible GUI and
+screen-reader acceptance still need checking. Bundled dependency notices are in
+the portable `THIRD-PARTY-NOTICES.txt` file.

@@ -30,9 +30,12 @@ from .factory_sounds import factory_sounds, DEFAULT_SOUND_HINT
 from .branding import set_app_user_model_id, apply_window_icon
 from .paths import app_root, resolve_data_dir
 from .lore_ui import panel_heading, SCENE_NAMES, awesome_caption
+from .access_panel import AccessPanel
+from .getting_started import PATHS, starter_pipeline, performance_summary
 
 APP_ROOT = app_root()
 THEMES = {
+    'High contrast': dict(bg='#000000',panel='#101010',inset='#000000',text='#ffffff',muted='#dedede',accent='#ffe66d',hover='#303030',border='#9b9b9b',art='pantheon-companions.png'),
     'Deep Sea': dict(bg='#071925', panel='#102e3b', inset='#04111e', text='#dfedf0', muted='#9abec6',
                     accent='#8ce1de', hover='#214554', border='#366070', art='deep-sea.jpg'),
     'Moss': dict(bg='#14231d', panel='#20372b', inset='#0e1914', text='#f2eedc', muted='#b7c7b3',
@@ -81,7 +84,7 @@ class Workshop:
         self.art_images = {}
         self.art_error = ''
         self.preset_options = {}
-        self.root.title('Moss Engine Synth · MES')
+        self.root.title('Moss Engine Synthetic Instrument - MESI')
         self.root.geometry('980x760')
         self.root.minsize(880, 700)
         self.root.protocol('WM_DELETE_WINDOW', self.close)
@@ -90,6 +93,9 @@ class Workshop:
         self.style = ttk.Style(root)
         self.style.theme_use('clam')
         self.theme = tk.StringVar(root, 'Moss')
+        self.text_size=tk.StringVar(root,'Standard')
+        self.performance_status=tk.StringVar(root,'Drums: stopped | Sequence: stopped | Arp: off | Duet: off')
+        self._recovery_sound=None
         self.instrument = tk.StringVar(root, INSTRUMENTS['marimba'])
         self.preset_choice = tk.StringVar(root, 'Factory: ' + INSTRUMENTS['marimba'])
         self.preset_name = tk.StringVar(root, 'My wooden marimba')
@@ -142,8 +148,10 @@ class Workshop:
             on_example=self.play_duet_example,on_restore=self.restore_duet_example,
             on_audition=self.duet_audition,on_prediction=self.duet_prediction,on_stop=self.stop)
         self.live.on_duet_state = self.duet_panel.apply
+        self.access_panel=AccessPanel(root,self)
         self._build()
         self.apply_theme()
+        self._install_access_keys()
         self._fit_window()
         self.refresh_presets()
         self.refresh_sounds()
@@ -170,7 +178,7 @@ class Workshop:
         shortcuts=ttk.Frame(navigation);shortcuts.pack(side='top',fill='x')
         ttk.Label(header, text='MOSS ENGINE  /  POWERED BY MOSS', style='Eyebrow.TLabel').pack(side='left')
         self.page_buttons = {}
-        for label, key in (('Pedal', 'pedal'), ('Sound', 'edit'), ('FX', 'effects'), ('Drums', 'drums'), ('Sequence', 'sequence'), ('Duet', 'duet'), ('Generative', 'generative'), ('MIDI', 'midi')):
+        for label, key in (('Pedal', 'pedal'), ('Start', 'start'), ('Sound', 'edit'), ('FX', 'effects'), ('Drums', 'drums'), ('Sequence', 'sequence'), ('Duet', 'duet'), ('Generative', 'generative'), ('MIDI', 'midi')):
             button = ttk.Button(shortcuts, text=label, style='Nav.TButton', command=lambda page=key: self.show_page(page))
             button.pack(side='left', padx=(0 if key == 'pedal' else 4, 0))
             self.page_buttons[key] = button
@@ -178,6 +186,9 @@ class Workshop:
         theme_choice.pack(side='right')
         theme_choice.bind('<<ComboboxSelected>>', lambda event: self.apply_theme())
         ttk.Label(header, text='Finish', style='Muted.TLabel').pack(side='right', padx=8)
+        text_choice=ttk.Combobox(header,textvariable=self.text_size,values=('Standard','Larger labels'),state='readonly',width=13)
+        text_choice.pack(side='right',padx=(8,0));text_choice.bind('<<ComboboxSelected>>',lambda event:self.set_readability())
+        ttk.Label(header,text='Text',style='Muted.TLabel').pack(side='right',padx=(8,0))
 
         self.pedal_page = ttk.Frame(self.root)
         self.pedal_page.grid(row=1, column=0, sticky='nsew', padx=12)
@@ -281,7 +292,7 @@ class Workshop:
         self.sound_hint_label.grid(row=6, column=0, sticky='w', padx=32, pady=(4, 2))
 
         self.editor_section = tk.StringVar(self.root, 'Sound')
-        self.editor_pages = {name: ttk.Frame(self.editor_host) for name in ('Sound','Effects','Drums','Sequencer','Duet','Generative','MIDI')}
+        self.editor_pages = {name: ttk.Frame(self.editor_host) for name in ('Start','Sound','Effects','Drums','Sequencer','Duet','Generative','MIDI')}
         for row,page in enumerate(self.editor_pages.values(),1):
             page.columnconfigure(0, weight=1)
             page.grid(row=row, column=0, sticky='ew',pady=(12,0))
@@ -314,6 +325,7 @@ class Workshop:
         self.presets_combo = ttk.Combobox(voices, textvariable=self.preset_choice, state='readonly')
         self.presets_combo.grid(row=0, column=1, sticky='ew')
         self.presets_combo.bind('<<ComboboxSelected>>', self.select_preset)
+        self.access_panel.build(self.editor_pages['Start'])
         self.drum_panel.build(self.editor_pages['Drums'])
         self.sequence_panel.build(self.editor_pages['Sequencer'])
         self.duet_panel.build(self.editor_pages['Duet'])
@@ -350,9 +362,17 @@ class Workshop:
         ttk.Button(strip, text='Play' if not self.silent else 'Render', style='Play.TButton', command=self.play).pack(side='right', padx=6)
         ttk.Button(strip, text='Export', command=self.show_exports).pack(side='right', padx=4)
         self.keyboard = tk.Canvas(transport, height=55, highlightthickness=0, takefocus=True)
-        self.keyboard.grid(row=1, column=0, sticky='ew', pady=(5, 0))
+        self.performance_label=tk.Label(transport,textvariable=self.performance_status,height=2,anchor='w',justify='left',wraplength=850)
+        self.performance_label.grid(row=1,column=0,sticky='ew',pady=(5,0))
+        self.performance_label.bind('<Configure>',lambda event:self.performance_label.configure(wraplength=max(1,event.width)))
+        self.keyboard.grid(row=2, column=0, sticky='ew', pady=(5, 0))
         self.keyboard.bind('<Configure>', lambda event: self.draw_keyboard())
         self.keyboard.bind('<Button-1>', self.click_key)
+        self.keyboard.bind('<Left>',lambda event:self.keyboard_select(-1))
+        self.keyboard.bind('<Right>',lambda event:self.keyboard_select(1))
+        self.keyboard.bind('<Return>',lambda event:self.keyboard_play())
+        self.keyboard.bind('<space>',lambda event:self.keyboard_play())
+        self.keyboard.configure(highlightthickness=2)
         # Fixed line count prevents long status details from shrinking the pedal.
         self.status_label = tk.Label(self.root, textvariable=self.status, height=2, width=1,
                                      anchor='w', justify='left', wraplength=850)
@@ -380,7 +400,7 @@ class Workshop:
         self.root.geometry(f'{max(980, width)}x{min(max(760,height),available)}')
 
     def show_page(self, page):
-        sections={'edit':'Sound','effects':'Effects','generative':'Generative','sequence':'Sequencer','duet':'Duet','midi':'MIDI','drums':'Drums'}
+        sections={'start':'Start','edit':'Sound','effects':'Effects','generative':'Generative','sequence':'Sequencer','duet':'Duet','midi':'MIDI','drums':'Drums'}
         if page!='pedal' and page not in sections:raise ValueError('Unknown MES page.')
         self._visible_page=page
         if page=='pedal':self.editor_canvas.yview_moveto(0)
@@ -411,7 +431,7 @@ class Workshop:
             return
         top=float(first)*self.editor_host.winfo_reqheight()+12
         current='pedal'
-        keys={'Sound':'edit','Effects':'effects','Drums':'drums','Sequencer':'sequence','Duet':'duet','Generative':'generative','MIDI':'midi'}
+        keys={'Start':'start','Sound':'edit','Effects':'effects','Drums':'drums','Sequencer':'sequence','Duet':'duet','Generative':'generative','MIDI':'midi'}
         for name,frame in self.editor_pages.items():
             if frame.winfo_y()<=top:current=keys[name]
         if current!=getattr(self,'_visible_page',None):
@@ -551,6 +571,9 @@ class Workshop:
             s.configure(style, fieldbackground=colors['inset'], foreground=colors['text'], arrowcolor=colors['accent'], padding=4)
             s.map(style, fieldbackground=[('readonly', colors['inset'])], foreground=[('readonly', colors['text'])])
         s.configure('Horizontal.TScale', background=colors['panel'], troughcolor=colors['inset'])
+        factor=1.2 if getattr(self,'text_size',None) is not None and self.text_size.get()=='Larger labels' else 1.
+        for style,family,size,weight in (('.', 'Segoe UI',10,'normal'),('Hint.TLabel','Segoe UI',9,'normal'),('CardMuted.TLabel','Segoe UI',9,'normal'),('CardHeading.TLabel','Segoe UI Semibold',10,'normal'),('Nav.TButton','Segoe UI Semibold',9,'normal'),('LoreTitle.TLabel','Georgia',18,'bold'),('LoreRole.TLabel','Segoe UI',9,'normal')):
+            s.configure(style,font=(family,round(size*factor),weight))
         self.root.option_add('*TCombobox*Listbox.background', colors['inset'])
         self.root.option_add('*TCombobox*Listbox.foreground', colors['text'])
         self.root.option_add('*TCombobox*Listbox.selectBackground', colors['hover'])
@@ -572,7 +595,8 @@ class Workshop:
             self.art_error = 'Bundled art could not be displayed; the sound editor is available.'
             self.art_label.configure(image='', text='P A N T H E O N', style='Accent.TLabel')
         self.wave.configure(bg=colors['inset'])
-        self.keyboard.configure(bg=colors['panel'])
+        self.keyboard.configure(bg=colors['panel'],highlightbackground=colors['border'],highlightcolor=colors['accent'])
+        if hasattr(self,'performance_label'):self.performance_label.configure(bg=colors['panel'],fg=colors['text'],font=('Segoe UI',round(9*factor)))
         self.viewport.configure(bg=colors['bg'])
         self.editor_canvas.configure(bg=colors['bg'])
         self.pedal_lcd.configure(bg=colors['inset'])
@@ -586,6 +610,96 @@ class Workshop:
         self._draw_enclosure()
         self.draw_wave()
         self.draw_keyboard()
+
+    def set_readability(self):
+        self.apply_theme();self._fit_window()
+        self.status.set('Label size updated. Start / Edit without the knobs provides direct text values; the graphical grids keep their geometry.')
+
+    def _install_access_keys(self):
+        for number,page in enumerate(('pedal','start','edit','effects','drums','sequence','duet','generative','midi'),1):
+            self.root.bind('<Control-Key-'+str(number)+'>',lambda event,page=page:self._jump_focus(page))
+        self.root.bind('<F1>',lambda event:self._jump_focus('start'))
+        self.root.bind('<Control-Shift-S>',lambda event:self._key_action(self.save_pipeline))
+        self.root.bind('<Control-o>',lambda event:self._key_action(self.load_pipeline))
+        self.root.bind('<FocusIn>',self._reveal_focus,add='+')
+
+    def _key_action(self,callback):callback();return 'break'
+
+    def _jump_focus(self,page):
+        self.show_page(page)
+        container=self.pedal_content if page=='pedal' else self.editor_pages[self.editor_section.get()]
+        def first(widget):
+            for child in widget.winfo_children():
+                if child.winfo_class() in ('TButton','Button','TCombobox','TEntry','TSpinbox'):
+                    child.focus_set();return True
+                if first(child):return True
+            return False
+        first(container)
+        return 'break'
+
+    def _reveal_focus(self,event):
+        widget=event.widget;parent=widget
+        while parent is not None and parent is not self.editor_host:parent=getattr(parent,'master',None)
+        if parent is None:return
+        self.root.update_idletasks()
+        y=widget.winfo_rooty()-self.editor_host.winfo_rooty();top=self.editor_canvas.canvasy(0)
+        height=self.editor_canvas.winfo_height();total=self.editor_host.winfo_reqheight()
+        if y<top+8:self.editor_canvas.yview_moveto(max(0,y-8)/total)
+        elif y+widget.winfo_height()>top+height-8:self.editor_canvas.yview_moveto(max(0,y+widget.winfo_height()-height+8)/total)
+
+    def keyboard_select(self,delta):
+        base=keyboard_base(self.octave.get());self.root_note=max(base,min(base+12,self.root_note+delta))
+        self.note_text.set('Root: '+note_name(self.root_note));self.draw_keyboard()
+        self.status.set(note_name(self.root_note)+' selected. Enter or Space plays; arrow keys only select.')
+        return 'break'
+
+    def keyboard_play(self):self.play();return 'break'
+
+    def _capture_sound(self):
+        try:return self.pipeline_snapshot()
+        except (ValueError,tk.TclError):return None
+
+    def _remember_sound(self,pipeline):
+        self._recovery_sound=pipeline
+        panel=getattr(self,'access_panel',None)
+        if panel is not None:
+            panel.recovery.set('Restore point: '+pipeline.name+'. Restoring stops playback and keeps a return point for the current sound.')
+            if panel.restore_button is not None:panel.restore_button.configure(state='normal')
+
+    def keep_restore_point(self,announce=True):
+        previous=self._capture_sound()
+        if previous is None:
+            if announce:self.status.set('Complete the current numeric edit before keeping a restore point.')
+            return
+        self._remember_sound(previous)
+        if announce:self.status.set('Kept a complete sound restore point. Use Start / Restore previous sound to return.')
+
+    def restore_previous_sound(self):
+        previous=getattr(self,'_recovery_sound',None)
+        if previous is None:return
+        try:
+            self.apply_pipeline(previous)
+            self.status.set('Previous complete sound restored; playback stopped. Restore again swaps back.')
+        except (ValueError,OSError,RuntimeError,tk.TclError) as error:self.show_error(error)
+
+    def prepare_path(self,path):
+        try:
+            pipeline=starter_pipeline(path);self.apply_pipeline(pipeline)
+            self.access_panel.guide.set(PATHS[path][2]);self.status.set(PATHS[path][2])
+            self._update_performance_status()
+        except (ValueError,OSError,RuntimeError,tk.TclError) as error:self.show_error(error)
+
+    def _update_performance_status(self):
+        panel=getattr(self,'access_panel',None)
+        if panel is None:return
+        live=self.live;snapshot=live.generative.snapshot()
+        routing,detail=performance_summary(sequence=live.sequencer.snapshot[0],drums=live.drums.snapshot[0],
+            arp_enabled=live.arp_on,arp_active=live.arp_on and live.runtime._arp_origin is not None,
+            duet=live.duet_settings,partner_active=live.runtime.duet.snapshot[0],audition=self.duet_panel.audition.get(),
+            settings=live.generative_settings,transitions=snapshot.transitions,fx_enabled=live.effective_effects.enabled,midi_connected=live.input is not None)
+        if self.performance_status.get()!=routing:self.performance_status.set(routing)
+        text=routing+'\n'+detail
+        if panel.now.get()!=text:panel.now.set(text)
 
     def current(self):
         return self.base_preset.changed(**{key: round(var.get(), 4) for key, var in self.values.items()})
@@ -637,13 +751,16 @@ class Workshop:
         self._sync_pedal()
 
     def select_instrument(self, event=None):
+        self.keep_restore_point(announce=False)
         kind = next(k for k, v in INSTRUMENTS.items() if v == self.instrument.get())
         self.apply_preset(factory(kind))
 
     def reset_current(self):
+        self.keep_restore_point(announce=False)
         self.apply_preset(factory(self.base_preset.instrument))
 
     def restore_approved(self):
+        self.keep_restore_point(announce=False)
         self.live.set_duet(DuetSettings())
         self.live.sequencer.stop()
         self.sequence_panel.apply(SequencePattern(), notify=False)
@@ -838,6 +955,7 @@ class Workshop:
     def apply_pipeline(self, pipeline):
         if not isinstance(pipeline, Pipeline):
             raise ValueError('Expected a validated MES pipeline.')
+        previous=self._capture_sound()
         reconnect = self.live.input is not None and self.live.auto_connect_enabled.get() == 'On'
         self.stop(announce=False, disconnect=True)
         if self.live._cleanup_failed:
@@ -868,6 +986,7 @@ class Workshop:
         self.generative_panel.set_undo_available(False)
         if reconnect:
             self.live.schedule_auto_connect(resume=True)
+        if previous is not None:self._remember_sound(previous)
         self.status.set(f'Loaded sound: {pipeline.name}. Held notes and old effect tails cleared.')
         choice = getattr(self, 'sound_choice', None)
         if choice is not None:
@@ -922,6 +1041,7 @@ class Workshop:
             self.status.set(f'{len(warnings)} invalid preset file(s) skipped. Other presets are ready.')
 
     def select_preset(self, event=None):
+        self.keep_restore_point(announce=False)
         self.apply_preset(self.preset_options[self.preset_choice.get()])
 
     def save_preset(self):
@@ -1227,6 +1347,7 @@ class Workshop:
                                       self.live.runtime.duet.feedback,self.live.sequencer.snapshot[0])
         self.duet_panel.prediction.set('On' if self.live.generative_settings.predictive else 'Off')
         self._sync_pedal()
+        self._update_performance_status()
         for action, result, error in self.controller.drain():
             if error is not None:
                 self.show_error(error)

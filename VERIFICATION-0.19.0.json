@@ -1,0 +1,207 @@
+{
+  "version": "0.19.0",
+  "native_launcher_check": {
+    "application": "Moss Engine Synth",
+    "version": "0.19.0",
+    "python": "3.12.10",
+    "numpy": "2.4.3",
+    "distribution_mode": "portable",
+    "python_isolated": true,
+    "soundfile": "0.13.1",
+    "tk": 8.6,
+    "windows_playback_available": true,
+    "factory_presets": 7,
+    "factory_sounds": 27,
+    "sequence_patterns": 13,
+    "sequence_meters": [
+      "4/4",
+      "3/4",
+      "6/8",
+      "5/4",
+      "7/8"
+    ],
+    "scrolling_pedalboard": true,
+    "compressor": true,
+    "drum_machine": true,
+    "drum_voices": 7,
+    "drum_patterns": 6,
+    "art_files_verified": 6,
+    "guided_start": true,
+    "text_parameter_editor": true,
+    "custom_app_icon": true,
+    "live_midi_backend": "Windows WinMM; devices not opened",
+    "live_audio_backends": [
+      "Windows WASAPI shared (default)",
+      "Windows WinMM compatibility"
+    ],
+    "arpeggiator": true,
+    "sequencer": true,
+    "duet": true,
+    "deep_sea_effects": true,
+    "generative_panel": true,
+    "adaptive_effects": true,
+    "predictive_arp": true,
+    "pipeline_presets": true,
+    "gui_opened": false,
+    "audio_played": false
+  },
+  "runtime_isolation": {
+    "isolated": true,
+    "user_site_disabled": true,
+    "external_paths_rejected": true,
+    "all_dependency_modules_bundled": true,
+    "private_tcl_loaded_without_tk": true,
+    "presets_outside_app": true,
+    "no_bytecode_writes": true
+  },
+  "offline_export": {
+    "rate": 48000,
+    "channels": 2,
+    "frames": 239448,
+    "subtype": "PCM_24",
+    "peak_dbfs": -23.46750259399414,
+    "midi_header_valid": true
+  },
+  "bundled_runtime_tests": {
+    "run": 446,
+    "passed": 444,
+    "skipped": 2,
+    "seconds": 21.82,
+    "failures": 0
+  },
+  "personal_data_excluded": true,
+  "owner_profile_paths_excluded": true,
+  "unchanged_manifest_files": 2184,
+  "gui_opened": false,
+  "devices_accessed": false,
+  "audio_played": false,
+  "limits": "Same workstation, isolated private runtime and poisoned Python environment; not a clean-machine or native GUI/listening test.",
+  "compatibility_with_0_18_0": {
+    "all_27_factory_pipeline_payloads_unchanged": true,
+    "all_27_processed_fx_probes_sample_exact": true,
+    "all_seven_instruments_presets_and_note_renders_sample_exact": true,
+    "all_seven_drum_samples_exact": true,
+    "all_13_sequence_and_six_drum_patterns_unchanged": true,
+    "three_duet_example_payloads_unchanged": true,
+    "devices_accessed": false,
+    "audio_played": false
+  },
+  "hidden_gui_checks": {
+    "minimum": [
+      996,
+      620
+    ],
+    "sections": {
+      "Start": {
+        "y": 550,
+        "height": 828,
+        "width": 954,
+        "requested_width": 849
+      },
+      "Sound": {
+        "y": 1390,
+        "height": 499,
+        "width": 954,
+        "requested_width": 433
+      },
+      "Effects": {
+        "y": 1901,
+        "height": 2011,
+        "width": 954,
+        "requested_width": 936
+      },
+      "Drums": {
+        "y": 3924,
+        "height": 805,
+        "width": 954,
+        "requested_width": 872
+      },
+      "Sequencer": {
+        "y": 4741,
+        "height": 782,
+        "width": 954,
+        "requested_width": 824
+      },
+      "Duet": {
+        "y": 5535,
+        "height": 635,
+        "width": 954,
+        "requested_width": 845
+      },
+      "Generative": {
+        "y": 6182,
+        "height": 546,
+        "width": 954,
+        "requested_width": 793
+      },
+      "MIDI": {
+        "y": 6740,
+        "height": 362,
+        "width": 954,
+        "requested_width": 725
+      }
+    },
+    "pedals": [
+      {
+        "width": 451,
+        "requested": 380,
+        "height": 444
+      },
+      {
+        "width": 451,
+        "requested": 380,
+        "height": 444
+      },
+      {
+        "width": 451,
+        "requested": 442,
+        "height": 653
+      },
+      {
+        "width": 451,
+        "requested": 380,
+        "height": 653
+      },
+      {
+        "width": 914,
+        "requested": 539,
+        "height": 629
+      }
+    ],
+    "one_board_all_sections_and_navigation_passed": true,
+    "pattern_library_silent_load_undo_and_sound_roundtrip_passed": true,
+    "fixed_keyboard_stop_prediction_awesome_and_theme_passed": true,
+    "compressor_real_buttons_bypass_and_readout_passed": true,
+    "drum_grid_patterns_transport_buttons_and_sound_recall_passed": true,
+    "all_eight_lore_nameplates_and_complete_catalog_coverage_passed": true,
+    "single_prediction_switch_and_factory_recall_passed": true,
+    "pedal_canvas_titles_fit_passed": true,
+    "guided_setups_recovery_and_numeric_validation_passed": true,
+    "text_grid_controls_keyboard_bindings_and_status_passed": true,
+    "owner_artwork_loaded_and_contrast_theme_passed": true
+  },
+  "hidden_gui_scaling_checks": [
+    {
+      "scaling": 1.3339898243886428,
+      "text_size": "Standard",
+      "minimum": [
+        996,
+        620
+      ],
+      "all_sections_fit": true
+    },
+    {
+      "scaling": 1.6693366194290409,
+      "text_size": "Larger labels",
+      "minimum": [
+        1348,
+        620
+      ],
+      "all_sections_fit": true
+    }
+  ],
+  "subjective_listening_done": false,
+  "screen_reader_acceptance_done": false,
+  "verification_stage": "Clean portable payload, before restoring personal files to the local extracted copy.",
+  "local_only_preset_files_to_carry_forward": 5
+}

@@ -32,6 +32,7 @@ class SequencePanel:
         self.range_label=tk.StringVar(root,'');self.selected_label=tk.StringVar(root,'Step 1')
         self.selected_note=tk.StringVar(root,LABELS[pattern.steps[0].note])
         self.selected_velocity=tk.StringVar(root,str(pattern.steps[0].velocity))
+        self.step_number=tk.StringVar(root,'1');self.step_choice=None
         self.loading=False;self.roll=None;self.selected=0;self._shown=None
         self._committed=pattern;self._undo=[];self._redo=[];self._gesture_before=None
 
@@ -58,7 +59,10 @@ class SequencePanel:
         ttk.Label(frame,text='Click to add. Drag to move. Right-click / Delete to erase. Drag the velocity bars below. Scroll for pitches.',
                   style='Hint.TLabel',wraplength=850).grid(row=5,column=0,sticky='w',pady=5)
         controls=ttk.Frame(frame,style='Card.TFrame');controls.grid(row=6,column=0,sticky='w',pady=5)
-        ttk.Label(controls,textvariable=self.selected_label,style='CardAccent.TLabel').pack(side='left',padx=4)
+        ttk.Label(controls,text='Step',style='CardAccent.TLabel').pack(side='left',padx=4)
+        self.step_choice=ttk.Combobox(controls,textvariable=self.step_number,values=tuple(str(i) for i in range(1,17)),state='readonly',width=4)
+        self.step_choice.pack(side='left',padx=(0,8));self.step_choice.bind('<<ComboboxSelected>>',lambda event:self.select(int(self.step_number.get())-1))
+        ttk.Label(controls,text='Note / rest',style='Card.TLabel').pack(side='left',padx=(0,5))
         note=ttk.Combobox(controls,textvariable=self.selected_note,values=tuple(NOTES),state='readonly',width=6)
         note.pack(side='left');note.bind('<<ComboboxSelected>>',lambda event:self.inspector_changed())
         ttk.Label(controls,text='Velocity',style='Card.TLabel').pack(side='left',padx=4)
@@ -146,7 +150,8 @@ class SequencePanel:
     def select(self,index):
         index=max(0,min(len(self._committed.steps)-1,index))
         self.selected=index;step=self._committed.steps[index]
-        self.selected_label.set(f'Step {index+1}')
+        self.selected_label.set(f'Step {index+1}');self.step_number.set(str(index+1))
+        if self.step_choice is not None:self.step_choice.configure(values=tuple(str(i) for i in range(1,len(self._committed.steps)+1)))
         self.selected_note.set(LABELS[step.note]);self.selected_velocity.set(str(step.velocity))
         if self.roll:self.roll.set_selected(index)
 

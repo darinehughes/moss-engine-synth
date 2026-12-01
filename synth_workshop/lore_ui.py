@@ -5,6 +5,7 @@ Stored instrument IDs, factory pipelines and preset payloads retain their names.
 """
 
 SECTIONS = {
+    'Start': ('Hearth Paths', 'START HERE / PLAY, BUILD, IMPROVISE'),
     'Sound': ('Hearth Workshop', 'INSTRUMENT / SHAPE YOUR VOICE'),
     'Effects': ('Pantheon Pedalworks', 'FX / BUILD YOUR SIGNAL CHAIN'),
     'Drums': ('The Broken Choir', 'DRUM MACHINE / SEVEN VOICES, ONE PULSE'),

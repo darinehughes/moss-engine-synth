@@ -1,4 +1,13 @@
-MOSS ENGINE SYNTH (MES) - 0.18.0
+HEARTH PATHS / 0.19.0
+
+Click Start or press F1 for three silent guided setups, full-sound recovery,
+current performance status and a direct numeric parameter editor. Drums and
+Sequence include text step controls. Text > Larger labels and Finish > High
+contrast improve readability. The piano supports Left/Right then Enter/Space.
+Screen-reader interoperability remains unverified. See WHAT IS NEW.md and
+WINDOWS-INSTALL.md. The executable retains the name Moss Engine Synth.exe.
+
+MOSS ENGINE SYNTHETIC INSTRUMENT (MESI) - 0.19.0
 Powered by MOSS!
 Make a little musical mess.
 

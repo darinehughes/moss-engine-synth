@@ -40,3 +40,9 @@ All factory sound/pattern display names and old-to-new mappings are listed in
 PANTHEON-UI-0.18.0.md. Names such as Moss Cathedral, Night Lens Oracle and Mamalosa's
 Bloom refer to their source motifs without asserting new religious or historical
 facts. User-authored preset names and the stored factory payloads are unchanged.
+
+## The 0.19.0 starting paths
+
+Hearth Paths names the guided starting setups after Hearth, the home settlement.
+The supplied companion artwork is an unchanged owner-provided image, recorded
+in `art/pantheon-companions-provenance.json`.

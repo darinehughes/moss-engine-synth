@@ -78,6 +78,12 @@
       "destination": "art/deep-sea.jpg",
       "sha256": "7a6f3fb1e24647f1635ec482fbb1d3cf60667d090a18f7466c74a0be49e963af",
       "bytes": 136702
+    },
+    {
+      "source": "Owner-supplied attachment, November 30, 2026",
+      "sha256": "937ab259ac3f801f5b194e599f0fba3d737011c1ac7ef9ad232e683f55d6cc8a",
+      "destination": "art/pantheon-companions.png",
+      "transform": "None; copied byte-for-byte."
     }
   ]
 }

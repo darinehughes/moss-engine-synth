@@ -38,7 +38,7 @@ def main():
         from PIL import Image
         import tkinter
         root = Path(__file__).resolve().parent
-        for name in ('moss.jpg', 'pantheon-title.png', 'deep-sea.jpg', 'moss-engine.png', 'moss-engine.ico'):
+        for name in ('moss.jpg', 'pantheon-title.png', 'deep-sea.jpg', 'moss-engine.png', 'moss-engine.ico', 'pantheon-companions.png'):
             with Image.open(root/'art'/name) as art:
                 art.verify()
         for instrument in ('marimba', 'key', 'glass', 'pad', 'pluck', 'bass', 'reed'):
@@ -58,7 +58,7 @@ def main():
                           'windows_playback_available': importlib.util.find_spec('winsound') is not None,
                           'factory_presets': 7, 'factory_sounds': len(factory_sounds()),
                           'sequence_patterns':len(factory_patterns()),'sequence_meters':list(METERS),'scrolling_pedalboard':True,'compressor':True,'drum_machine':True,'drum_voices':7,'drum_patterns':6,
-                          'art_files_verified': 5, 'custom_app_icon': True,
+                          'art_files_verified': 6, 'guided_start': True, 'text_parameter_editor': True, 'custom_app_icon': True,
                           'live_midi_backend': 'Windows WinMM; devices not opened',
                           'live_audio_backends': ['Windows WASAPI shared (default)', 'Windows WinMM compatibility'],
                           'arpeggiator': True, 'sequencer': True, 'duet': True, 'deep_sea_effects': True,
