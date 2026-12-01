@@ -21,6 +21,7 @@ from .atmosphere import Atmosphere
 from .dream_trails import DreamTrails
 from .space_hold import SpaceHold
 from .pedal_effects import PedalEffects
+from .playful_pedals import PlayfulPedals, BOUNDS as PLAYFUL_BOUNDS
 from .compressor import Compressor, BOUNDS as COMP_BOUNDS
 
 
@@ -53,6 +54,11 @@ class FXSettings:
     delay_crossfeed: float = 0.0
     delay_duck: float = 0.0
 
+    chorus_mix: float = 0.0
+    chorus_hz: float = .35
+    ring_mix: float = 0.0
+    ring_hz: float = 110.0
+
     comp_mix: float = 0.0
     comp_threshold_db: float = -36.0
     comp_ratio: float = 3.0
@@ -74,6 +80,7 @@ class FXSettings:
                   'tremolo_stereo': (0, 1), 'delay_right_ratio': (.25, 2),
                   'delay_crossfeed': (0, 1), 'delay_duck': (0, 1)}
         bounds.update(COMP_BOUNDS)
+        bounds.update(PLAYFUL_BOUNDS)
         for field, (low, high) in bounds.items():
             value = getattr(self, field)
             if isinstance(value, bool) or not isinstance(value, (int, float)):
@@ -243,6 +250,7 @@ class StereoEffects:
         self._hold.reset()
         self._compressor = Compressor(self.settings, _Ramp)
         self._pedals = PedalEffects(self.settings, _Ramp)
+        self._playful = PlayfulPedals(self.settings, _Ramp)
         self._right_taps = _DelayTaps(round(self.settings.delay_ms*SR/1000*self.settings.delay_right_ratio))
         self._crossfeed = _Ramp(self.settings.delay_crossfeed)
         self._duck = _Ramp(self.settings.delay_duck)
@@ -281,6 +289,7 @@ class StereoEffects:
         self._feedback.set(settings.feedback)
         self._compressor.set_settings(settings)
         self._pedals.set_settings(settings)
+        self._playful.set_settings(settings)
         self._right_taps.set(round(settings.delay_ms*SR/1000*settings.delay_right_ratio))
         self._crossfeed.set(settings.delay_crossfeed)
         self._duck.set(settings.delay_duck)
@@ -425,6 +434,7 @@ class StereoEffects:
             source = np.clip(values[start:start+count], -_LIMIT, _LIMIT).astype(np.float64)
             source = self._compressor.process(source)
             source = self._pedals.process(source)
+            source = self._playful.process(source)
             wet = np.empty((count, 2), dtype=np.float64)
             for offset in range(0, count, _NETWORK_CHUNK):
                 wet[offset:offset+_NETWORK_CHUNK] = self._network(source[offset:offset+_NETWORK_CHUNK])

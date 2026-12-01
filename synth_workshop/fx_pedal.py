@@ -10,9 +10,13 @@ BRANDS=(
     ('Drowned Horizon','REVERB / DRIFT INTO THE DEEP','#35324e','#c5baf3',('decay_seconds','reverb'),('Decay','Depth')),
     ("Mamajuloosa's Pressure Cooker",'STEREO COMPRESSOR / THE DREAM BEFORE NAMES','#59302f','#f1ca89',('comp_threshold_db','comp_ratio'),('Threshold','Ratio')),
 )
+BRANDS += (('Moss Twins','CHORUS / TWO MOSSES ARE BETTER','#244b47','#b8f1c9',('chorus_hz','chorus_mix'),('Sway','Double')),
+           ('Night Lens Radio','RING MOD / TUNE THE STRANGE','#443059','#edb8ef',('ring_hz','ring_mix'),('Tune','Strange')))
 WET_FIELDS=(('fuzz_mix',),('tremolo_depth',),('delay',),('reverb','bloom','drift','mist','reverse','prism'),('comp_mix',))
 WET_DEFAULTS=({'fuzz_mix':.45},{'tremolo_depth':.55},{'delay':.2},{'reverb':.3,'bloom':0.,'drift':0.,'mist':0.,'reverse':0.,'prism':0.},{'comp_mix':1.})
 
+WET_FIELDS += (('chorus_mix',),('ring_mix',))
+WET_DEFAULTS += ({'chorus_mix':.6},{'ring_mix':.35})
 
 def format_value(name,value):
     if name=='comp_ratio':return f'{value:.1f}:1'
@@ -21,7 +25,7 @@ def format_value(name,value):
     if name=='decay_seconds':return f'{value:.1f} s'
     if name=='delay_ms':return f'{value:.0f} ms'
     if name in ('tone_hz','fuzz_tone_hz'):return f'{value:.0f} Hz'
-    if name=='tremolo_hz':return f'{value:.1f} Hz'
+    if name in ('tremolo_hz','chorus_hz','ring_hz'):return f'{value:.1f} Hz'
     if name=='delay_right_ratio':return f'{value:.2f}x'
     if name in ('noise_cut_db','fuzz_level_db'):return f'{value:.0f} dB'
     return f'{value*100:.0f}%'
@@ -32,7 +36,7 @@ def build_box(panel,parent,index,rows):
     colors=dict(bg=finish,panel=finish,inset='#101b1b',hover='#46544e',border='#82928a',
                 accent=accent,text='#fff5de',muted='#d2d7c8')
     box=tk.Frame(parent,bg=finish,relief='ridge',borderwidth=3,padx=12,pady=10)
-    box.grid(row=2 if index==4 else 3+index//2,column=0 if index==4 else index%2,
+    box.grid(row=2 if index==4 else 5 if index>=5 else 3+index//2,column=0 if index==4 else (index-5)%2 if index>=5 else index%2,
              columnspan=2 if index==4 else 1,sticky='nsew',padx=6,pady=8)
     box.columnconfigure(0,weight=1)
     heading=tk.Canvas(box,height=65,width=350,bg=finish,highlightthickness=0)
@@ -79,8 +83,8 @@ def build_box(panel,parent,index,rows):
         tk.Label(extras,text='Pattern mix at zero uses the direct stereo delay.',bg=finish,fg=colors['muted'],wraplength=370,justify='left').pack(anchor='w')
     elif index==4:
         from .compressor import RECIPES
-        for name in RECIPES:
-            ttk.Button(extras,text=name,command=lambda name=name:panel.compressor_recipe(name)).pack(side='left',padx=4)
+        for number,name in enumerate(RECIPES):
+            ttk.Button(extras,text=name,command=lambda name=name:panel.compressor_recipe(name)).grid(row=number//2,column=number%2,sticky='ew',padx=4,pady=3)
         meter=tk.Label(box,textvariable=panel.meter_text,bg=finish,fg=accent,font=('Consolas',14,'bold'))
         meter.grid(row=4,column=0,pady=8)
         tk.Label(box,text='Lower Threshold catches more notes. Ratio sets the squeeze. Makeup restores level.\nThe live meter shows reduction before makeup and parallel mix; offline previews do not drive it.',

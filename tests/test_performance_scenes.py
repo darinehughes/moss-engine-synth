@@ -1,3 +1,4 @@
+from synth_workshop.fx_format import _PLAYFUL_DEFAULTS
 from synth_workshop.fx_format import _DREAM_DEFAULTS
 """Musical scenes: silence, actual response, sample timing, recall and recovery."""
 from dataclasses import replace
@@ -117,7 +118,7 @@ class SceneTests(TestCase):
     def test_version_12_migrates_without_changing_legacy_behavior(self):
         old=factory_sounds()[22].pipeline.to_dict();old['schema_version']=12
         old['duet'].pop('behavior');old['duet'].pop('meter')
-        for field in _DREAM_DEFAULTS:old['effects'].pop(field)
+        for field in (_DREAM_DEFAULTS | _PLAYFUL_DEFAULTS):old['effects'].pop(field)
         loaded=Pipeline.from_dict(old)
         self.assertEqual(loaded.duet.behavior,'Together');self.assertEqual(loaded.duet.meter,'4/4')
         bad=loaded.to_dict();bad['duet'].pop('behavior')

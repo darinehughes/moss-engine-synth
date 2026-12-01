@@ -29,6 +29,8 @@ GROUPS = (
                     ('comp_attack_ms','Attack',.2,100),('comp_release_ms','Release',20,2000),
                     ('comp_knee_db','Knee',0,24),('comp_makeup_db','Makeup',-12,12),('comp_mix','Parallel mix',0,1))),
 )
+GROUPS += (('CHORUS', (('chorus_mix','Double',0,1),('chorus_hz','Sway',.05,3))),
+           ('RING', (('ring_mix','Strange',0,1),('ring_hz','Tune',20,1600))))
 ROWS = tuple(row for _, rows in GROUPS for row in rows)
 
 
@@ -68,7 +70,7 @@ class EffectsPanel:
             ttk.Button(recipes, text=FX_NAMES[name], command=lambda settings=settings: self.apply(settings)).pack(side='left', padx=4)
         for index,(_,rows) in enumerate(GROUPS):
             self.boxes.append(build_box(self,frame,index,rows))
-        ttk.Label(frame,text="Signal order: Pressure Cooker > Moss Fuzz > Bram's Breakfast > Space / Delay / Atmosphere. Each footswitch bypasses its wet amount. The rack switch bypasses all FX. Save Sound keeps the entire setup.",style='Hint.TLabel',wraplength=860).grid(row=5,column=0,columnspan=2,sticky='w',pady=(8,0))
+        ttk.Label(frame,text="Signal order: Pressure Cooker > Moss Fuzz > Bram's Breakfast > Moss Twins > Night Lens Radio > Space / Delay / Atmosphere. Each footswitch bypasses its wet amount. The rack switch bypasses all FX. Save Sound keeps the entire setup.",style='Hint.TLabel',wraplength=860).grid(row=7,column=0,columnspan=2,sticky='w',pady=(8,0))
         self.loading = False
         self.update_labels()
 

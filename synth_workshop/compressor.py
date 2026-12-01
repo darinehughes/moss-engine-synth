@@ -18,6 +18,7 @@ BOUNDS={'comp_mix':(0,1),'comp_threshold_db':(-60,0),'comp_ratio':(1,20),
         'comp_attack_ms':(.2,100),'comp_release_ms':(20,2000),
         'comp_knee_db':(0,24),'comp_makeup_db':(-12,12)}
 RECIPES={
+    'Feather Touch':dict(comp_mix=.85,comp_threshold_db=-34.,comp_ratio=3.,comp_attack_ms=12.,comp_release_ms=240.,comp_knee_db=12.,comp_makeup_db=6.),
     'Hearth Simmer':dict(comp_mix=1.,comp_threshold_db=-34.,comp_ratio=2.,comp_attack_ms=20.,comp_release_ms=180.,comp_knee_db=9.,comp_makeup_db=2.),
     "Mamalosa's Dream":dict(comp_mix=.8,comp_threshold_db=-38.,comp_ratio=4.,comp_attack_ms=12.,comp_release_ms=350.,comp_knee_db=9.,comp_makeup_db=4.),
     'Bloodclaatt Comp':dict(comp_mix=.65,comp_threshold_db=-42.,comp_ratio=10.,comp_attack_ms=.5,comp_release_ms=100.,comp_knee_db=3.,comp_makeup_db=5.),

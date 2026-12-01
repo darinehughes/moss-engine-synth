@@ -1,3 +1,4 @@
+from synth_workshop.fx_format import _PLAYFUL_DEFAULTS
 """Versioned effect recall through files and editor callbacks; no Tk windows."""
 from dataclasses import asdict, replace
 import json
@@ -14,7 +15,7 @@ from synth_workshop.effects_panel import EffectsPanel, ROWS
 
 def legacy(settings, version=1):
     result = asdict(settings)
-    for field in _PEDAL_DEFAULTS | _COMP_DEFAULTS | _DREAM_DEFAULTS:
+    for field in _PEDAL_DEFAULTS | _COMP_DEFAULTS | (_DREAM_DEFAULTS | _PLAYFUL_DEFAULTS):
         result.pop(field)
     for field in ('bloom', 'drift', 'mist'):
         result.pop(field)
@@ -43,20 +44,20 @@ class EffectFormatTests(unittest.TestCase):
     def test_version_three_round_trips_complete_atmosphere_controls(self):
         value = FXSettings(enabled=True, stereo_spread=.83, echo_pattern='orbit',
                            bloom=.72, drift=.64, mist=.27)
-        self.assertEqual(decode_effects({k:v for k,v in asdict(value).items() if k not in (_PEDAL_DEFAULTS | _COMP_DEFAULTS | _DREAM_DEFAULTS)}, 3), value)
+        self.assertEqual(decode_effects({k:v for k,v in asdict(value).items() if k not in (_PEDAL_DEFAULTS | _COMP_DEFAULTS | (_DREAM_DEFAULTS | _PLAYFUL_DEFAULTS))}, 3), value)
 
     def test_versions_and_complete_parameter_sets_are_strict(self):
         complete = asdict(FXSettings())
         old, stereo = legacy(FXSettings()), legacy(FXSettings(), 2)
-        for version in (0, 7, True, '3', None):
+        for version in (0, 8, True, '3', None):
             with self.subTest(version=version), self.assertRaises(ValueError):
                 decode_effects(complete, version)
         cases = [(complete, 1), (complete, 2), (old, 2), (old, 3), (stereo, 3),
                  (dict(old, extra=1), 1), (dict(old, bloom=0), 1), (dict(stereo, mist=0), 2),
                  ({key: value for key, value in old.items() if key != 'feedback'}, 1),
                  ({key: value for key, value in stereo.items() if key != 'echo_pattern'}, 2),
-                 (dict(complete, extra=1), 6), (None, 6)]
-        cases.extend(({key: value for key, value in complete.items() if key != field}, 6)
+                 (dict(complete, extra=1), 7), (None, 7)]
+        cases.extend(({key: value for key, value in complete.items() if key != field}, 7)
                      for field in ('bloom', 'drift', 'mist'))
         for data, version in cases:
             with self.subTest(data=data, version=version), self.assertRaises(ValueError):
@@ -67,11 +68,11 @@ class EffectFormatTests(unittest.TestCase):
                         {'stereo_spread': True}, {'echo_pattern': 'unknown'},
                         {'echo_pattern': 1}, {'echo_pattern': ['orbit']}):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
-                decode_effects(dict(asdict(FXSettings()), **changes), 6)
+                decode_effects(dict(asdict(FXSettings()), **changes), 7)
         for field in ('bloom', 'drift', 'mist'):
             for value in (-.01, 1.01, float('nan'), float('inf'), True, None, '0.5'):
                 with self.subTest(field=field, value=value), self.assertRaises(ValueError):
-                    decode_effects(dict(asdict(FXSettings()), **{field: value}), 6)
+                    decode_effects(dict(asdict(FXSettings()), **{field: value}), 7)
 
 
 class EffectEditorFileTests(unittest.TestCase):
@@ -95,7 +96,7 @@ class EffectEditorFileTests(unittest.TestCase):
         with patch('synth_workshop.effects_panel.filedialog.asksaveasfilename', return_value=str(self.path)):
             self.panel.save()
         document = json.loads(self.path.read_text())
-        self.assertEqual(document['schema_version'], 6)
+        self.assertEqual(document['schema_version'], 7)
         self.assertEqual(document['effects'], asdict(sound))
         self.panel.apply(FXSettings())
         with patch('synth_workshop.effects_panel.filedialog.askopenfilename', return_value=str(self.path)):

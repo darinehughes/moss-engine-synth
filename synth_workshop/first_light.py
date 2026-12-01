@@ -98,6 +98,9 @@ def _performance_recipe(index, p):
         tremolo_hz=bpm/120,tremolo_stereo=.85,fuzz_tone_hz=3600,fuzz_level_db=-12,
         comp_mix=.50,comp_threshold_db=-32,comp_ratio=2.5,comp_attack_ms=18,
         comp_release_ms=260,comp_makeup_db=2)
+    from .compressor import RECIPES
+    effects=replace(effects,**RECIPES['Feather Touch'],chorus_mix=(.42,.72,.22,.35,.5,.28)[index],
+                    chorus_hz=(.3,.18,.65,.22,.4,.55)[index],ring_mix=(0,0,.12,.18,.08,0)[index],ring_hz=(110,110,220,55,165,110)[index])
     arp=replace(p.arp,enabled=partner is None,bpm=bpm,octaves=2,gate=.68,
                 division='1/8',latch=False)
     duet=replace(p.duet,enabled=partner is not None,instrument=partner or 'key',
