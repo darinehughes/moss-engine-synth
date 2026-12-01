@@ -24,6 +24,7 @@ from .performance import DrumPerformance
 from .generative import GenerativeSettings, make_awesome
 from .awesome_blend import scale_awesome
 from .keep_that import TakeWriter
+from .moments_panel import MomentsPanel
 from .generative import _awesome_start
 from .generative_panel import GenerativePanel
 from .pipeline import Pipeline, load_pipeline, save_pipeline
@@ -160,6 +161,7 @@ class Workshop:
         self.live.on_duet_state = self.duet_panel.apply
         self.access_panel=AccessPanel(root,self)
         self.playroom=PlayRoom(root,self)
+        self.moments=MomentsPanel(root,self)
         self._build()
         self.apply_theme()
         self._install_access_keys()
@@ -191,6 +193,7 @@ class Workshop:
         for key,label in (('Playroom','Hearth Playroom'),('Workshop','Full workshop')):
             button=ttk.Button(modes,text=label,command=lambda key=key:self.set_workspace(key))
             button.pack(side='left',padx=(0,8));self.workspace_buttons[key]=button
+        ttk.Button(modes,text='My moments',command=lambda:self.show_page('moments')).pack(side='left',padx=(0,8))
         shortcuts=ttk.Frame(navigation);shortcuts.pack(side='top',fill='x')
         self.workshop_shortcuts=shortcuts
         ttk.Label(header, text='MOSS ENGINE  /  POWERED BY MOSS', style='Eyebrow.TLabel').pack(side='left')
@@ -309,7 +312,7 @@ class Workshop:
         self.sound_hint_label.grid(row=6, column=0, sticky='w', padx=32, pady=(4, 2))
 
         self.editor_section = tk.StringVar(self.root, 'Sound')
-        self.editor_pages = {name: ttk.Frame(self.editor_host) for name in ('Start','Sound','Effects','Drums','Sequencer','Duet','Generative','MIDI')}
+        self.editor_pages = {name: ttk.Frame(self.editor_host) for name in ('Start','Sound','Effects','Drums','Sequencer','Duet','Generative','MIDI','Moments')}
         for row,page in enumerate(self.editor_pages.values(),1):
             page.columnconfigure(0, weight=1)
             page.grid(row=row, column=0, sticky='ew',pady=(12,0))
@@ -342,6 +345,7 @@ class Workshop:
         self.presets_combo = ttk.Combobox(voices, textvariable=self.preset_choice, state='readonly')
         self.presets_combo.grid(row=0, column=1, sticky='ew')
         self.presets_combo.bind('<<ComboboxSelected>>', self.select_preset)
+        self.moments.build(self.editor_pages['Moments'])
         self.access_panel.build(self.editor_pages['Start'])
         self.drum_panel.build(self.editor_pages['Drums'])
         self.sequence_panel.build(self.editor_pages['Sequencer'])
@@ -463,11 +467,12 @@ class Workshop:
         self.root.geometry(f'{max(980, width)}x{min(max(760,height),available)}')
 
     def show_page(self, page):
-        sections={'start':'Start','edit':'Sound','effects':'Effects','generative':'Generative','sequence':'Sequencer','duet':'Duet','midi':'MIDI','drums':'Drums'}
+        sections={'start':'Start','edit':'Sound','effects':'Effects','generative':'Generative','sequence':'Sequencer','duet':'Duet','midi':'MIDI','drums':'Drums','moments':'Moments'}
         if page!='pedal' and page not in sections:raise ValueError('Unknown MES page.')
         if hasattr(self,'playroom') and hasattr(self.playroom,'frame') and self.workspace_view!='Workshop':
             self.set_workspace('Workshop')
         self._visible_page=page
+        if page=='moments':self.moments.refresh()
         if page=='pedal':self.editor_canvas.yview_moveto(0)
         else:
             self.editor_section.set(sections[page]);self.show_editor_section()
@@ -497,7 +502,7 @@ class Workshop:
             return
         top=float(first)*self.editor_host.winfo_reqheight()+12
         current='pedal'
-        keys={'Start':'start','Sound':'edit','Effects':'effects','Drums':'drums','Sequencer':'sequence','Duet':'duet','Generative':'generative','MIDI':'midi'}
+        keys={'Start':'start','Sound':'edit','Effects':'effects','Drums':'drums','Sequencer':'sequence','Duet':'duet','Generative':'generative','MIDI':'midi','Moments':'moments'}
         for name,frame in self.editor_pages.items():
             if frame.winfo_y()<=top:current=keys[name]
         if current!=getattr(self,'_visible_page',None):
@@ -603,6 +608,9 @@ class Workshop:
         self.root.configure(background=colors['bg'])
         s = self.style
         s.configure('.', font=('Segoe UI', 10), background=colors['bg'], foreground=colors['text'])
+        s.configure('Moment.Treeview',background=colors['inset'],fieldbackground=colors['inset'],foreground=colors['text'],rowheight=30)
+        s.map('Moment.Treeview',background=[('selected',colors['accent'])],foreground=[('selected',colors['bg'])])
+        s.configure('Moment.Treeview.Heading',background=colors['panel'],foreground=colors['accent'])
         s.configure('TFrame', background=colors['bg'])
         s.configure('TLabel', background=colors['bg'], foreground=colors['text'])
         s.configure('Title.TLabel', font=('Segoe UI Semibold', 23))
@@ -686,6 +694,7 @@ class Workshop:
     def _install_access_keys(self):
         for number,page in enumerate(('pedal','start','edit','effects','drums','sequence','duet','generative','midi'),1):
             self.root.bind('<Control-Key-'+str(number)+'>',lambda event,page=page:self._jump_focus(page))
+        self.root.bind('<Control-m>',lambda event:self._jump_focus('moments'))
         self.root.bind('<F1>',lambda event:self._jump_focus('start'))
         self.root.bind('<Control-Key-0>',lambda event:self._key_action(lambda:self.set_workspace('Playroom')))
         self.root.bind('<Control-Shift-S>',lambda event:self._key_action(self.save_pipeline))
@@ -1043,7 +1052,8 @@ class Workshop:
         else:
             self.keep_button.configure(text='KEEP THAT! / Ctrl+K')
             self.keep_status.set('Saved '+path.name+' - WAV + MIDI + sound')
-            self.status.set('Moment saved to '+str(path))
+            self.status.set('Moment saved to '+str(path)+'. Browse it in My moments.')
+            if getattr(self,'moments',None) is not None:self.moments.refresh(path.name)
 
     def pipeline_snapshot(self):
         self.live.generative.process_pending()
@@ -1460,6 +1470,7 @@ class Workshop:
 
     def _poll_once(self):
         self._poll_keep()
+        self.moments.poll()
         if self.live.poll():
             self.draw_keyboard()
         self.drum_panel.update_status(self.live.drums.snapshot,self.live.drums.clock.playing_steps,self.live._together)
@@ -1500,6 +1511,8 @@ class Workshop:
         self.status.set('Preview finished. Make a change, or save this sound.')
 
     def _stop_preview(self):
+        if getattr(self,'moments',None) is not None:self.moments.cancel_replay()
+        self.live.moment_replay.stop()
         self.controller.stop()
         self.player.stop()
         if self.finish_after is not None:
@@ -1571,6 +1584,7 @@ class Workshop:
         if self._closing:
             return
         self._closing = True
+        if getattr(self,'moments',None) is not None:self.moments.close()
         # No drawing or editable-value parsing belongs on the shutdown path.
         # Attempt every cleanup even if an earlier component raises an error.
         try:
@@ -1589,12 +1603,14 @@ class Workshop:
         # worker before destroying Tk also prevents late worker garbage
         # collection from finalizing thread-affine Tk objects during shutdown.
         future=self.take_writer.future
-        if future is not None and not future.done():
-            self.keep_status.set('Finishing your kept moment before closing...')
+        moment_future=self.moments.future if getattr(self,'moments',None) is not None else None
+        if any(f is not None and not f.done() for f in (future,moment_future)):
+            self.keep_status.set('Finishing your moment or song save before closing...')
             self.root.withdraw()
             self.root.after(50,self._finish_close)
             return
         self.take_writer.close(wait=True)
+        if getattr(self,'moments',None) is not None:self.moments.close(wait=True)
         self.root.destroy()
 
 

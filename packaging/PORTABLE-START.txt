@@ -1,3 +1,12 @@
+MY MOMENTS / 0.24.0
+
+Open My moments at the top, or press Ctrl+M. Browse your kept takes, save names
+and notes, replay recordings, or recall their sounds. Browsing never autoplays.
+Add moments to Voyager's Song Sketch, reorder or repeat them, then Play sketch
+or Export song WAV. The working order saves automatically. Originals stay intact.
+Stop / Esc or a new MIDI note returns to live playing. Copy all of user_presets,
+including takes, when updating. See WHAT IS NEW.md for details and current limits.
+
 MAKE AWESOME + KEEP THAT! / 0.23.0
 
 MAKE AWESOME and KEEP THAT! stay below the piano in both views.

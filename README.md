@@ -11,7 +11,7 @@ melodies, build drum grooves and improvise with a generative partner, all on one
 scrolling stomp-pedal board. MESI runs independently of Pantheon and never edits
 the game's worlds, saves or assets.
 
-**[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.23.0](AWESOME-AND-KEEP-0.23.0.md)**
+**[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.24.0](MY-MOMENTS-0.24.0.md)**
 
 ## Start making music
 
@@ -26,6 +26,10 @@ voices with **Your instrument**; try **Make Awesome**, compare the original and
 adjust its mix. Press **KEEP THAT! / Ctrl+K** below the piano to save the last
 60 seconds as WAV, editable multitrack MIDI and a complete sound snapshot.
 **Save my sound** saves the setup without a performance.
+
+Open **My moments** (or **Ctrl+M**) to browse, name, search and replay those takes.
+Use **Add to sketch** to put moments in song order, then **Play sketch** or
+**Export song WAV**. Your working order saves automatically; originals stay intact.
 
 Choose **Build a groove** for a ready-made 3/4 melody and drums, or **Meet your
 duet** to hear a complementary part and then hand it your own melody. Setup

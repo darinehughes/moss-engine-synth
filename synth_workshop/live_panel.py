@@ -44,7 +44,10 @@ class LivePanel:
         self.generative = GenerativeController()
         self.generative_settings = GenerativeSettings()
         self._prediction_plan = None
-        self.runtime = MidiRuntime(preset, on_note=self.generative.observe, on_advance=self.generative.advance)
+        from .moment_replay import MomentReplay
+        self.moment_replay = MomentReplay()
+        self._input_serial = 0
+        self.runtime = MidiRuntime(preset, on_note=self._observe_input, on_advance=self.generative.advance)
         self.sequencer = Sequencer(preset)
         self.drums=DrumMachine();self._rhythm_start=None;self._together=False;self._rhythm_bpm=96.
         from .keep_that import RollingCapture, CapturedVoice
@@ -593,6 +596,10 @@ class LivePanel:
     def prediction_plan(self):
         return self._prediction_plan
 
+    def _observe_input(self, note, velocity, frame):
+        self._input_serial += 1
+        self.generative.observe(note, velocity, frame)
+
     def _render_audio(self, frames):
         for voice in self._captured_voices:
             voice.frame = self.capture.clock
@@ -611,6 +618,9 @@ class LivePanel:
         audio = self.runtime.render(frames,sequencer=self.sequencer)
         audio+=self.drums.render(frames)
         audio = self._effects.process(audio)
+        replay = self.moment_replay.render(frames, self._input_serial)
+        if replay is not None:
+            return replay  # Already post-FX; do not process twice or recapture it.
         self.capture.finish(audio)
         return audio
 
@@ -776,6 +786,7 @@ class LivePanel:
         effect reset clears tails on that same worker. Device callbacks retain
         their session generation and keep accepting later human note-ons.
         """
+        self.moment_replay.stop()
         if self._cleanup_failed:
             return self.stop()
         self._cancel_auto_connect()
@@ -797,6 +808,7 @@ class LivePanel:
         return True
 
     def stop(self, *, suppress_auto=True):
+        self.moment_replay.stop()
         self._cancel_auto_connect()
         if suppress_auto:
             self._auto_suppressed = True
