@@ -11,11 +11,16 @@ melodies, build drum grooves and improvise with a generative partner, all on one
 scrolling stomp-pedal board. MESI runs independently of Pantheon and never edits
 the game's worlds, saves or assets.
 
-**[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.21.0](CONTINUATION-0.21.0.md)**
+**[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.22.0](PERFORMANCE-SCENES-0.22.0.md)**
 
 ## Start making music
 
-New installations open in **Hearth Playroom**. Press **Play a phrase**, click the
+New installations open in **Hearth Playroom**. Choose one of twelve **Performance
+Scenes**, play a key, and shape it with **Tone, Space, Motion and Companion**.
+**Hear this scene** plays an example; **Your turn** follows your own playing.
+Choose **Answer me**, **Support me** or **Build with me** for a clear musical role.
+
+Press **Play a phrase**, click the
 piano, or try the four chord buttons. No MIDI keyboard is required. Explore seven
 voices with **Your instrument**; try **Make Awesome** and keep what you like with
 **Save my sound**.
@@ -64,6 +69,8 @@ The supplied Pantheon ensemble artwork is bundled unchanged, with provenance in
 `art/pantheon-companions-provenance.json`.
 
 ## Guides
+
+- [Performance scenes, musical controls and companion roles](PERFORMANCE-SCENES-0.22.0.md)
 
 - [Windows installation and troubleshooting](WINDOWS-INSTALL.md)
 - [Companion continuation and licensing](CONTINUATION-0.21.0.md)

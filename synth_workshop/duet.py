@@ -12,6 +12,7 @@ from .continuation import reply_beats
 
 SCALES = {'Major pentatonic': (0,2,4,7,9), 'Minor pentatonic': (0,3,5,7,10),
           'Major': (0,2,4,5,7,9,11), 'Minor': (0,2,3,5,7,8,10), 'Dorian': (0,2,3,5,7,9,10)}
+BEHAVIORS = ('Together', 'Answer me', 'Support me', 'Build with me')
 KEYS = ('C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B')
 
 
@@ -30,9 +31,14 @@ class DuetSettings:
     bass_db: float = -29.
     follow: str = 'My playing'
     continuation: str = 'Short reply'
+    behavior: str = 'Together'
+    meter: str = '4/4'
 
     def __post_init__(self):
+        checked_meter(self.meter)
         reply_beats(self.continuation)
+        if type(self.behavior) is not str or self.behavior not in BEHAVIORS:
+            raise ValueError('Unknown companion behavior.')
         if type(self.enabled) is not bool:
             raise ValueError('Duet enabled must be boolean.')
         if type(self.instrument) is not str or self.instrument not in INSTRUMENTS:
@@ -83,6 +89,7 @@ class Duet:
         self._gain_remaining=0
         self._gain_step=0.
         self._recent=deque(maxlen=16)
+        self.phrase=deque(maxlen=8)
         self.snapshot=(False,None)
         self.panic()
 
@@ -94,7 +101,7 @@ class Duet:
     def configure(self,settings):
         if not isinstance(settings,DuetSettings):raise ValueError('Expected duet settings.')
         restart=any(getattr(settings,k)!=getattr(self.settings,k)
-                    for k in ('enabled','instrument','key','scale','register','seed','mode','follow'))
+                    for k in ('enabled','instrument','key','scale','register','seed','mode','follow','behavior'))
         active=self._next is not None or self.backing._next is not None
         if self.settings.density==0 and settings.density>0 and self._input is not None:
             restart=True;active=True
@@ -115,7 +122,8 @@ class Duet:
         if release:self.synth.all_notes_off()
         else:self.synth.panic()
         self.backing.panic(release=release)
-        self._recent.clear()
+        self._recent.clear();self.phrase.clear()
+        self.activity='Waiting for your phrase' if self.settings.enabled else 'Companion off'
         self._last_input=self._melody=self._previous=self._next=self._off=self._active=None
         self._velocity=72
         self._index=0
@@ -128,6 +136,9 @@ class Duet:
 
     def observe(self,note,velocity,frame):
         if not self.settings.enabled:return
+        if self._input is not None and frame-self._input[2]>SR*60/self._bpm*2:
+            self.phrase.clear()
+        self.phrase.append((note,velocity,frame))
         self._input=(note,velocity,frame)
         self._release_origin=frame
         if self.settings.mode=='Chords & bass':
@@ -135,6 +146,11 @@ class Duet:
             return
         self._melody,self._velocity,self._last_input=note,velocity,frame
         self._recent.append(frame)
+        if self.settings.behavior=='Answer me':
+            if self._active is not None:self.synth.note_off(self._active)
+            self._active=self._off=None
+            self._index=0
+            self._next=frame+round(SR*60/self._bpm*.5)
         if self._next is None:
             self._next=frame+round(SR*60/self._bpm*.25)
 
@@ -159,6 +175,18 @@ class Duet:
         self.continuing=bool(self.snapshot[0] and not held and self._input is not None
                              and self.settings.continuation!='Short reply')
 
+    def _activity(self,held):
+        if not self.settings.enabled:self.activity='Companion off'
+        elif not self.settings.density:self.activity='Companion amount is zero'
+        elif self._input is None or not self.snapshot[0]:self.activity='Waiting for your phrase'
+        elif self.settings.behavior=='Answer me' and (held or self._clock<self._input[2]+SR*60/self._bpm*.5):
+            self.activity='Listening - leave a gap for an answer'
+        elif self.settings.behavior=='Answer me':self.activity='Answering your phrase'+(' / '+self.settings.continuation if self.continuing else '')
+        elif self.continuing:self.activity='Continuing - '+self.settings.continuation
+        elif self.settings.behavior=='Build with me':self.activity='Building chords and bass with you'
+        elif self.settings.behavior=='Support me':self.activity='Supporting your melody'
+        else:self.activity='Playing alongside you'
+
     def _choose(self,plan,held):
         settings=self.settings
         interval=0
@@ -167,7 +195,11 @@ class Duet:
         anchor=self._melody+(-12 if settings.register=='Below' else 12)
         target=anchor if self._previous is None else (
             .45*anchor+.55*self._previous-interval*settings.adventure)
-        target+=(self._rand()-.5)*16*settings.adventure
+        if settings.behavior=='Answer me' and self.phrase:
+            # Echo the player's contour in the partner register, quantized below.
+            target=self.phrase[self._index%len(self.phrase)][0]+(-12 if settings.register=='Below' else 12)
+            target-=interval*settings.adventure*.25
+        else:target+=(self._rand()-.5)*16*settings.adventure
         allowed=[n for n in range(36,97) if (n-settings.key)%12 in SCALES[settings.scale]]
         side=[n for n in allowed if -24<=n-self._melody<=-3] if settings.register=='Below' else [
             n for n in allowed if 3<=n-self._melody<=24]
@@ -192,7 +224,8 @@ class Duet:
         if not self._gain_remaining:self._gain=target
         return audio
 
-    def render(self,frames,*,bpm=96.,held=(),prediction=None,master_db=-18.,meter='4/4'):
+    def render(self,frames,*,bpm=96.,held=(),prediction=None,master_db=-18.,meter=None):
+        if meter is None:meter=self.settings.meter
         checked_meter(meter)
         if type(frames) is not int or not 1<=frames<=16384:raise ValueError('Invalid duet block.')
         if type(bpm) not in (int,float) or not math.isfinite(bpm) or not 60<=bpm<=160:
@@ -205,13 +238,18 @@ class Duet:
             self._bpm=float(bpm)
         if not self.settings.enabled:
             self._clock+=frames
+            self._activity(held)
             return self._master(np.zeros((frames,2),np.float32),master_db)
         beat=SR*60/bpm
         deadline=self._deadline(held,bpm,meter)
+        if self.settings.behavior=='Answer me' and self._next is not None:
+            if held:self._next=max(self._next,self._clock+frames)
+            elif self._release_origin is not None:
+                self._next=max(self._next,self._release_origin+round(.125*beat))
         if self.settings.mode=='Chords & bass':
             result=self.backing.render(frames,self._clock,bpm,held,prediction,meter,deadline=deadline)
             self._clock+=frames;self.snapshot=self.backing.snapshot
-            self._continuing(held)
+            self._continuing(held);self._activity(held)
             self.feedback=(None if self._input is None else self._input[0],self.backing._voicing,
                            self.backing._bass_note,self.backing.harmony_label,self.backing.forecast)
             return self._master(result,master_db)
@@ -229,7 +267,10 @@ class Duet:
                     scale=prediction.rhythms[self._index%len(prediction.rhythms)]
                     self._forecast=self._melody+prediction.intervals[self._index%len(prediction.intervals)]
                 else:self._forecast=None
-                spacing=max(1,round(beat*.5*scale))
+                if self.settings.behavior=='Answer me' and len(self.phrase)>1:
+                    pos=self._index%(len(self.phrase)-1)
+                    spacing=max(round(.25*beat),min(round(beat),self.phrase[pos+1][2]-self.phrase[pos][2]))
+                else:spacing=max(1,round(beat*.5*scale))
                 busy=sum(frame>self._clock-round(beat*.5) for frame in self._recent)
                 probability=self.settings.density*(.55 if busy>=3 else 1.)
                 chance=self._rand()
@@ -251,7 +292,7 @@ class Duet:
             result[offset:offset+count]=self.synth.render(count)
             offset+=count;self._clock+=count
         self.snapshot=(self._next is not None,self._active)
-        self._continuing(held)
+        self._continuing(held);self._activity(held)
         self.feedback=(None if self._input is None else self._input[0],
                        () if self._active is None else (self._active,),None,'',self._forecast)
         return self._master(result,master_db)

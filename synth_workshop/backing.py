@@ -38,11 +38,13 @@ class Backing:
         self._melody=60;self._velocity=72;self._index=0;self._degree=None
         self._voicing=();self._previous=();self._previous_bass=None
         self._random=self.settings.seed;self.harmony_label='';self.snapshot=(False,None)
-        self._plan=None
+        self._plan=None;self._source_revision=0;self._voiced_revision=-1;self._started=None
 
     def observe(self,note,velocity,frame):
+        self._source_revision+=1
         self.phrase.append((note,velocity,frame));self._melody=note;self._velocity=velocity;self._last_input=frame
         if self._next is None:
+            self._started=frame
             self._index=0;self._next=frame+round(SR*60/self._bpm*.25)
 
     def _rand(self):
@@ -100,17 +102,32 @@ class Backing:
         starts=tuple(sum(groups[:i]) for i in range(len(groups)))
         pickups=tuple(start+max(1,group//2) for start,group in zip(starts,groups))
         ticks=sum(groups);tick=self._index%ticks
+        responsive=self.settings.behavior in ('Support me','Build with me')
+        # Reconsider new human evidence on the next beat, instead of waiting
+        # an entire bar. Keep the existing voicing if the harmony still fits.
+        reconsider=responsive and tick%2==0 and self._source_revision!=self._voiced_revision
         refreshed=self._refresh
-        if tick==0 or refreshed:
+        if tick==0 or refreshed or reconsider:
             self._refresh=False
-            self._release_chord()
+            previous_root=getattr(self,'_root',None)
             self._root,self._pcs,notes=self._harmony(beat,held,plan)
-            self._voicing=self._previous=notes
-            duration=max(1,round(max(.25,(ticks-tick)*.5-.25)*beat));self._chord_off=self._clock+duration
-            velocity=max(25,min(68,round(self._velocity*.55)))
-            for note in notes:self._emit(self.synth,note,velocity,duration)
+            self._voiced_revision=self._source_revision
+            changed=self._root!=previous_root
+            if reconsider and not (changed or tick==0 or refreshed):
+                notes=self._voicing
+            else:
+                self._release_chord()
+                self._voicing=self._previous=notes
+                self._chord_off=self._clock+max(1,round(max(.25,(ticks-tick)*.5-.25)*beat))
+                velocity=max(25,min(68,round(self._velocity*.55)))
+                for note in notes:self._emit(self.synth,note,velocity,self._chord_off-self._clock)
+            refreshed=refreshed or (reconsider and changed)
         busy=sum(frame>self._clock-round(.5*beat) for _,_,frame in self.phrase)>=3
-        optional=tick in pickups and self.settings.density>.65 and not busy and self._rand()<self.settings.density
+        activity=self.settings.density
+        if self.settings.behavior=='Build with me':
+            elapsed=max(0,self._clock-(self._started or 0))/beat
+            activity*=min(1.,.35+elapsed/(2*ticks))
+        optional=tick in pickups and activity>.65 and not busy and self._rand()<activity
         if tick in starts or optional or refreshed:
             self._release_bass()
             pc=self._root if tick==0 or refreshed else (self._pcs[2] if tick in starts else self._pcs[1])

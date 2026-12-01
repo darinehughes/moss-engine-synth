@@ -13,7 +13,7 @@ from .sequencer import SequencePattern
 from .duet import DuetSettings
 from .drums import DrumPattern
 
-PIPELINE_FORMAT_VERSION = 12
+PIPELINE_FORMAT_VERSION = 13
 
 ROUTING = ('instrument', 'room', 'deep_sea')
 MAX_BYTES = 131072
@@ -38,7 +38,7 @@ def _generative_settings(value, version):
 
 
 def _duet_settings(value, version):
-    legacy=set(DuetSettings.__dataclass_fields__)-{'continuation'}
+    legacy=set(DuetSettings.__dataclass_fields__)-{'continuation','behavior','meter'}
     if version == 6:
         expected=legacy-{'mode','bass_db','follow'}
         if type(value) is not dict or set(value)!=expected:
@@ -53,6 +53,10 @@ def _duet_settings(value, version):
         if type(value) is not dict or set(value)!=legacy:
             raise ValueError('Expected complete legacy duet settings.')
         value=dict(value,continuation='Short reply')
+    if version<13:
+        if type(value) is not dict or set(value)!=set(DuetSettings.__dataclass_fields__)-{'behavior','meter'}:
+            raise ValueError('Expected complete legacy duet settings.')
+        value=dict(value,behavior='Together',meter='4/4')
     return DuetSettings.from_dict(value)
 
 
@@ -91,15 +95,15 @@ class Pipeline:
     @classmethod
     def from_dict(cls, data):
         fields = {'kind', 'schema_version', 'name', 'routing', 'instrument', 'effects', 'arp', 'generative', 'model'}
-        if isinstance(data, dict) and data.get('schema_version') in (5, 6, 7, 8, 9, 10, 11, 12):
+        if isinstance(data, dict) and data.get('schema_version') in (5, 6, 7, 8, 9, 10, 11, 12, 13):
             fields.add('sequence')
-        if isinstance(data, dict) and data.get('schema_version') in (6, 7, 8, 9, 10, 11, 12):
+        if isinstance(data, dict) and data.get('schema_version') in (6, 7, 8, 9, 10, 11, 12, 13):
             fields.add('duet')
-        if isinstance(data,dict) and data.get('schema_version') in (11,12):fields.add('drums')
+        if isinstance(data,dict) and data.get('schema_version') in (11,12,13):fields.add('drums')
         if not isinstance(data, dict) or set(data) != fields:
             raise ValueError('Expected a complete MES pipeline snapshot.')
-        if data['kind'] != 'mes-pipeline' or type(data['schema_version']) is not int or data['schema_version'] not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, PIPELINE_FORMAT_VERSION):
-            raise ValueError('Unsupported pipeline format; expected MES pipeline versions 1 through 12.')
+        if data['kind'] != 'mes-pipeline' or type(data['schema_version']) is not int or data['schema_version'] not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, PIPELINE_FORMAT_VERSION):
+            raise ValueError('Unsupported pipeline format; expected MES pipeline versions 1 through 13.')
         if data['routing'] != list(ROUTING):
             raise ValueError('Unsupported effect routing order.')
         return cls(data['name'], Preset.from_dict(data['instrument']),

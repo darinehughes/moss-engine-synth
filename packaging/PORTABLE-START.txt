@@ -1,3 +1,14 @@
+PERFORMANCE SCENES / 0.22.0
+
+Choose a scene at the top of Hearth Playroom, then play a key. Try Pip Answers:
+play three notes and release; the glass partner answers in the gap. Hear this
+scene plays a prepared example; Your turn hands it back to your keyboard.
+Tone / Space / Motion / Companion shape the actual saved sound. Companion zero
+keeps you solo. Answer me waits for gaps; Support me follows your harmony;
+Build with me gradually adds bass pickups. STOP / Escape always ends playback.
+New complete sounds use schema 13; versions 1-12 load with their old behavior.
+See WHAT IS NEW.md for the twelve scenes and remaining acceptance checks.
+
 COMPANION CONTINUATION / 0.21.0
 
 In Hearth Playroom: Meet your duet > Your turn > After input stops > Until Stop.

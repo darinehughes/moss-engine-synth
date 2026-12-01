@@ -1,0 +1,111 @@
+"""The Playroom's musical controls. Uses existing controllers and shared state."""
+import tkinter as tk
+from tkinter import ttk
+from dataclasses import replace
+import math
+from .performance_scenes import performance_scenes, MACROS, macro_values
+from .duet import BEHAVIORS, KEYS, SCALES
+from .pedal_ui import RotaryDial
+
+
+class PerformancePanel:
+    def __init__(self, root, room):
+        self.room, self.app = room, room.app
+        self.scenes = performance_scenes()
+        self.choice = tk.StringVar(root, 'Choose a scene...')
+        self.description = tk.StringVar(root, 'Twelve musical starting points. Choosing a scene is silent; play a key when ready.')
+        self.status = tk.StringVar(root, '')
+        self.values = {key: tk.DoubleVar(root, 0.) for key in MACROS}
+        self.dials = []
+        self._editing = set()
+
+    def build(self, parent, colors):
+        self.frame=ttk.Frame(parent,style='Card.TFrame',padding=(0,8))
+        self.frame.grid(row=1,column=0,sticky='ew')
+        self.frame.columnconfigure(0,weight=1)
+        top=ttk.Frame(self.frame,style='Card.TFrame');top.grid(row=0,column=0,sticky='ew')
+        ttk.Label(top,text='PERFORMANCE SCENES',style='CardHeading.TLabel').pack(side='left',padx=(0,12))
+        self.combo=ttk.Combobox(top,values=tuple(s.name for s in self.scenes),textvariable=self.choice,state='readonly',width=26)
+        self.combo.pack(side='left');self.combo.bind('<<ComboboxSelected>>',self.load)
+        ttk.Button(top,text='Hear this scene',command=self.hear).pack(side='left',padx=8)
+        ttk.Label(self.frame,textvariable=self.description,style='Hint.TLabel',wraplength=740).grid(row=1,column=0,sticky='w',pady=5)
+        board=ttk.Frame(self.frame,style='Card.TFrame');board.grid(row=2,column=0,sticky='ew')
+        details=('Dark / clear','Dry / surrounding','Still / moving','Solo / together')
+        for col,(name,detail) in enumerate(zip(MACROS,details)):
+            board.columnconfigure(col,weight=1,uniform='musical')
+            dial=RotaryDial(board,name,detail,self.values[name],0,100,0 if name=='Companion' else 50,
+                            lambda value,name=name:self.change(name,value),colors,lambda v:f'{v:.0f}%')
+            dial.grid(row=0,column=col,sticky='ew');self.dials.append(dial)
+            entry=ttk.Spinbox(board,from_=0,to=100,increment=1,width=7,textvariable=self.values[name],
+                              command=lambda name=name:self.commit(name))
+            entry.grid(row=1,column=col,pady=(0,5))
+            entry.bind('<FocusIn>',lambda e,name=name:self._editing.add(name))
+            entry.bind('<FocusOut>',lambda e,name=name:self.finish(name))
+            entry.bind('<Return>',lambda e,name=name:self.commit(name))
+        role=ttk.Frame(self.frame,style='Card.TFrame');role.grid(row=3,column=0,sticky='w',pady=4)
+        panel=self.app.duet_panel
+        for label,var,options,width in (
+            ('Companion role',panel.behavior,BEHAVIORS,15),
+            ('Key',panel.key,KEYS,3),('Scale',panel.scale,tuple(SCALES),16)):
+            ttk.Label(role,text=label,style='Card.TLabel').pack(side='left',padx=(0,4))
+            select=ttk.Combobox(role,textvariable=var,values=options,state='readonly',width=width)
+            select.pack(side='left',padx=(0,10));select.bind('<<ComboboxSelected>>',lambda e:panel.changed())
+        listen=ttk.Frame(self.frame,style='Card.TFrame');listen.grid(row=4,column=0,sticky='w',pady=4)
+        ttk.Label(listen,text='Listen to',style='Card.TLabel').pack(side='left',padx=(0,8))
+        for mode in ('Together','Lead only','Partner only'):
+            ttk.Radiobutton(listen,text=mode,value=mode,variable=panel.audition,
+                            command=lambda:self.app.duet_audition(panel.audition.get())).pack(side='left',padx=(0,8))
+        ttk.Label(self.frame,textvariable=self.status,style='CardAccent.TLabel',wraplength=740).grid(row=5,column=0,sticky='w',pady=5)
+        self.refresh()
+
+    def load(self,event=None):
+        scene=next((s for s in self.scenes if s.name==self.choice.get()),None)
+        if scene is None:return
+        try:
+            self.app.apply_pipeline(scene.pipeline)
+            self.room.mode='scene';self.room.describe()
+            self.app.shape.set('Single note')
+            self.app.root_note=48 if scene.pipeline.instrument.instrument=='bass' else 60
+            self.app.note_text.set('Root: C3' if self.app.root_note==48 else 'Root: C4')
+            self.app.draw_keyboard()
+            self.description.set(scene.mood+'. '+scene.tip)
+            self.app.status.set(scene.name+' ready. Play a key, or Hear this scene for an example. Undo setup change restores your sound.')
+            self.refresh()
+        except (ValueError,RuntimeError,OSError,tk.TclError) as error:self.app.show_error(error)
+
+    def hear(self):
+        if self.choice.get()=='Choose a scene...':
+            self.choice.set(self.scenes[0].name);self.load()
+        self.app.duet_changed(replace(self.app.live.duet_settings,follow='Sequencer'))
+        self.room.mode='scene_demo';self.room.describe()
+        self.app.play_sequence()
+
+    def change(self,name,value):
+        if not math.isfinite(value) or not 0<=value<=100:
+            raise ValueError('Enter a value from 0 to 100.')
+        self.app.set_performance_control(name,float(value)/100)
+        self.refresh()
+
+    def commit(self,name):
+        try:self.change(name,float(self.values[name].get()))
+        except (ValueError,tk.TclError):
+            self.app.status.set('Enter a musical control value from 0 to 100.')
+            self._editing.discard(name);self.refresh()
+
+    def finish(self,name):
+        self.commit(name);self._editing.discard(name);self.refresh()
+
+    def refresh(self):
+        app=self.app;duet=app.live.duet_settings
+        for key,value in macro_values(app.current(),app.effects.current(),duet).items():
+            if key not in self._editing:
+                try:current=float(self.values[key].get())
+                except (ValueError,tk.TclError):current=float('nan')
+                if not math.isfinite(current) or abs(current-value*100)>.001:self.values[key].set(value*100)
+        runtime=app.live.runtime.duet
+        source=' / following the scene example' if duet.follow=='Sequencer' else ' / following your keys'
+        text=runtime.activity+source+' / '+duet.meter if duet.enabled else 'Solo. Turn Companion up to invite a partner.'
+        if self.status.get()!=text:self.status.set(text)
+
+    def set_theme(self,colors):
+        for dial in self.dials:dial.set_theme(colors)

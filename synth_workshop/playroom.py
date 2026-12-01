@@ -8,6 +8,7 @@ from .presets import INSTRUMENTS, atomic_write
 from .getting_started import starter_pipeline
 from .duet_examples import duet_examples
 from .continuation import CONTINUATIONS
+from .duet import KEYS
 
 VIEWS = ('Playroom', 'Workshop')
 CHORDS = (('C major', 60, 'Major chord'), ('F major', 65, 'Major chord'),
@@ -47,6 +48,8 @@ class PlayRoom:
         self.carry_status=tk.StringVar(root,'Waiting for your first note.')
         self._carry_visible=None
         self.level_text = tk.StringVar(root, '')
+        from .performance_panel import PerformancePanel
+        self.performance=PerformancePanel(root,self)
 
     def build(self, colors):
         self.frame = ttk.Frame(self.root)
@@ -128,10 +131,15 @@ class PlayRoom:
         ttk.Label(self.help,text='1. Press a Play button or a piano key. Setup buttons are silent.\n2. Check your speakers/headphones and the instrument level.\n3. Open Sound & MIDI settings to choose an output or reconnect your USB controller.\nNo controller is required. STOP clears notes and leaves MIDI ready.',style='Hint.TLabel',wraplength=740).pack(anchor='w')
         ttk.Button(self.help,text='Open Sound & MIDI settings',command=lambda:self.app.show_page('midi')).pack(anchor='w',pady=6)
         self.help_visible=False
+        # Insert the performance surface above the existing guided tools.
+        for child in card.winfo_children():
+            info=child.grid_info()
+            if info and int(info['row'])>=1:child.grid_configure(row=int(info['row'])+1)
+        self.performance.build(card,colors)
         self.refresh()
 
     def set_theme(self, colors):
-        self.canvas.configure(bg=colors['bg']); self.awesome.set_theme(colors)
+        self.canvas.configure(bg=colors['bg']); self.awesome.set_theme(colors);self.performance.set_theme(colors)
 
     def prepare(self, mode):
         try:
@@ -149,13 +157,15 @@ class PlayRoom:
             'instrument':('Your instrument is ready.','Click the piano, try the chord buttons, or play a phrase. Change Your instrument to explore seven voices.','Play a phrase'),
             'groove':('Your first groove: Hearth waltz / 3/4','Press Start groove for melody + drums. Play along on the piano; open Workshop > Sequence or Drums to change the pattern.','Start groove'),
             'duet':('Meet your duet: melody + chords + bass','Hear a high glass melody with generated keys and bass below it. Then choose Your turn and play your own melody.','Hear the duet'),
-            'follow':('Your turn: the companion follows you.','Play white-key notes around C, then leave a gap. The companion adds chords and bass. Play a phrase works without a controller.','Play a phrase'),
+            'follow':('Your turn: the companion follows you.','Play in the displayed key and scale, then leave a gap. Change Companion role to choose its response.','Play a phrase'),
+            'scene':('Your scene is ready.','Play your own notes. Hear this scene plays an example; Your turn hands the companion back to you.','Hear this scene'),
+            'scene_demo':('Hear the scene, then make it yours.','The companion follows the example. Choose Your turn to play your own melody.','Hear this scene'),
             'current':('Your current sound is ready.','Your workshop settings are preserved. Play this sound, or choose a starting setup above.','Play a phrase'),
         }
         title,tip,action=descriptions[self.mode]
         self.title.set(title); self.tip.set(tip); self.action_text.set(action)
         if hasattr(self,'follow_button'):
-            self.follow_button.pack(side='left') if self.mode=='duet' else self.follow_button.pack_forget()
+            self.follow_button.pack(side='left') if self.mode in ('duet','scene_demo') else self.follow_button.pack_forget()
         if hasattr(self,'path_buttons'):
             for key,button in self.path_buttons.items():
                 button.configure(style='Selected.Nav.TButton' if key==self.mode or (key=='duet' and self.mode=='follow') else 'TButton')
@@ -164,7 +174,9 @@ class PlayRoom:
         self.mode='current'; self.describe()
 
     def play(self):
-        if self.mode=='groove':self.app.play_drums(True)
+        if self.mode=='scene_demo':self.performance.hear()
+        elif self.mode=='scene':self.performance.hear()
+        elif self.mode=='groove':self.app.play_drums(True)
         elif self.mode=='duet':self.app.play_sequence()
         else:
             previous=self.app.shape.get()
@@ -176,14 +188,14 @@ class PlayRoom:
         # Keep the ordinary piano in single-note mode after this explicit audition.
         previous=self.app.shape.get()
         try:
-            self.app.root_note=note; self.app.note_text.set('Root: '+dict((n,label.split()[0]) for label,n,_ in CHORDS)[note])
+            self.app.root_note=note; self.app.note_text.set('Root: '+KEYS[note%12])
             self.app.shape.set(shape); self.app.draw_keyboard(); self.app.play()
         finally:self.app.shape.set(previous)
 
     def follow_me(self):
         try:
             self.app.stop(announce=False)
-            settings=replace(self.app.live.duet_settings,enabled=True,follow='My playing')
+            settings=replace(self.app.live.duet_settings,enabled=self.app.live.duet_settings.enabled if self.mode=='scene_demo' else True,follow='My playing')
             self.app.duet_changed(settings); self.mode='follow'; self.describe()
             self.app.status.set('Ready for your melody. Click piano keys, play MIDI, or press Play a phrase.')
         except (ValueError,RuntimeError,OSError,tk.TclError) as error:self.app.show_error(error)
@@ -197,7 +209,7 @@ class PlayRoom:
     def toggle_help(self):
         self.help_visible=not self.help_visible
         if self.help_visible:
-            self.help.grid(row=14,column=0,sticky='ew',pady=8)
+            self.help.grid(row=15,column=0,sticky='ew',pady=8)
             self.root.after_idle(lambda:self.canvas.yview_moveto(1))
         else:self.help.grid_remove()
 
@@ -205,11 +217,12 @@ class PlayRoom:
         if not hasattr(self,'undo'):return
         self.undo.configure(state='normal' if self.app._awesome_undo is not None else 'disabled')
         self.restore_button.configure(state='normal' if getattr(self.app,'_recovery_sound',None) is not None else 'disabled')
+        self.performance.refresh()
         self.level_text.set(f"{self.app.values['output_db'].get():.1f} dB")
         live=self.app.live
         visible=live.duet_settings.enabled
         if visible!=self._carry_visible:
-            self.carry.grid(row=6,column=0,sticky='w',pady=(0,8)) if visible else self.carry.grid_remove()
+            self.carry.grid(row=7,column=0,sticky='w',pady=(0,8)) if visible else self.carry.grid_remove()
             self._carry_visible=visible
         active=live.runtime.duet.snapshot[0]
         carry=('Continuing / '+live.duet_settings.continuation+'. STOP ends it.' if live.runtime.duet.continuing else 'Following your notes.' if active else 'Waiting for notes. Choosing a reply never starts playback.')
@@ -217,3 +230,14 @@ class PlayRoom:
         midi=('Keyboard: '+live.input_name.get()) if live.input is not None else 'No MIDI keyboard connected; the on-screen piano is ready.'
         text=midi+' Output: '+live.output_name.get()+'.'
         if self.connection.get()!=text:self.connection.set(text)
+        signature=(live.duet_settings.key,live.duet_settings.scale)
+        if signature!=getattr(self,'_chord_signature',None):
+            self._chord_signature=signature
+            key,scale=signature;minor=scale.startswith('Minor') or scale=='Dorian'
+            degrees=(0,5,3,7) if minor else (0,5,9,7)
+            qualities=(True,scale!='Dorian',False,True) if minor else (False,False,True,False)
+            from .duet import KEYS
+            for button,degree,is_minor in zip(self.chord_buttons,degrees,qualities):
+                note=60+(key+degree)%12;shape='Minor chord' if is_minor else 'Major chord'
+                button.configure(text=KEYS[note%12]+(' minor' if is_minor else ' major'),
+                                 command=lambda note=note,shape=shape:self.chord(note,shape))

@@ -889,6 +889,24 @@ class Workshop:
         except (ValueError, tk.TclError) as error:
             self.show_error(error)
 
+    def set_performance_control(self, name, value):
+        from .performance_scenes import shape_sound
+        try:
+            before=(self.current(),self.effects.current(),self.live.duet_settings)
+            voice,fx,duet=shape_sound(*before,name,value,float(self.bpm.get()))
+            if voice!=before[0]:
+                self.loading=True
+                try:
+                    self.base_preset=voice
+                    for key,var in self.values.items():var.set(getattr(voice,key))
+                finally:self.loading=False
+                self.live.set_preset(voice);self.update_controls()
+            if fx!=before[1]:self.effects.apply(fx)
+            if duet!=before[2]:self.duet_changed(duet)
+            self._mark_sound_edited();self._sync_pedal()
+            self.status.set(name+' updated. Tone shapes new notes; Space and Motion animate effects; Companion keeps your lead intact.')
+        except (ValueError,tk.TclError) as error:self.show_error(error)
+
     def set_awesome_amount(self, value):
         """Set wet strength without changing the treatment's rhythm or A/B state."""
         import math
@@ -1316,6 +1334,9 @@ class Workshop:
         preset = self.current()
         bpm = float(self.bpm.get())
         events = make_preview(preset, self.root_note, self.shape.get(), bpm)
+        if self.live.duet_settings.behavior!='Together' and self.shape.get()=='Little coastal phrase':
+            from .performance_scenes import fit_preview
+            events=fit_preview(events,self.live.duet_settings)
         if self.live.duet_settings.enabled:
             self.live.sync_generative()
             events = DuetPerformance(tuple(events),self.live.duet_settings,bpm,self.live.prediction_plan)
@@ -1401,7 +1422,7 @@ class Workshop:
         self.generative_panel.update_status(self.live.generative.snapshot())
         self.sequence_panel.update_status(self.live.sequencer.snapshot,self.live.sequencer.playing_steps)
         self.duet_panel.update_status(self.live.runtime.duet.snapshot,self.live.runtime.duet.backing.harmony_label,
-                                      self.live.runtime.duet.feedback,self.live.sequencer.snapshot[0],self.live.runtime.duet.continuing)
+                                      self.live.runtime.duet.feedback,self.live.sequencer.snapshot[0],self.live.runtime.duet.continuing,self.live.runtime.duet.activity)
         self.duet_panel.prediction.set('On' if self.live.generative_settings.predictive else 'Off')
         self._sync_pedal()
         self._update_performance_status()

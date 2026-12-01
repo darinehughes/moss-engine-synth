@@ -58,7 +58,7 @@ def main():
                           'windows_playback_available': importlib.util.find_spec('winsound') is not None,
                           'factory_presets': 7, 'factory_sounds': len(factory_sounds()),
                           'sequence_patterns':len(factory_patterns()),'sequence_meters':list(METERS),'scrolling_pedalboard':True,'compressor':True,'drum_machine':True,'drum_voices':7,'drum_patterns':6,
-                          'art_files_verified': 6, 'guided_start': True, 'playroom': True, 'duet_continuation': True, 'code_license': 'MIT', 'asset_license': 'Separate Pantheon terms', 'text_parameter_editor': True, 'custom_app_icon': True,
+                          'art_files_verified': 6, 'guided_start': True, 'playroom': True, 'performance_scenes': 12, 'musical_macros': 4, 'companion_roles': True, 'duet_continuation': True, 'code_license': 'MIT', 'asset_license': 'Separate Pantheon terms', 'text_parameter_editor': True, 'custom_app_icon': True,
                           'live_midi_backend': 'Windows WinMM; devices not opened',
                           'live_audio_backends': ['Windows WASAPI shared (default)', 'Windows WinMM compatibility'],
                           'arpeggiator': True, 'sequencer': True, 'duet': True, 'deep_sea_effects': True,

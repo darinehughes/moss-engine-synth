@@ -1,0 +1,346 @@
+{
+  "version": "0.22.0",
+  "native_launcher_check": {
+    "application": "Moss Engine Synth",
+    "version": "0.22.0",
+    "python": "3.12.10",
+    "numpy": "2.4.3",
+    "distribution_mode": "portable",
+    "python_isolated": true,
+    "soundfile": "0.13.1",
+    "tk": 8.6,
+    "windows_playback_available": true,
+    "factory_presets": 7,
+    "factory_sounds": 27,
+    "sequence_patterns": 13,
+    "sequence_meters": [
+      "4/4",
+      "3/4",
+      "6/8",
+      "5/4",
+      "7/8"
+    ],
+    "scrolling_pedalboard": true,
+    "compressor": true,
+    "drum_machine": true,
+    "drum_voices": 7,
+    "drum_patterns": 6,
+    "art_files_verified": 6,
+    "guided_start": true,
+    "playroom": true,
+    "performance_scenes": 12,
+    "musical_macros": 4,
+    "companion_roles": true,
+    "duet_continuation": true,
+    "code_license": "MIT",
+    "asset_license": "Separate Pantheon terms",
+    "text_parameter_editor": true,
+    "custom_app_icon": true,
+    "live_midi_backend": "Windows WinMM; devices not opened",
+    "live_audio_backends": [
+      "Windows WASAPI shared (default)",
+      "Windows WinMM compatibility"
+    ],
+    "arpeggiator": true,
+    "sequencer": true,
+    "duet": true,
+    "deep_sea_effects": true,
+    "generative_panel": true,
+    "adaptive_effects": true,
+    "predictive_arp": true,
+    "pipeline_presets": true,
+    "gui_opened": false,
+    "audio_played": false
+  },
+  "runtime_isolation": {
+    "isolated": true,
+    "user_site_disabled": true,
+    "external_paths_rejected": true,
+    "all_dependency_modules_bundled": true,
+    "private_tcl_loaded_without_tk": true,
+    "presets_outside_app": true,
+    "no_bytecode_writes": true
+  },
+  "offline_export": {
+    "rate": 48000,
+    "channels": 2,
+    "frames": 239448,
+    "subtype": "PCM_24",
+    "peak_dbfs": -23.46750259399414,
+    "midi_header_valid": true
+  },
+  "bundled_runtime_tests": {
+    "run": 477,
+    "passed": 475,
+    "skipped": 2,
+    "seconds": 40.377,
+    "failures": 0
+  },
+  "personal_data_excluded": true,
+  "owner_profile_paths_excluded": true,
+  "unchanged_manifest_files": 2195,
+  "gui_opened": false,
+  "devices_accessed": false,
+  "audio_played": false,
+  "limits": "Same workstation, isolated private runtime and poisoned Python environment; not a clean-machine or native GUI/listening test.",
+  "compatibility_with_0_21_0": {
+    "all_27_factory_settings_unchanged_after_neutral_schema_migration": true,
+    "all_27_processed_fx_probes_sample_exact": true,
+    "all_seven_instruments_presets_and_note_renders_sample_exact": true,
+    "all_seven_drum_samples_exact": true,
+    "all_13_sequence_and_six_drum_patterns_unchanged": true,
+    "three_duet_examples_unchanged_after_neutral_schema_migration": true,
+    "default_countermelody_and_backing_audio_sample_exact": true,
+    "devices_accessed": false,
+    "audio_played": false
+  },
+  "hidden_gui_checks": [
+    {
+      "scaling": 1.3339898243886428,
+      "one_board_all_sections_and_navigation_passed": true,
+      "pattern_library_silent_load_undo_and_sound_roundtrip_passed": true,
+      "fixed_keyboard_stop_prediction_awesome_and_theme_passed": true,
+      "compressor_real_buttons_bypass_and_readout_passed": true,
+      "drum_grid_patterns_transport_buttons_and_sound_recall_passed": true,
+      "all_eight_lore_nameplates_and_complete_catalog_coverage_passed": true,
+      "single_prediction_switch_and_factory_recall_passed": true,
+      "pedal_canvas_titles_fit_passed": true,
+      "guided_setups_recovery_and_numeric_validation_passed": true,
+      "text_grid_controls_keyboard_bindings_and_status_passed": true,
+      "owner_artwork_loaded_and_contrast_theme_passed": true,
+      "text_size": "Standard",
+      "continuation_controls_recall_no_autoplay_and_stop_passed": true,
+      "performance_scenes_macros_and_role_controls_passed": true,
+      "playroom_default_silent_start_and_preserved_workshop_passed": true,
+      "playroom_setup_chords_duet_and_help_buttons_passed": true,
+      "playroom_primary_controls_fit_passed": true,
+      "playroom_layout": {
+        "width": 836,
+        "content_height": 1069,
+        "minimum": [
+          880,
+          620
+        ]
+      }
+    },
+    {
+      "scaling": 1.6693366194290409,
+      "one_board_all_sections_and_navigation_passed": true,
+      "pattern_library_silent_load_undo_and_sound_roundtrip_passed": true,
+      "fixed_keyboard_stop_prediction_awesome_and_theme_passed": true,
+      "compressor_real_buttons_bypass_and_readout_passed": true,
+      "drum_grid_patterns_transport_buttons_and_sound_recall_passed": true,
+      "all_eight_lore_nameplates_and_complete_catalog_coverage_passed": true,
+      "single_prediction_switch_and_factory_recall_passed": true,
+      "pedal_canvas_titles_fit_passed": true,
+      "guided_setups_recovery_and_numeric_validation_passed": true,
+      "text_grid_controls_keyboard_bindings_and_status_passed": true,
+      "owner_artwork_loaded_and_contrast_theme_passed": true,
+      "text_size": "Larger labels",
+      "continuation_controls_recall_no_autoplay_and_stop_passed": true,
+      "performance_scenes_macros_and_role_controls_passed": true,
+      "playroom_default_silent_start_and_preserved_workshop_passed": true,
+      "playroom_setup_chords_duet_and_help_buttons_passed": true,
+      "playroom_primary_controls_fit_passed": true,
+      "playroom_layout": {
+        "width": 836,
+        "content_height": 1316,
+        "minimum": [
+          880,
+          620
+        ]
+      }
+    }
+  ],
+  "performance_scene_audio": {
+    "sample_rate": 48000,
+    "audio_played": false,
+    "scene_measurements": {
+      "Hearth Welcome": {
+        "one_key": {
+          "frames": 542494,
+          "peak_dbfs": -34.77733616833624,
+          "rms_dbfs": -53.12914740456394
+        },
+        "chord": {
+          "frames": 542494,
+          "peak_dbfs": -26.09054431905708,
+          "rms_dbfs": -48.547310024102465
+        }
+      },
+      "Hearth Waltz": {
+        "one_key": {
+          "frames": 563537,
+          "peak_dbfs": -28.309317040929884,
+          "rms_dbfs": -46.9883630337103
+        },
+        "chord": {
+          "frames": 563537,
+          "peak_dbfs": -21.972903495731018,
+          "rms_dbfs": -42.75833012254531
+        },
+        "Lead only": {
+          "frames": 696091,
+          "peak_dbfs": -30.53462730599925
+        },
+        "Partner only": {
+          "frames": 696091,
+          "peak_dbfs": -35.670567172589884
+        },
+        "Together": {
+          "frames": 696091,
+          "peak_dbfs": -28.84191181625683
+        }
+      },
+      "Pip Answers": {
+        "one_key": {
+          "frames": 608449,
+          "peak_dbfs": -34.869158053980414,
+          "rms_dbfs": -49.32470205270484
+        },
+        "chord": {
+          "frames": 608449,
+          "peak_dbfs": -26.213387953674395,
+          "rms_dbfs": -45.599835782464304
+        },
+        "Lead only": {
+          "frames": 814849,
+          "peak_dbfs": -35.08906463700097
+        },
+        "Partner only": {
+          "frames": 814849,
+          "peak_dbfs": -34.98295702725911
+        },
+        "Together": {
+          "frames": 814849,
+          "peak_dbfs": -32.54745282716054
+        }
+      },
+      "Bram's Afterglow": {
+        "one_key": {
+          "frames": 693486,
+          "peak_dbfs": -31.993242675688137,
+          "rms_dbfs": -48.77906123301128
+        },
+        "chord": {
+          "frames": 693486,
+          "peak_dbfs": -23.13152425826336,
+          "rms_dbfs": -44.105778059929825
+        }
+      },
+      "Moss Garden": {
+        "one_key": {
+          "frames": 555620,
+          "peak_dbfs": -29.106237460912915,
+          "rms_dbfs": -47.994030700343075
+        },
+        "chord": {
+          "frames": 555620,
+          "peak_dbfs": -24.17866783671127,
+          "rms_dbfs": -45.786507542174974
+        }
+      },
+      "Fallen Chime": {
+        "one_key": {
+          "frames": 703034,
+          "peak_dbfs": -28.207647731492926,
+          "rms_dbfs": -47.2321798328806
+        },
+        "chord": {
+          "frames": 703034,
+          "peak_dbfs": -22.499872021384,
+          "rms_dbfs": -43.14371841652337
+        }
+      },
+      "Drowned Horizon": {
+        "one_key": {
+          "frames": 826776,
+          "peak_dbfs": -35.16910814960426,
+          "rms_dbfs": -50.305547609897246
+        },
+        "chord": {
+          "frames": 826776,
+          "peak_dbfs": -28.40733044601177,
+          "rms_dbfs": -46.56341065866801
+        }
+      },
+      "Mamalosa's Dream": {
+        "one_key": {
+          "frames": 763844,
+          "peak_dbfs": -33.121048708876,
+          "rms_dbfs": -49.486498043712956
+        },
+        "chord": {
+          "frames": 763844,
+          "peak_dbfs": -25.605238006185193,
+          "rms_dbfs": -46.711363198848744
+        }
+      },
+      "PitGoat Stomp": {
+        "one_key": {
+          "frames": 580800,
+          "peak_dbfs": -32.1641879141104,
+          "rms_dbfs": -50.16041676848626
+        },
+        "chord": {
+          "frames": 580800,
+          "peak_dbfs": -26.420114402106627,
+          "rms_dbfs": -46.50431418878387
+        }
+      },
+      "Voyager's Lantern": {
+        "one_key": {
+          "frames": 637283,
+          "peak_dbfs": -32.557137527396364,
+          "rms_dbfs": -50.4350431788863
+        },
+        "chord": {
+          "frames": 637283,
+          "peak_dbfs": -25.986368418479966,
+          "rms_dbfs": -46.38156183257194
+        }
+      },
+      "Broken Choir March": {
+        "one_key": {
+          "frames": 568457,
+          "peak_dbfs": -28.947921713903252,
+          "rms_dbfs": -45.280107523632324
+        },
+        "chord": {
+          "frames": 568457,
+          "peak_dbfs": -26.82951778340998,
+          "rms_dbfs": -44.72103101446454
+        }
+      },
+      "Night Lens Dance": {
+        "one_key": {
+          "frames": 585904,
+          "peak_dbfs": -27.76761093904543,
+          "rms_dbfs": -46.564465931943644
+        },
+        "chord": {
+          "frames": 585904,
+          "peak_dbfs": -20.923117368853358,
+          "rms_dbfs": -42.075437923678784
+        },
+        "Lead only": {
+          "frames": 701270,
+          "peak_dbfs": -27.783255273857076
+        },
+        "Partner only": {
+          "frames": 701270,
+          "peak_dbfs": -34.12091761196703
+        },
+        "Together": {
+          "frames": 701270,
+          "peak_dbfs": -26.561899351696155
+        }
+      }
+    }
+  },
+  "source_pipeline_format": 13,
+  "subjective_listening_done": false,
+  "screen_reader_acceptance_done": false,
+  "verification_stage": "Clean portable payload before restoring personal files to the local extracted copy.",
+  "local_only_preset_files_to_carry_forward": 6
+}

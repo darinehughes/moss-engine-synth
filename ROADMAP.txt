@@ -1,3 +1,14 @@
+CURRENT PRIORITIES / 0.22.0
+
+Delivered: twelve performance scenes, four musical controls, phrase-answering
+Duet, responsive backing, live meters and clear roles in Hearth Playroom.
+Next: listening-led refinement of these twelve scenes and response balance;
+guided, level-matched Make Awesome alternatives with locks; a bounded Keep That
+audio/MIDI performance capture including generated voices. Current MIDI export
+remains a note guide. Full shared-engine MESI VST3 remains unfinished.
+
+Earlier development notes follow as history.
+
 MOSS ENGINE FAMILY
 
 ME   Moss Engine — the shared sound engine and identity.

@@ -68,10 +68,10 @@ class EffectPerformance:
         return self.source.midi_events() if isinstance(self.source, (ArpPerformance, SequencePerformance, DuetPerformance)) else self.source
 
 
-def _reply_end(settings, music, bpm, meter='4/4', cap=None):
+def _reply_end(settings, music, bpm, meter=None, cap=None):
     """Finite export window. Until Stop renders four bars, never an endless file."""
     if settings is None or not settings.enabled or settings.continuation=='Short reply':return None
-    end=music+round(reply_beats(settings.continuation,meter,export=True)*60/bpm*SR)
+    end=music+round(reply_beats(settings.continuation,meter or settings.meter,export=True)*60/bpm*SR)
     return min(end,cap) if cap is not None else end
 
 
