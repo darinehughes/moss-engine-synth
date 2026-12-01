@@ -31,6 +31,7 @@ from .branding import set_app_user_model_id, apply_window_icon
 from .paths import app_root, resolve_data_dir
 from .lore_ui import panel_heading, SCENE_NAMES, awesome_caption
 from .access_panel import AccessPanel
+from .playroom import PlayRoom, load_view, save_view
 from .getting_started import PATHS, starter_pipeline, performance_summary
 
 APP_ROOT = app_root()
@@ -94,6 +95,9 @@ class Workshop:
         self.style.theme_use('clam')
         self.theme = tk.StringVar(root, 'Moss')
         self.text_size=tk.StringVar(root,'Standard')
+        self.workspace_view='Workshop'
+        self.view_path=self.store.directory/'interface.json'
+        self.startup_view=load_view(self.view_path)
         self.performance_status=tk.StringVar(root,'Drums: stopped | Sequence: stopped | Arp: off | Duet: off')
         self._recovery_sound=None
         self.instrument = tk.StringVar(root, INSTRUMENTS['marimba'])
@@ -149,10 +153,11 @@ class Workshop:
             on_audition=self.duet_audition,on_prediction=self.duet_prediction,on_stop=self.stop)
         self.live.on_duet_state = self.duet_panel.apply
         self.access_panel=AccessPanel(root,self)
+        self.playroom=PlayRoom(root,self)
         self._build()
         self.apply_theme()
         self._install_access_keys()
-        self._fit_window()
+        self.set_workspace(self.startup_view,remember=False)
         self.refresh_presets()
         self.refresh_sounds()
         self.loading = False
@@ -175,7 +180,13 @@ class Workshop:
         self.navigation = navigation
         navigation.grid(row=0, column=0, sticky='ew')
         header=ttk.Frame(navigation);header.pack(side='top',fill='x',pady=(0,5))
+        modes=ttk.Frame(navigation);modes.pack(side='top',fill='x',pady=(0,5))
+        self.workspace_buttons={}
+        for key,label in (('Playroom','Hearth Playroom'),('Workshop','Full workshop')):
+            button=ttk.Button(modes,text=label,command=lambda key=key:self.set_workspace(key))
+            button.pack(side='left',padx=(0,8));self.workspace_buttons[key]=button
         shortcuts=ttk.Frame(navigation);shortcuts.pack(side='top',fill='x')
+        self.workshop_shortcuts=shortcuts
         ttk.Label(header, text='MOSS ENGINE  /  POWERED BY MOSS', style='Eyebrow.TLabel').pack(side='left')
         self.page_buttons = {}
         for label, key in (('Pedal', 'pedal'), ('Start', 'start'), ('Sound', 'edit'), ('FX', 'effects'), ('Drums', 'drums'), ('Sequence', 'sequence'), ('Duet', 'duet'), ('Generative', 'generative'), ('MIDI', 'midi')):
@@ -343,6 +354,11 @@ class Workshop:
         transport.columnconfigure(0, weight=1)
         strip = ttk.Frame(transport, style='Card.TFrame')
         strip.grid(row=0, column=0, sticky='ew')
+        self.workshop_transport=strip
+        self.simple_transport=ttk.Frame(transport,style='Card.TFrame')
+        ttk.Label(self.simple_transport,text='Play the piano below or use your MIDI keyboard.',style='Card.TLabel').pack(side='left')
+        ttk.Button(self.simple_transport,text='STOP / Esc',style='Stop.TButton',command=self.stop).pack(side='right')
+        ttk.Button(self.simple_transport,text='Play note',command=self.play).pack(side='right',padx=8)
         self.note_text.set('C4')
         octave = ttk.Combobox(strip, textvariable=self.octave, values=tuple(KEYBOARD_OCTAVES), state='readonly', width=7)
         octave.pack(side='left', padx=(0, 6))
@@ -380,10 +396,42 @@ class Workshop:
         self.status_label.bind('<Configure>', lambda event: self.status_label.configure(wraplength=max(1, event.width)))
         self.show_page('pedal')
         self._sync_pedal()
+        self.playroom.build(colors)
+
+    def set_workspace(self, view, remember=True):
+        if view not in ('Playroom','Workshop'):raise ValueError('Unknown workspace view.')
+        previous=self.workspace_view
+        self.workspace_view=view
+        if view=='Playroom':
+            self.pedal_page.grid_remove();self.playroom.frame.grid()
+            self.workshop_shortcuts.pack_forget()
+            self.workshop_transport.grid_remove();self.simple_transport.grid(row=0,column=0,sticky='ew')
+            self.performance_label.grid_remove()
+            if previous=='Workshop' and remember:self.playroom.use_current()
+        else:
+            self.playroom.frame.grid_remove();self.pedal_page.grid()
+            self.workshop_shortcuts.pack(side='top',fill='x')
+            self.simple_transport.grid_remove();self.workshop_transport.grid()
+            self.performance_label.grid()
+        for key,button in self.workspace_buttons.items():
+            button.configure(style='Selected.Nav.TButton' if key==view else 'Nav.TButton')
+        self._fit_window()
+        if remember:
+            try:save_view(self.view_path,view)
+            except OSError:self.status.set('View changed for this session; the startup preference could not be saved.')
 
     def _fit_window(self):
         """Keep the fixed pedal and transport usable at the current font scale."""
         self.root.update_idletasks()
+        if getattr(self,'workspace_view','Workshop')=='Playroom':
+            widgets=(self.navigation,self.playroom.content,self.transport)
+            sizes=[(w.winfo_reqwidth(),w.winfo_reqheight()) for w in widgets]
+            if not all(type(v) is int and v>0 for pair in sizes for v in pair):return
+            width=max(880,max(pair[0] for pair in sizes)+48)
+            available=max(520,self.root.winfo_screenheight()-80)
+            self.root.minsize(width,min(620,available))
+            self.root.geometry(f'{max(980,width)}x{min(850,available)}')
+            return
         requested = [(widget.winfo_reqwidth(), widget.winfo_reqheight()) for widget in
                      (self.navigation, self.pedal_content, self.transport, self.status_label)]
         # Test doubles do not report real pixel geometry.
@@ -402,6 +450,8 @@ class Workshop:
     def show_page(self, page):
         sections={'start':'Start','edit':'Sound','effects':'Effects','generative':'Generative','sequence':'Sequencer','duet':'Duet','midi':'MIDI','drums':'Drums'}
         if page!='pedal' and page not in sections:raise ValueError('Unknown MES page.')
+        if hasattr(self,'playroom') and hasattr(self.playroom,'frame') and self.workspace_view!='Workshop':
+            self.set_workspace('Workshop')
         self._visible_page=page
         if page=='pedal':self.editor_canvas.yview_moveto(0)
         else:
@@ -427,6 +477,7 @@ class Workshop:
 
     def _board_scrolled(self, first, last):
         self.board_scroll.set(first,last)
+        if getattr(self,'workspace_view','Workshop')=='Playroom':return
         if not hasattr(self,'editor_pages'):
             return
         top=float(first)*self.editor_host.winfo_reqheight()+12
@@ -439,7 +490,8 @@ class Workshop:
 
     def _scroll_board(self,event):
         # Dials and the piano roll consume their own wheel events first.
-        if event.delta:self.editor_canvas.yview_scroll(-int(event.delta/120) or (-1 if event.delta>0 else 1),'units')
+        canvas=self.playroom.canvas if getattr(self,'workspace_view','Workshop')=='Playroom' else self.editor_canvas
+        if event.delta:canvas.yview_scroll(-int(event.delta/120) or (-1 if event.delta>0 else 1),'units')
         return 'break'
 
     def show_atmosphere(self):
@@ -597,6 +649,7 @@ class Workshop:
         self.wave.configure(bg=colors['inset'])
         self.keyboard.configure(bg=colors['panel'],highlightbackground=colors['border'],highlightcolor=colors['accent'])
         if hasattr(self,'performance_label'):self.performance_label.configure(bg=colors['panel'],fg=colors['text'],font=('Segoe UI',round(9*factor)))
+        if hasattr(self,'playroom') and hasattr(self.playroom,'frame'):self.playroom.set_theme(colors)
         self.viewport.configure(bg=colors['bg'])
         self.editor_canvas.configure(bg=colors['bg'])
         self.pedal_lcd.configure(bg=colors['inset'])
@@ -619,6 +672,7 @@ class Workshop:
         for number,page in enumerate(('pedal','start','edit','effects','drums','sequence','duet','generative','midi'),1):
             self.root.bind('<Control-Key-'+str(number)+'>',lambda event,page=page:self._jump_focus(page))
         self.root.bind('<F1>',lambda event:self._jump_focus('start'))
+        self.root.bind('<Control-Key-0>',lambda event:self._key_action(lambda:self.set_workspace('Playroom')))
         self.root.bind('<Control-Shift-S>',lambda event:self._key_action(self.save_pipeline))
         self.root.bind('<Control-o>',lambda event:self._key_action(self.load_pipeline))
         self.root.bind('<FocusIn>',self._reveal_focus,add='+')
@@ -639,13 +693,16 @@ class Workshop:
 
     def _reveal_focus(self,event):
         widget=event.widget;parent=widget
-        while parent is not None and parent is not self.editor_host:parent=getattr(parent,'master',None)
+        playroom=getattr(self,'workspace_view','Workshop')=='Playroom'
+        host=self.playroom.content if playroom else self.editor_host
+        canvas=self.playroom.canvas if playroom else self.editor_canvas
+        while parent is not None and parent is not host:parent=getattr(parent,'master',None)
         if parent is None:return
         self.root.update_idletasks()
-        y=widget.winfo_rooty()-self.editor_host.winfo_rooty();top=self.editor_canvas.canvasy(0)
-        height=self.editor_canvas.winfo_height();total=self.editor_host.winfo_reqheight()
-        if y<top+8:self.editor_canvas.yview_moveto(max(0,y-8)/total)
-        elif y+widget.winfo_height()>top+height-8:self.editor_canvas.yview_moveto(max(0,y+widget.winfo_height()-height+8)/total)
+        y=widget.winfo_rooty()-host.winfo_rooty();top=canvas.canvasy(0)
+        height=canvas.winfo_height();total=host.winfo_reqheight()
+        if y<top+8:canvas.yview_moveto(max(0,y-8)/total)
+        elif y+widget.winfo_height()>top+height-8:canvas.yview_moveto(max(0,y+widget.winfo_height()-height+8)/total)
 
     def keyboard_select(self,delta):
         base=keyboard_base(self.octave.get());self.root_note=max(base,min(base+12,self.root_note+delta))
@@ -1348,6 +1405,7 @@ class Workshop:
         self.duet_panel.prediction.set('On' if self.live.generative_settings.predictive else 'Off')
         self._sync_pedal()
         self._update_performance_status()
+        if hasattr(self,'playroom'):self.playroom.refresh()
         for action, result, error in self.controller.drain():
             if error is not None:
                 self.show_error(error)

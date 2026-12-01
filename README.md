@@ -9,14 +9,22 @@ melodies, build drum grooves and improvise with a generative partner, all on one
 scrolling stomp-pedal board. MESI runs independently of Pantheon and never edits
 the game's worlds, saves or assets.
 
-**[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.19.0](HEARTH-PATHS-0.19.0.md)**
+**[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.20.0](PLAYROOM-0.20.0.md)**
 
 ## Start making music
 
-Open **Start / Hearth Paths** and choose **Play an instrument**, **Build a groove**
-or **Improvise with a partner**. Preparing a setup is silent. Play your USB MIDI
-controller, click a piano key, or press Play Together for the melodic sequencer
-and drums. Stop / Escape clears all parts and leaves MIDI ready.
+New installations open in **Hearth Playroom**. Press **Play a phrase**, click the
+piano, or try the four chord buttons. No MIDI keyboard is required. Explore seven
+voices with **Your instrument**; try **Make Awesome** and keep what you like with
+**Save my sound**.
+
+Choose **Build a groove** for a ready-made 3/4 melody and drums, or **Meet your
+duet** to hear a complementary part and then hand it your own melody. Setup
+selection is silent; each has a clearly named Play button. **STOP / Escape**
+clears all parts and leaves MIDI ready.
+
+**Full workshop** opens every editor. Switching views preserves your work, and
+MESI remembers your preferred view. See the [Playroom guide](PLAYROOM-0.20.0.md).
 
 The portable Windows ZIP includes its private Python runtime. Extract everything
 and open **Moss Engine Synth.exe**; the historical filename is retained. See the
@@ -41,7 +49,7 @@ Windows guide for source installation, device choices, updates and diagnostics.
 - Save complete sounds, individual voices or FX; export 48 kHz stereo WAV and
   MIDI note guides. No paid synthesis/AI service is used.
 
-## Clearer controls in 0.19
+## Clearer controls
 
 Three guided setups, a complete sound restore point, persistent performance
 status, larger labels, High contrast, keyboard shortcuts, a text parameter editor
@@ -55,6 +63,7 @@ The supplied Pantheon ensemble artwork is bundled unchanged, with provenance in
 ## Guides
 
 - [Windows installation and troubleshooting](WINDOWS-INSTALL.md)
+- [First music in Hearth Playroom](PLAYROOM-0.20.0.md)
 - [Guided workflows, recovery and keyboard controls](HEARTH-PATHS-0.19.0.md)
 - [Pantheon UI names and old-to-new preset map](PANTHEON-UI-0.18.0.md)
 - [Broken Choir drums and combined exports](BROKEN-CHOIR-0.17.0.md)

@@ -1,3 +1,13 @@
+HEARTH PLAYROOM / 0.20.0
+
+New installations open in Hearth Playroom. Press Play a phrase, click the piano,
+or try a chord. No MIDI controller is required. Build a groove and Meet your duet
+prepare examples silently; press their Play buttons to listen. Your turn lets
+the duet follow your own melody. STOP / Escape always clears playback.
+Full workshop opens all editors. Switching views keeps your work and remembers
+your preferred view. Save my sound keeps settings; audio export is in Workshop.
+See WHAT IS NEW.md and WINDOWS-INSTALL.md.
+
 HEARTH PATHS / 0.19.0
 
 Click Start or press F1 for three silent guided setups, full-sound recovery,

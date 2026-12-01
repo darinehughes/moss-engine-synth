@@ -46,3 +46,6 @@ facts. User-authored preset names and the stored factory payloads are unchanged.
 Hearth Paths names the guided starting setups after Hearth, the home settlement.
 The supplied companion artwork is an unchanged owner-provided image, recorded
 in `art/pantheon-companions-provenance.json`.
+
+Hearth Playroom (0.20.0) is the small starting surface within the musical
+workshop, named for the same home settlement. It adds no game canon.
