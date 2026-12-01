@@ -69,6 +69,9 @@ class LivePanel:
         self._effective_fx = self._effects_settings
         self._effects_pending = None
         self._effects_reset = False
+        self._hold_pending = None
+        self._hold_level_pending = None
+        self.held_space_level = .5
         self._effects_lock = threading.Lock()
         self.on_parameter = on_parameter or (lambda parameter, value: None)
         self.on_note = on_note or (lambda event: None)
@@ -546,6 +549,30 @@ class LivePanel:
         self.generative.configure(self.generative_settings, base_fx=self._effects_settings if base_fx is None else base_fx,
                                   bpm=bpm, division=self.division.get())
 
+    @property
+    def held_space_status(self):
+        # Immutable snapshot only; Tk never reads or copies audio buffers.
+        return self._effects.held_space_status
+
+    def capture_space(self):
+        """Queue a live gesture without opening devices or starting playback."""
+        with self._effects_lock:
+            if (self.output is None or self._effects_reset or not self._effects_settings.enabled
+                    or not self.held_space_status.ready):
+                return False
+            self._hold_pending = 'capture'
+        return True
+
+    def release_space(self):
+        with self._effects_lock:self._hold_pending = 'release'
+
+    def set_held_space_level(self, value):
+        if type(value) not in (int, float) or not math.isfinite(value) or not 0 <= value <= 1:
+            raise ValueError('Held space level must be between 0 and 100 percent.')
+        with self._effects_lock:
+            self.held_space_level = float(value)
+            self._hold_level_pending = float(value)
+
     def set_duet(self, settings):
         if not isinstance(settings, DuetSettings):
             raise ValueError('Expected duet settings.')
@@ -621,10 +648,17 @@ class LivePanel:
                 self.drums.play(pattern,bpm)
             settings, reset = self._effects_pending, self._effects_reset
             self._effects_pending, self._effects_reset = None, False
+            hold, level = self._hold_pending, self._hold_level_pending
+            self._hold_pending, self._hold_level_pending = None, None
         if reset:
             self._effects.reset()
         if settings is not None:
             self._effects.set_settings(settings)
+        if level is not None:self._effects.set_held_space_level(level)
+        # A Stop/load/bypass always wins over a gesture from the same block.
+        if not reset and self._effects.settings.enabled:
+            if hold == 'capture':self._effects.capture_space()
+            elif hold == 'release':self._effects.release_space()
         audio = self.runtime.render(frames,sequencer=self.sequencer)
         audio+=self.drums.render(frames)
         audio = self._effects.process(audio)
@@ -819,6 +853,9 @@ class LivePanel:
 
     def stop(self, *, suppress_auto=True):
         self.moment_replay.stop()
+        with self._effects_lock:
+            self._hold_pending = None
+            self._effects_reset = True
         self._cancel_auto_connect()
         if suppress_auto:
             self._auto_suppressed = True

@@ -61,6 +61,7 @@ def main():
                           'art_files_verified': 6, 'guided_start': True, 'first_song_walkthrough': True, 'dream_soundscapes': 4, 'soundscape_choices': 8, 'reverse_trails': True, 'octave_prism': True, 'playroom': True, 'graphical_song_timeline': True, 'non_destructive_trims': True, 'clip_repeats': True,
                             'song_timeline_format': 2, 'moments_browser': True, 'song_sketch': True, 'song_sketch_max_seconds': 600,
                             'soundscape_journey': True, 'journey_preserves_echo_rhythm': True, 'named_song_projects': True,
+                            'held_space': True, 'held_space_performance_only': True, 'song_backup_export': True,
                            'retrospective_capture_seconds': 60, 'capture_audio_midi_sound': True, 'awesome_full_pedal_treatments': 4,
                            'performance_scenes': 12, 'musical_macros': 4, 'companion_roles': True, 'duet_continuation': True, 'code_license': 'MIT', 'asset_license': 'Separate Pantheon terms', 'text_parameter_editor': True, 'custom_app_icon': True,
                           'live_midi_backend': 'Windows WinMM; devices not opened',

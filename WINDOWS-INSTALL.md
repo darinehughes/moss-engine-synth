@@ -7,7 +7,7 @@ the filename **Moss Engine Synth.exe**. This is a standalone development preview
 
 1. Open [GitHub Releases](https://github.com/darinehughes/moss-engine-synth/releases).
    Choose the Windows ZIP attached to the desired release, such as
-   `Moss-Engine-Synth-0.28.0-Windows.zip`. GitHub's automatically generated
+   `Moss-Engine-Synth-0.29.0-Windows.zip`. GitHub's automatically generated
    “Source code” archives do **not** include the portable Python runtime.
 2. Extract the **entire ZIP** into a writable folder, for example
    `Documents\MESI`. Keep `app`, `runtime` and `user_presets` beside the EXE.
@@ -22,7 +22,7 @@ The package is an unsigned Windows x64 development build. A SHA-256 file is
 provided alongside a published ZIP. In PowerShell you can compare it with:
 
 ```powershell
-Get-FileHash -Algorithm SHA256 '.\Moss-Engine-Synth-0.28.0-Windows.zip'
+Get-FileHash -Algorithm SHA256 '.\Moss-Engine-Synth-0.29.0-Windows.zip'
 ```
 
 ## USB MIDI and sound output
@@ -62,6 +62,11 @@ KEEP THAT! captures the audible journey.
 New saves use sound format 14 / FX format 6; older sounds still load. Keep backups
 if you want to return to an earlier application version.
 
+Under **Journey / Hold...**, play a chord and let it bloom, then **Hold this
+space**. **Bed level** balances its captured layer; **Let it go** fades it out.
+STOP clears it. The held audio is a performance gesture and is not restored
+by Save my sound.
+
 ## Keeping a performance
 
 Press **KEEP THAT!** below the piano, or **Ctrl+K**, after a moment you like.
@@ -76,6 +81,12 @@ Older sketches open as full-length parts and get a recovery copy before editing.
 You can keep playing while it saves. Stop and idle silence preserve the recent
 moment; closing MESI discards anything you have not kept. Copy the entire
 `user_presets` folder when updating, including its `takes` subfolder.
+
+**Back up this song...** saves a ZIP with the current arrangement and full
+original moments. Its README explains restoring into a new data folder or
+fresh MESI build. In-app importing is not available yet. Existing backups are
+never overwritten; choose a new filename. Cancel backup leaves the originals
+untouched.
 
 ## Updating and removing
 

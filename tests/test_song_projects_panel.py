@@ -12,6 +12,7 @@ from synth_workshop.engine import SR
 from synth_workshop.moments import MomentLibrary, SongSketch, TimelineClip
 from synth_workshop.moments_panel import MomentsPanel, catalog, change_project
 from synth_workshop.song_projects import SongProjects
+from synth_workshop.song_bundle import BundleCancelled, BundleResult
 
 
 A = 'Keep-20261201-010203-1234abcd'
@@ -373,6 +374,71 @@ class SongProjectsPanelTests(unittest.TestCase):
         panel.close();gate.set()
         result=accepted.result(timeout=5)
         self.assertEqual(panel.projects.load(result[0].identifier).sketch,self.first)
+        self.assertEqual(panel.library.read_sketch(),self.first)
+
+    def test_backup_snapshots_pending_title_off_ui_thread_without_changing_working_song(self):
+        panel=self.panel;panel.root=Mock();panel.song_name.set('Title in my backup')
+        target=self.base/'song.mesi-song.zip';calls=[]
+        def export(library,sketch,destination,cancel):
+            calls.append((get_ident(),library,sketch,destination,cancel))
+            return BundleResult(Path(destination),1,7,456,())
+        with patch('synth_workshop.moments_panel.filedialog.asksaveasfilename',return_value=str(target)) as dialog, \
+                patch('synth_workshop.moments_panel.export_song_bundle',side_effect=export), \
+                patch.object(panel.library,'save_sketch',wraps=panel.library.save_sketch) as write:
+            panel.backup_song();self.finish()
+        self.assertNotEqual(calls[0][0],get_ident())
+        self.assertEqual(calls[0][2],replace(self.first,name='Title in my backup'))
+        self.assertFalse(dialog.call_args.kwargs['confirmoverwrite'])
+        self.assertEqual(panel.sketch,self.first)
+        self.assertEqual(panel.song_name.get(),'Title in my backup')
+        self.assertEqual(panel._undo_song,[]);self.assertIsNone(panel._active_project)
+        self.assertIsNone(panel._bundle_cancel)
+        write.assert_not_called();panel.app.live.moment_replay.stop.assert_not_called()
+        self.assertIn('README',panel.status.get());self.assertIn('fresh data folder',panel.status.get())
+
+    def test_backup_cancelled_dialog_busy_and_invalid_title_never_submit(self):
+        panel=self.panel;panel.root=Mock()
+        with patch('synth_workshop.moments_panel.filedialog.asksaveasfilename',return_value='') as dialog:
+            panel.backup_song();self.assertIsNone(panel.future)
+            panel.song_name.set('');panel.backup_song();self.assertIsNone(panel.future)
+            self.assertEqual(dialog.call_count,1)
+            panel.song_name.set(self.first.name)
+            gate=Event();self.addCleanup(gate.set)
+            panel.executor.submit(gate.wait,5);panel.save_project()
+            panel.backup_song();self.assertEqual(dialog.call_count,1)
+            gate.set();self.finish()
+
+    def test_cancel_backup_keeps_current_song_history_and_reports_cancellation(self):
+        panel=self.panel;panel.root=Mock()
+        def export(library,sketch,destination,cancel):
+            if cancel.wait(3):raise BundleCancelled('Backup cancelled. Your original moments and song are unchanged.')
+            raise AssertionError('Test failed to cancel backup')
+        with patch('synth_workshop.moments_panel.filedialog.asksaveasfilename',return_value=str(self.base/'backup.zip')), \
+                patch('synth_workshop.moments_panel.export_song_bundle',side_effect=export):
+            panel.backup_song();panel.cancel_backup();self.finish()
+        self.assertIn('Backup cancelled',panel.status.get())
+        self.assertNotIn('Could not complete',panel.status.get())
+        self.assertEqual(panel.sketch,self.first);self.assertEqual(panel._undo_song,[])
+        self.assertEqual(panel.library.read_sketch(),self.first)
+
+    def test_backup_collision_reports_choose_new_filename_without_claiming_success(self):
+        panel=self.panel;panel.root=Mock()
+        destination=self.base/'existing.zip';destination.write_bytes(b'Previous backup')
+        with patch('synth_workshop.moments_panel.filedialog.asksaveasfilename',return_value=str(destination)):
+            panel.backup_song();self.finish()
+        self.assertIn('Choose a new filename',panel.status.get())
+        self.assertNotIn('Song backup saved',panel.status.get())
+        self.assertEqual(destination.read_bytes(),b'Previous backup')
+        self.assertEqual(panel.sketch,self.first);self.assertEqual(panel._undo_song,[])
+
+    def test_closing_cancels_queued_bundle_without_cancelling_other_metadata(self):
+        panel=self.panel;panel.root=Mock();gate=Event();self.addCleanup(gate.set)
+        panel.executor.submit(gate.wait,5)
+        with patch('synth_workshop.moments_panel.filedialog.asksaveasfilename',return_value=str(self.base/'cancelled.zip')):
+            panel.backup_song();accepted=panel.future
+            panel.close();gate.set()
+            with self.assertRaises(BundleCancelled):accepted.result(timeout=5)
+        self.assertFalse((self.base/'cancelled.zip').exists())
         self.assertEqual(panel.library.read_sketch(),self.first)
 
 

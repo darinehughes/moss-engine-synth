@@ -1,4 +1,4 @@
-MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.28.0
+MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.29.0
 Powered by MOSS!
 
 MAKE SOME MUSIC
@@ -30,7 +30,11 @@ Open Journey... to head toward another texture by hand or over 8, 16 or 32
 seconds. Pause here holds it; Back to start restores the start. STOP pauses
 the journey. Echo rhythm stays steady and adaptive effects keep responding.
 Listening examples / Dream soundscapes contains WAV demos and matching sounds.
-Save my sound remembers the full setup; KEEP THAT! remembers the performance.
+Under Journey / Hold..., play a chord, let it bloom, then Hold this space.
+The Hearth Lantern keeps a soft bed while you play above it. Bed level
+balances it; Let it go fades it out; STOP clears it.
+Save my sound remembers settings without frozen audio. KEEP THAT! records
+the held layer and the rest of your actual performance.
 
 MAKE A SONG
 
@@ -38,6 +42,9 @@ Open Songs & moments (Ctrl+M). Choose a recording, give it a name, and Add to so
 Click a part in the timeline. Drag START and END on its waveform to keep the
 best bit. Repeat it or drag parts into order. Undo edit brings changes back.
 Play song auditions your arrangement; Export song WAV saves it as audio.
+Back up this song... makes one ZIP with the arrangement and its full source
+moments. Its README explains manual restoration into a NEW data folder;
+there is no in-app import button yet. Choose a new backup filename.
 Edits save automatically. Saved songs keeps named arrangements and alternate
 versions. Original moments stay safe. Timing details and List
 view offer precise cuts and keyboard controls when you need them.

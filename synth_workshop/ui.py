@@ -783,6 +783,9 @@ class Workshop:
             arp_enabled=live.arp_on,arp_active=live.arp_on and live.runtime._arp_origin is not None,
             duet=live.duet_settings,partner_active=live.runtime.duet.snapshot[0],audition=self.duet_panel.audition.get(),
             settings=live.generative_settings,transitions=snapshot.transitions,fx_enabled=live.effective_effects.enabled,midi_connected=live.input is not None,continuing=live.runtime.duet.continuing)
+        if live.held_space_status.held:
+            routing += ' | Space: held'
+            detail += ' Hearth Lantern holds captured atmosphere. Let it go fades the bed; STOP clears it.'
         if self.performance_status.get()!=routing:self.performance_status.set(routing)
         text=routing+'\n'+detail
         if panel.now.get()!=text:panel.now.set(text)

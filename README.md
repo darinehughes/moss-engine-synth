@@ -11,7 +11,7 @@ melodies, build drum grooves and improvise with a generative partner, all on one
 scrolling stomp-pedal board. MESI runs independently of Pantheon and never edits
 the game's worlds, saves or assets.
 
-**[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.28.0](JOURNEYS-AND-SONGS-0.28.0.md)**
+**[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.29.0](HEARTH-LANTERN-0.29.0.md)**
 
 ## Start making music
 
@@ -37,14 +37,17 @@ Play a short phrase and pause: reversed fragments and octave echoes emerge in
 the gap. **Depth** blends the space; **Undo soundscape** brings your previous
 effects back. Open **Journey...** to blend toward another texture by hand or
 let it drift over 8, 16 or 32 seconds. Pause at a favorite point; **KEEP THAT!**
-captures the movement. Echo rhythm stays steady.
+captures the movement. Echo rhythm stays steady. Under **Journey / Hold...**,
+**Hold this space** keeps a soft captured bed beneath your fresh notes;
+**Let it go** fades it away.
 
 Open **Songs & moments** (or **Ctrl+M**) and choose **Add to song**. Trim the best
 bit on its waveform, press **Repeat**, and drag parts into order on the timeline.
 **Split here**, **Undo edit**, and **Redo** help shape the song safely. Press
 **Play song** or **Export song WAV** when ready. Edits save automatically and
 original recordings stay intact. **Saved songs** keeps named arrangements and
-alternate versions. Detailed timing stays tucked away until needed.
+alternate versions. **Back up this song...** carries the arrangement and its
+full original moments in one ZIP. Detailed timing stays tucked away until needed.
 
 Choose **Build a groove** for a ready-made 3/4 melody and drums, or **Meet your
 duet** to hear a complementary part and then hand it your own melody. Setup

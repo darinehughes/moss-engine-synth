@@ -21,6 +21,9 @@ class SoundscapePanel:
         self.journey_hint = tk.StringVar(root, 'Choose a starting soundscape above, then a destination texture. Echo rhythm stays steady.')
         self._journey = None;self._position = 0.;self._travelling = False
         self._travel_started = self._travel_from = 0.
+        self.held_level = tk.DoubleVar(root, 50.)
+        self.held_level_text = tk.StringVar(root, '50%')
+        self.hold_hint = tk.StringVar(root, 'Play a chord, let it bloom, then hold its atmosphere while you play above it.')
 
     def build(self, parent, row=6):
         self.frame = ttk.Frame(parent, style='Card.TFrame', padding=(0, 8))
@@ -31,7 +34,8 @@ class SoundscapePanel:
         self.combo.pack(side='left');self.combo.bind('<<ComboboxSelected>>', self.choose)
         self.undo_button = ttk.Button(top, text='Undo soundscape', command=self.undo)
         self.undo_button.pack(side='left', padx=(8, 0))
-        ttk.Button(top, text='Journey...', command=self.toggle_journey).pack(side='left', padx=(8, 0))
+        self.journey_button = ttk.Button(top, text='Journey / Hold...', command=self.toggle_journey)
+        self.journey_button.pack(side='left', padx=(8, 0))
         mix = ttk.Frame(self.frame, style='Card.TFrame');mix.grid(row=1, column=0, sticky='ew', pady=5)
         mix.columnconfigure(1, weight=1)
         ttk.Label(mix, text='Depth', style='Card.TLabel').grid(row=0, column=0, padx=(0, 10))
@@ -98,6 +102,21 @@ class SoundscapePanel:
             self.travel_button.state(['!disabled'] if ready and not self._travelling and self._position < 1 else ['disabled'])
             self.pause_button.state(['!disabled'] if self._travelling else ['disabled'])
             self.home_button.state(['!disabled'] if ready and self._journey is not None else ['disabled'])
+        if hasattr(self, 'hold_button'):
+            status = self.app.live.held_space_status
+            ready = self.app.live.active and self.app.effects.current().enabled and status.ready
+            self.hold_button.state(['!disabled'] if ready else ['disabled'])
+            self.release_button.state(['!disabled'] if status.held else ['disabled'])
+            text = {
+                'holding': 'Space held. Play fresh notes above it; Let it go fades the bed away. STOP clears everything.',
+                'releasing': 'Letting the held space fade away...',
+                'ready': 'Ready to hold. Play a chord, let it bloom, then Hold this space.',
+                'empty': 'Play a chord first and let it bloom. Hold this space keeps a soft bed under fresh notes.',
+            }[status.state]
+            if not self.app.effects.current().enabled:text = 'Choose a soundscape above to use the Hearth Lantern.'
+            if self.hold_hint.get() != text:self.hold_hint.set(text)
+            label = 'Journey / Held...' if status.held else 'Journey / Hold...'
+            if str(self.journey_button.cget('text')) != label:self.journey_button.configure(text=label)
 
     def build_journey(self):
         self.journey_frame = ttk.Frame(self.frame, style='Card.TFrame', padding=(0, 8))
@@ -119,6 +138,43 @@ class SoundscapePanel:
         self.pause_button = ttk.Button(actions, text='Pause here', command=self.pause_travel);self.pause_button.pack(side='left', padx=(0, 6))
         self.home_button = ttk.Button(actions, text='Back to start', command=self.return_home);self.home_button.pack(side='left', padx=(0, 6))
         ttk.Label(self.journey_frame, textvariable=self.journey_hint, style='Hint.TLabel', wraplength=740).grid(row=3, column=0, sticky='w', pady=(4, 0))
+        self.build_hold()
+
+    def build_hold(self):
+        frame = self.hold_frame = ttk.Frame(self.journey_frame, style='Card.TFrame', padding=(0, 10))
+        frame.grid(row=4, column=0, sticky='ew');frame.columnconfigure(0, weight=1)
+        ttk.Label(frame, text='HEARTH LANTERN / HELD SPACE', style='CardHeading.TLabel').grid(row=0, column=0, sticky='w')
+        controls = ttk.Frame(frame, style='Card.TFrame');controls.grid(row=1, column=0, sticky='ew', pady=5)
+        controls.columnconfigure(3, weight=1)
+        self.hold_button = ttk.Button(controls, text='Hold this space', command=self.hold)
+        self.hold_button.grid(row=0, column=0, padx=(0, 6))
+        self.release_button = ttk.Button(controls, text='Let it go', command=self.release_hold)
+        self.release_button.grid(row=0, column=1, padx=(0, 12))
+        ttk.Label(controls, text='Bed level', style='Card.TLabel').grid(row=0, column=2, padx=(0, 8))
+        self.held_slider = ttk.Scale(controls, from_=0, to=100, variable=self.held_level, command=self.change_held_level)
+        self.held_slider.grid(row=0, column=3, sticky='ew')
+        ttk.Label(controls, textvariable=self.held_level_text, width=5, style='Card.TLabel').grid(row=0, column=4, padx=8)
+        ttk.Label(frame, textvariable=self.hold_hint, style='Hint.TLabel', wraplength=740).grid(row=2, column=0, sticky='w')
+        ttk.Label(frame, text='Keep That! records the held bed. Save my sound stores settings, without frozen audio.',
+                  style='Hint.TLabel', wraplength=740).grid(row=3, column=0, sticky='w', pady=(4, 0))
+
+    def hold(self):
+        if self.app.live.capture_space():
+            self.app.status.set('Holding the recent atmosphere. Let it go fades the bed; STOP clears it.')
+        else:self.app.status.set('Play a live chord with a soundscape first, then hold its atmosphere. No sound was started.')
+        self.refresh()
+
+    def release_hold(self):
+        self.app.live.release_space()
+        self.app.status.set('Letting the held space fade away. Your live notes keep playing.')
+        self.refresh()
+
+    def change_held_level(self, value):
+        try:
+            amount = float(value)/100
+            self.app.live.set_held_space_level(amount)
+            self.held_level_text.set(f'{amount*100:.0f}%')
+        except (ValueError, tk.TclError) as error:self.app.status.set(str(error))
 
     def toggle_journey(self):
         if self.journey_frame.winfo_manager():self.journey_frame.grid_remove()

@@ -19,6 +19,7 @@ import numpy as np
 from .engine import SR, PEAK_CEILING
 from .atmosphere import Atmosphere
 from .dream_trails import DreamTrails
+from .space_hold import SpaceHold
 from .pedal_effects import PedalEffects
 from .compressor import Compressor, BOUNDS as COMP_BOUNDS
 
@@ -214,6 +215,7 @@ class StereoEffects:
         self._filter_history = np.zeros((_FIR_TAPS-1, 2), dtype=np.float64)
         self._atmosphere = Atmosphere()
         self._dreams = DreamTrails()
+        self._hold = SpaceHold()
         self.last_peak_limited = False
         self.reset()
 
@@ -238,6 +240,7 @@ class StereoEffects:
         self._atmosphere.reset()
         self._dreams.set_amounts(self.settings.reverse, self.settings.prism)
         self._dreams.reset()
+        self._hold.reset()
         self._compressor = Compressor(self.settings, _Ramp)
         self._pedals = PedalEffects(self.settings, _Ramp)
         self._right_taps = _DelayTaps(round(self.settings.delay_ms*SR/1000*self.settings.delay_right_ratio))
@@ -390,6 +393,20 @@ class StereoEffects:
     def gain_reduction_db(self):
         return self._compressor.gain_reduction_db if self.settings.enabled else 0.
 
+    @property
+    def held_space_status(self):
+        return self._hold.snapshot
+
+    def capture_space(self):
+        """Audio-owner operation; never arm a future automatic capture."""
+        return self.settings.enabled and self._hold.capture()
+
+    def release_space(self):
+        self._hold.release()
+
+    def set_held_space_level(self, value):
+        self._hold.set_level(value)
+
     def process(self, audio):
         values = np.asarray(audio)
         if values.ndim != 2 or values.shape[1] != 2 or values.dtype.kind != 'f':
@@ -411,6 +428,12 @@ class StereoEffects:
             wet = self._atmosphere.process(source, wet)
             if self._dreams.active:wet += self._dreams.process(source)
             result = source+self._filter(wet)
+            # Record the existing mix before the held return is added. It can
+            # never feed itself or the FX network. Skip addition while inactive
+            # to preserve the exact historical source samples.
+            held = self._hold.active
+            bed = self._hold.process(result, dry=values[start:start+count])
+            if held:result += bed
             self.last_peak_limited |= bool(np.any(np.abs(result) > _LIMIT))
             np.clip(result, -_LIMIT, _LIMIT, out=result)
             output[start:start+count] = result

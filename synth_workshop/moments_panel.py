@@ -1,10 +1,13 @@
 """Hearth Memory: native keyboard-friendly catalog and a simple song sketch."""
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
+from threading import Event
 import tkinter as tk
 import re
 from tkinter import ttk, filedialog
 from .moments import MomentLibrary, SongSketch, TimelineClip
 from .song_projects import SongProjects, _duration
+from .song_bundle import BundleCancelled, export_song_bundle
 from .song_timeline import SongTimeline, song_layout
 from dataclasses import replace
 from .engine import SR
@@ -108,6 +111,7 @@ class MomentsPanel:
         self._undo_project_ids=[];self._redo_project_ids=[]
         self._projects={};self._project_ids=[];self._active_project=None
         self._project_action=None;self._project_outgoing=None
+        self._bundle_cancel=None
         self._wave_request=None;self._replay_offset=0;self._song_replay=False
         self.search = tk.StringVar(root, '')
         self.name = tk.StringVar(root, '')
@@ -183,12 +187,18 @@ class MomentsPanel:
         for key,label,callback in (('up','Move left',lambda:self.move(-1)),('down','Move right',lambda:self.move(1)),('remove','Remove part',self.remove),('play','Play song',self.replay_song),('export','Export song WAV...',self.export)):
             b=ttk.Button(arrange,text=label,command=callback);b.pack(side='left',padx=(0,6));self.song_buttons[key]=b
         ttk.Button(arrange,text='List view',command=self.toggle_order).pack(side='left',padx=(6,0))
-        ttk.Label(frame,text='Your edits save automatically. Undo brings them back. Original moments stay safe.',style='Hint.TLabel',wraplength=710).grid(row=13,column=0,sticky='ew')
-        ttk.Label(frame,textvariable=self.play_status,style='CardAccent.TLabel',wraplength=710).grid(row=14,column=0,sticky='ew',pady=(10,4))
-        final=ttk.Frame(frame,style='Card.TFrame');final.grid(row=15,column=0,sticky='w')
+        backup=ttk.Frame(frame,style='Card.TFrame');backup.grid(row=13,column=0,sticky='ew',pady=(0,8));backup.columnconfigure(2,weight=1)
+        self.song_buttons['backup']=ttk.Button(backup,text='Back up this song...',command=self.backup_song)
+        self.song_buttons['backup'].grid(row=0,column=0,sticky='w',padx=(0,6))
+        self.backup_cancel_button=ttk.Button(backup,text='Cancel backup',command=self.cancel_backup)
+        self.backup_cancel_button.grid(row=0,column=1,sticky='w',padx=(0,10))
+        ttk.Label(backup,text='Includes full original moments, MIDI and notes.',style='Hint.TLabel',wraplength=380).grid(row=0,column=2,sticky='w')
+        ttk.Label(frame,text='Your edits save automatically. Undo brings them back. Original moments stay safe.',style='Hint.TLabel',wraplength=710).grid(row=14,column=0,sticky='ew')
+        ttk.Label(frame,textvariable=self.play_status,style='CardAccent.TLabel',wraplength=710).grid(row=15,column=0,sticky='ew',pady=(10,4))
+        final=ttk.Frame(frame,style='Card.TFrame');final.grid(row=16,column=0,sticky='w')
         ttk.Button(final,text='STOP / Esc',style='Stop.TButton',command=self.app.stop).pack(side='left',padx=(0,8))
         ttk.Button(final,text='Bring back my sound',command=self.app.restore_previous_sound).pack(side='left')
-        ttk.Label(frame,textvariable=self.status,style='Hint.TLabel',wraplength=710).grid(row=16,column=0,sticky='ew',pady=(8,0))
+        ttk.Label(frame,textvariable=self.status,style='Hint.TLabel',wraplength=710).grid(row=17,column=0,sticky='ew',pady=(8,0))
         self.controls()
 
     def _key(self, callback):
@@ -235,6 +245,8 @@ class MomentsPanel:
         self.song_name_entry.state(['disabled'] if busy else ['!disabled'])
         self.refresh_button.state(['disabled'] if busy else ['!disabled'])
         self.timeline.state(not busy)
+        if hasattr(self,'backup_cancel_button'):
+            self.backup_cancel_button.state(['!disabled'] if self.future is not None and self._kind=='bundle' and not self._closing else ['disabled'])
         if hasattr(self,'project_buttons'):
             selected=self.selected_project_id()
             active=self._projects.get(self._active_project)
@@ -258,7 +270,7 @@ class MomentsPanel:
         if self.future is not None or self._closing:return False
         self._kind=kind;self._replay_epoch=self._epoch
         self.future=self.executor.submit(function,*args)
-        self.status.set({'scan':'Finding your moments and songs...','rename':'Saving name and notes...','sound':'Loading the sound snapshot...','replay':'Preparing replay...','sketch':'Saving your song sketch...','project':'Keeping your songs safe...','export':'Saving your song as audio...','wave':'Showing your moment...'}[kind])
+        self.status.set({'scan':'Finding your moments and songs...','rename':'Saving name and notes...','sound':'Loading the sound snapshot...','replay':'Preparing replay...','sketch':'Saving your song sketch...','project':'Keeping your songs safe...','export':'Saving your song as audio...','bundle':'Backing up and checking your song and its original moments...','wave':'Showing your moment...'}[kind])
         self.controls();return True
 
     def refresh(self, preferred=None):
@@ -461,6 +473,23 @@ class MomentsPanel:
         destination=filedialog.asksaveasfilename(parent=self.root,title='Export song sketch as WAV',defaultextension='.wav',filetypes=[('Stereo WAV','*.wav')],initialfile=filename)
         if destination:self._submit('export',self.library.export,self.sketch,destination)
 
+    def backup_song(self):
+        if self.future is not None or self._closing or not self._song_loaded or not self.sketch.clips:return
+        try:sketch=replace(self.sketch,name=self.song_name.get())
+        except ValueError as error:self.status.set(str(error));return
+        title=re.sub(r'[<>:"/\\|?*]', '_', sketch.name).strip(' .') or 'My song'
+        filename='MESI - '+title+' - '+datetime.now().strftime('%Y%m%d-%H%M%S')+'.mesi-song.zip'
+        destination=filedialog.asksaveasfilename(parent=self.root,title='Back up this song and its original moments',
+            defaultextension='.mesi-song.zip',filetypes=[('MESI song backup','*.mesi-song.zip'),('ZIP archive','*.zip')],
+            initialfile=filename,confirmoverwrite=False)
+        if destination:
+            cancel=Event()
+            if self._submit('bundle',export_song_bundle,self.library,sketch,destination,cancel):self._bundle_cancel=cancel
+
+    def cancel_backup(self):
+        if self._kind=='bundle' and getattr(self,'_bundle_cancel',None) is not None:
+            self._bundle_cancel.set();self.status.set('Cancelling backup. Your song and original moments stay safe.')
+
     def poll(self):
         playing,title,elapsed,total=self.app.live.moment_replay.snapshot
         if getattr(self,'_song_replay',False) and total:self.timeline.playhead(self._replay_offset+elapsed)
@@ -525,12 +554,19 @@ class MomentsPanel:
                 self.app.apply_pipeline(result)
                 self.status.set('This sound is ready to play. Bring back my sound returns to your previous setup.')
             elif kind=='export':self.status.set('Song WAV saved: '+str(result))
+            elif kind=='bundle':
+                message=f'Song backup saved with {result.moments} original moments: {result.path}. The ZIP includes a README explaining how to restore into a fresh data folder or a new MESI copy.'
+                if result.warnings:message+=' '+ ' | '.join(result.warnings[:2])
+                self.status.set(message)
+        except BundleCancelled as error:
+            self.status.set(str(error))
         except (OSError, ValueError, RuntimeError) as error:
             if kind=='project' and isinstance(error,NamedSongSaveError):
                 if error.sketch!=self.sketch:self._remember_song(error.sketch)
                 self._draw_song()
             self.status.set('Could not complete that action: '+str(error))
             if kind=='sketch' and getattr(self.app,'first_song',None) is not None:self.app.first_song.song_finished(error)
+        if kind=='bundle':self._bundle_cancel=None
         if getattr(self.app,'first_song',None) is not None:self.app.first_song.browser_finished(kind)
         if hasattr(self,'timeline'):self.timeline.update()
         self.controls()
@@ -540,6 +576,8 @@ class MomentsPanel:
 
     def close(self, wait=False):
         self._closing=True;self.cancel_replay()
-        # Accepted metadata writes and exports must finish even if Close arrives
+        if self._kind=='bundle' and getattr(self,'_bundle_cancel',None) is not None:self._bundle_cancel.set()
+        # Accepted metadata writes and WAV exports must finish even if Close arrives
         # before the worker starts them. The application waits without blocking Tk.
+        # A large portable backup can safely cancel; its sources remain untouched.
         self.executor.shutdown(wait=wait, cancel_futures=False)
