@@ -8,8 +8,8 @@ import re
 import os
 import tempfile
 
-INSTRUMENTS = {'marimba': 'Wooden marimba', 'key': 'Soft keys',
-               'glass': 'Glass tones', 'pad': 'Warm pad', 'pluck': 'Moss strings', 'bass': 'Root bass', 'reed': 'Breathing reed'}
+INSTRUMENTS = {'marimba': 'Hearth marimba', 'key': "Bram's soft keys",
+               'glass': 'Fallen Chime glass', 'pad': 'Mamalosa pad', 'pluck': 'Moss strings', 'bass': 'PitGoat bass', 'reed': 'Voyager reed'}
 BOUNDS = {'attack_ms': (1, 5000), 'decay': (.25, 2.5),
           'brightness': (0, 2), 'mallet': (0, 2), 'room': (0, 2),
           'output_db': (-48, -6)}

@@ -2,6 +2,7 @@
 from dataclasses import asdict
 import math
 import tkinter as tk
+from .lore_ui import panel_heading
 from tkinter import ttk
 
 from .generative import GenerativeSettings
@@ -37,6 +38,7 @@ class GenerativePanel:
         self.seed = defaults.seed
         self.loading = False
         self.labels, self.buttons = {}, {}
+        self.controls = {}
         self.undo_button = None
         self._undo_available = False
         self.awesome_status = tk.StringVar(root, 'Make Awesome explores four distinct spaces and tempo-linked echoes. Click again for another take.')
@@ -51,6 +53,7 @@ class GenerativePanel:
                              state='readonly', width=5)
         combo.pack(side='left')
         combo.bind('<<ComboboxSelected>>', lambda event: self.changed())
+        self.controls[name] = combo
 
     def _slider(self, parent, name, label, *, row):
         cell = ttk.Frame(parent, style='Card.TFrame')
@@ -70,7 +73,7 @@ class GenerativePanel:
             frame.grid(row=row, column=0, sticky='ew', pady=(12, 0))
             frame.columnconfigure(0, weight=1)
             frame.columnconfigure(1, weight=1)
-            ttk.Label(frame, text='06   GENERATIVE', style='CardHeading.TLabel').grid(
+            panel_heading(frame, 'Generative').grid(
                 row=0, column=0, columnspan=2, sticky='w', pady=(0, 8))
 
             left = ttk.Frame(frame, style='Card.TFrame')
@@ -111,19 +114,19 @@ class GenerativePanel:
                 self.undo_button = ttk.Button(actions, text='Undo', command=self._undo)
                 self.buttons['undo'] = self.undo_button
                 self.undo_button.pack(side='left', padx=(0, 8))
-                self.buttons['save'] = ttk.Button(actions, text='Save Pipeline...', command=self.on_save_pipeline)
+                self.buttons['save'] = ttk.Button(actions, text='Save sound...', command=self.on_save_pipeline)
                 self.buttons['save'].pack(side='right')
-                self.buttons['load'] = ttk.Button(actions, text='Load Pipeline...', command=self.on_load_pipeline)
+                self.buttons['load'] = ttk.Button(actions, text='Load sound...', command=self.on_load_pipeline)
                 self.buttons['load'].pack(side='right', padx=(0, 8))
 
-            ttk.Label(frame, textvariable=self.awesome_status, style='CardAccent.TLabel', wraplength=930).grid(
+            ttk.Label(frame, textvariable=self.awesome_status, style='CardAccent.TLabel', wraplength=820).grid(
                 row=4, column=0, columnspan=2, sticky='w', pady=(0, 6))
-            ttk.Label(frame, textvariable=self.status, style='CardMuted.TLabel', wraplength=930).grid(
+            ttk.Label(frame, textvariable=self.status, style='CardMuted.TLabel', wraplength=820).grid(
                 row=5, column=0, columnspan=2, sticky='w', pady=(0, 4))
-            ttk.Label(frame, textvariable=self.effective_status, style='CardMuted.TLabel', wraplength=930).grid(
+            ttk.Label(frame, textvariable=self.effective_status, style='CardMuted.TLabel', wraplength=820).grid(
                 row=6, column=0, columnspan=2, sticky='w', pady=(0, 4))
             ttk.Label(frame, text='Your FX knobs stay at their base values. Adaptive FX shapes the sound around them; locks keep chosen effects fixed.',
-                      style='Hint.TLabel', wraplength=930).grid(row=7, column=0, columnspan=2, sticky='w')
+                      style='Hint.TLabel', wraplength=820).grid(row=7, column=0, columnspan=2, sticky='w')
             self._update_labels()
             self.set_undo_available(self._undo_available)
         finally:

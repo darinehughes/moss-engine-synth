@@ -1,6 +1,7 @@
 """Duet routing, audible comparisons and guided examples; no device work here."""
 from dataclasses import replace
 import tkinter as tk
+from .lore_ui import panel_heading
 from tkinter import ttk
 from .duet import DuetSettings, SCALES, KEYS
 from .presets import INSTRUMENTS
@@ -36,7 +37,7 @@ class DuetPanel:
     def build(self,parent):
         frame=ttk.Frame(parent,padding=16,style='Card.TFrame')
         frame.grid(row=0,column=0,sticky='ew');frame.columnconfigure(0,weight=1)
-        ttk.Label(frame,text='DUET / HEAR WHAT YOUR PARTNER ADDS',style='CardHeading.TLabel').grid(row=0,column=0,sticky='w')
+        panel_heading(frame, 'Duet').grid(row=0,column=0,sticky='w')
         route=ttk.Frame(frame,style='Card.TFrame');route.grid(row=1,column=0,sticky='w',pady=10)
         self.choice(route,'Duet',self.enabled,('Off','On'),4)
         self.choice(route,'Follow',self.follow,('My playing','Sequencer'),12)
@@ -65,7 +66,7 @@ class DuetPanel:
                   style='Hint.TLabel',wraplength=820).grid(row=2,column=0,sticky='w')
         detail=ttk.Frame(frame,style='Card.TFrame');detail.grid(row=6,column=0,sticky='ew',pady=8);detail.columnconfigure(1,weight=1)
         voices=ttk.Frame(detail,style='Card.TFrame');voices.grid(row=0,column=0,columnspan=3,sticky='w',pady=5)
-        self.choice(voices,'Partner voice',self.instrument,tuple(INSTRUMENTS.values()),17)
+        self.choice(voices,'Partner voice',self.instrument,tuple(INSTRUMENTS.values()),19)
         self.choice(voices,'Register',self.register,('Below','Above'),8)
         harmony=ttk.Frame(detail,style='Card.TFrame');harmony.grid(row=1,column=0,columnspan=3,sticky='w',pady=5)
         self.choice(harmony,'Key',self.key,KEYS,4);self.choice(harmony,'Scale',self.scale,tuple(SCALES),18)

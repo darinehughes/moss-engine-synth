@@ -1,6 +1,7 @@
 """Original, immutable starting phrases. Loading changes only the sequence."""
 from dataclasses import dataclass
 from .sequencer import SequencePattern,Step
+from .lore_ui import PATTERN_NAMES
 
 
 @dataclass(frozen=True)
@@ -11,7 +12,7 @@ class PatternEntry:
     pattern: SequencePattern
 
     @property
-    def label(self):return f'{self.name} / {self.pattern.meter}'
+    def label(self):return f'{PATTERN_NAMES[self.name]} / {self.pattern.meter}'
 
     @property
     def hint(self):return f'{self.key} | {self.pattern.bars} bars | {self.tip}'

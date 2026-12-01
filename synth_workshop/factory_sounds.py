@@ -13,6 +13,7 @@ from .pipeline import Pipeline
 from .presets import factory
 from .sequencer import SequencePattern, Step
 from .duet import DuetSettings
+from .lore_ui import SOUND_NAMES
 
 
 DEFAULT_SOUND_HINT = 'Choose a Factory sound to explore, or Save sound to keep your own complete setup.'
@@ -26,11 +27,11 @@ class FactorySound:
 
     @property
     def label(self):
-        return 'Factory: ' + self.pipeline.name
+        return 'Factory: ' + SOUND_NAMES[self.pipeline.name]
 
     @property
     def hint(self):
-        return self.description + ' ' + self.play_tip
+        return self.description + ' ' + self.play_tip + ' Original preset: ' + self.pipeline.name + '.'
 
 
 def _demo_model():

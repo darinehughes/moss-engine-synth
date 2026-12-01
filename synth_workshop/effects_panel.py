@@ -10,6 +10,7 @@ from .fx_format import FX_FORMAT_VERSION, decode_effects
 from .presets import atomic_write
 from .fx_pedal import build_box, format_value, WET_FIELDS, WET_DEFAULTS
 from .compressor import RECIPES as COMP_RECIPES
+from .lore_ui import panel_heading, FX_NAMES
 
 GROUPS = (
     ('FUZZ', (('fuzz_mix', 'Fuzz mix', 0, 1), ('fuzz_drive', 'Fuzz drive', 0, 1),
@@ -50,19 +51,20 @@ class EffectsPanel:
         frame.columnconfigure(1, weight=1, uniform='pedals')
         top = ttk.Frame(frame, style='Card.TFrame')
         top.grid(row=0, column=0, columnspan=2, sticky='ew', pady=(0, 10))
-        ttk.Label(top, text='FX PEDALS', style='CardHeading.TLabel').pack(side='left', padx=(0, 14))
-        enabled = ttk.Combobox(top, textvariable=self.enabled, values=('Bypass', 'Enabled'), state='readonly', width=9)
+        panel_heading(top,'Effects').pack(side='top',fill='x')
+        toolbar=ttk.Frame(top,style='Card.TFrame');toolbar.pack(side='top',fill='x')
+        enabled = ttk.Combobox(toolbar, textvariable=self.enabled, values=('Bypass', 'Enabled'), state='readonly', width=9)
         enabled.pack(side='left', padx=(0, 8))
         enabled.bind('<<ComboboxSelected>>', lambda e: self.changed())
-        ttk.Button(top, text='Deep Sea preset', command=lambda: self.apply(deep_sea())).pack(side='left', padx=(0, 8))
-        ttk.Button(top, text='Dry / clear tails', command=self.bypass).pack(side='left', padx=(0, 8))
-        ttk.Button(top, text='Save FX...', command=self.save).pack(side='right')
-        ttk.Button(top, text='Load FX...', command=self.load).pack(side='right', padx=(0, 8))
+        ttk.Button(toolbar, text='Drowned Horizon', command=lambda: self.apply(deep_sea())).pack(side='left', padx=(0, 8))
+        ttk.Button(toolbar, text='Dry / clear tails', command=self.bypass).pack(side='left', padx=(0, 8))
+        ttk.Button(toolbar, text='Save FX...', command=self.save).pack(side='right')
+        ttk.Button(toolbar, text='Load FX...', command=self.load).pack(side='right', padx=(0, 8))
         recipes = ttk.Frame(frame, style='Card.TFrame')
         recipes.grid(row=1, column=0, columnspan=2, sticky='w', pady=4)
-        ttk.Label(recipes, text='Try a sound', style='Card.TLabel').pack(side='left', padx=(0, 10))
+        ttk.Label(recipes, text='FX recipes', style='Card.TLabel').pack(side='left', padx=(0, 10))
         for name, settings in RECIPES.items():
-            ttk.Button(recipes, text=name, command=lambda settings=settings: self.apply(settings)).pack(side='left', padx=4)
+            ttk.Button(recipes, text=FX_NAMES[name], command=lambda settings=settings: self.apply(settings)).pack(side='left', padx=4)
         for index,(_,rows) in enumerate(GROUPS):
             self.boxes.append(build_box(self,frame,index,rows))
         ttk.Label(frame,text="Signal order: Pressure Cooker > Moss Fuzz > Bram's Breakfast > Space / Delay / Atmosphere. Each footswitch bypasses its wet amount. The rack switch bypasses all FX. Save Sound keeps the entire setup.",style='Hint.TLabel',wraplength=860).grid(row=5,column=0,columnspan=2,sticky='w',pady=(8,0))

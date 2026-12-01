@@ -7,7 +7,7 @@ BRANDS=(
     ('Moss Fuzz','FUZZ / GROW SOME GRIT','#264931','#e2da8b',('fuzz_drive','fuzz_mix'),('Drive','Mix')),
     ("Bram's Breakfast",'TREMOLO / CHOP & PULSE','#654125','#ffd59b',('tremolo_hz','tremolo_depth'),('Rate','Depth')),
     ("Angler's Delay",'STEREO DELAY / CAST AN ECHO','#174451','#83e5dd',('delay_ms','delay'),('Time','Mix')),
-    ('Deep Sea Space','REVERB / DRIFT INTO THE DEEP','#35324e','#c5baf3',('decay_seconds','reverb'),('Decay','Depth')),
+    ('Drowned Horizon','REVERB / DRIFT INTO THE DEEP','#35324e','#c5baf3',('decay_seconds','reverb'),('Decay','Depth')),
     ("Mamajuloosa's Pressure Cooker",'STEREO COMPRESSOR / THE DREAM BEFORE NAMES','#59302f','#f1ca89',('comp_threshold_db','comp_ratio'),('Threshold','Ratio')),
 )
 WET_FIELDS=(('fuzz_mix',),('tremolo_depth',),('delay',),('reverb','bloom','drift','mist'),('comp_mix',))
@@ -65,7 +65,7 @@ def build_box(panel,parent,index,rows):
         ttk.Button(extras,text='PitGoat Drive!',command=panel.pitgoat).pack(side='left')
         tk.Label(extras,text='A fiercer fuzz recipe',bg=finish,fg=colors['muted']).pack(side='left',padx=8)
     elif index==1:
-        for label,hz,depth in (('Soft pulse',2.5,.35),('Breakfast chop',6.,.9)):
+        for label,hz,depth in (('Hearth simmer',2.5,.35),('Breakfast chop',6.,.9)):
             ttk.Button(extras,text=label,command=lambda hz=hz,depth=depth:panel.breakfast(hz,depth)).pack(side='left',padx=4)
     elif index==2:
         tk.Label(extras,text='Set time from BPM',bg=finish,fg=colors['muted']).pack(anchor='w')

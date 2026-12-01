@@ -11,7 +11,7 @@ MES does not add facts to Pantheon canon or edit its source assets.
 | Bram's Breakfast / Bram's Stomp / Bram's Table | Tremolo / kick / waltz | Bram and household life; breakfast, stomping and this rhythm are MES wordplay |
 | Pip's Patter | Closed hat | Pip's connection to Bram's household |
 | Angler's Delay | Delay | The owner's ocean/angler naming motif, connected here to the game's Drowned Horizon seascape; no named Angler character asserted |
-| Deep Sea Space | Reverb | The sea and drowned places of Drowned Horizon |
+| Drowned Horizon (formerly Deep Sea Space) | Reverb | The sea and drowned places of Drowned Horizon |
 | Mamajuloosa's Pressure Cooker | Compressor | The owner's playful nickname riffs on Mamalosa; Mamajuloosa is not the canonical spelling |
 | Mamalosa's Dream | Compressor recipe | The unresolved primordial dreaming intelligence described in the lore bible |
 | Bloodclaatt Comp | Compressor recipe | The owner's name, tied here to pressure beneath the drowned volcanic rim of the Unlit Crown; this is a musical metaphor |
@@ -26,3 +26,17 @@ Mamalosa's nature and the makers/history of the three devices remain unresolved.
 The synthesis, rhythms, effects and jokes are original MES additions. The game
 documents were consulted read-only. Source filenames and SHA-256 hashes are in
 `lore-naming-sources.json`; no game source text or new art is bundled.
+
+## The 0.18.0 front panel
+
+Hearth Workshop is the instrument editor; Hearth Companion is Duet. Voyager's
+Chart is the melodic sequencer. Listening Gate is MIDI/audio routing. Night Lens
+is the generative panel; Three-Cut Pulse is the arp. Their matching /// nameplate
+motif refers to the three cuts shared by the Drowned Horizon devices. Pantheon
+Pedalworks is an MES product name for the FX board. Drowned Skies is its atmosphere
+scene menu. These are musical metaphors, not game locations or technologies.
+
+All factory sound/pattern display names and old-to-new mappings are listed in
+the portable WHAT IS NEW.md guide. Names such as Moss Cathedral, Night Lens Oracle and Mamalosa's
+Bloom refer to their source motifs without asserting new religious or historical
+facts. User-authored preset names and the stored factory payloads are unchanged.

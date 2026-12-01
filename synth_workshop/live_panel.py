@@ -16,6 +16,7 @@ import tkinter as tk
 import threading
 import math
 import time
+from .lore_ui import panel_heading
 from tkinter import ttk, filedialog
 from .midi_runtime import MidiRuntime, ArpSettings
 from .presets import atomic_write
@@ -113,12 +114,12 @@ class LivePanel:
         frame.grid(row=row, column=0, sticky='ew', pady=(12, 0))
         frame.columnconfigure(1, weight=1)
         frame.columnconfigure(3, weight=1)
-        ttk.Label(frame, text='04   USB MIDI / LIVE SOUND', style='CardHeading.TLabel').grid(row=0, column=0, columnspan=5, sticky='w', pady=(0, 8))
+        panel_heading(frame, 'MIDI').grid(row=0, column=0, columnspan=5, sticky='w', pady=(0, 8))
         ttk.Label(frame, text='MIDI in', style='Card.TLabel').grid(row=1, column=0, sticky='w', padx=(0, 8))
-        self.input_combo = ttk.Combobox(frame, textvariable=self.input_name, state='readonly', width=32)
+        self.input_combo = ttk.Combobox(frame, textvariable=self.input_name, state='readonly', width=25)
         self.input_combo.grid(row=1, column=1, sticky='ew', padx=(0, 10))
         ttk.Label(frame, text='Sound out', style='Card.TLabel').grid(row=1, column=2, padx=(0, 8))
-        self.output_combo = ttk.Combobox(frame, textvariable=self.output_name, values=tuple(self.outputs), state='readonly', width=30)
+        self.output_combo = ttk.Combobox(frame, textvariable=self.output_name, values=tuple(self.outputs), state='readonly', width=25)
         self.output_combo.grid(row=1, column=3, sticky='ew', padx=(0, 10))
         self.input_combo.bind('<<ComboboxSelected>>', lambda e: self.device_changed())
         self.output_combo.bind('<<ComboboxSelected>>', lambda e: self.device_changed())
@@ -146,8 +147,8 @@ class LivePanel:
         auto = ttk.Combobox(stream, textvariable=self.auto_connect_enabled, values=('On', 'Off'), state='readonly', width=5)
         auto.pack(side='left', padx=(0, 12))
         auto.bind('<<ComboboxSelected>>', lambda e: self.auto_connect_changed())
-        ttk.Button(stream, text='Save audio report...', command=self.save_audio_report).pack(side='right')
-        ttk.Label(frame, textvariable=self.stream_status, style='Hint.TLabel', wraplength=920).grid(row=4, column=0, columnspan=5, sticky='w', pady=(0, 8))
+        ttk.Button(frame, text='Save audio report...', command=self.save_audio_report).grid(row=7,column=0,columnspan=5,sticky='w',pady=(8,0))
+        ttk.Label(frame, textvariable=self.stream_status, style='Hint.TLabel', wraplength=820).grid(row=4, column=0, columnspan=5, sticky='w', pady=(0, 8))
         learn = ttk.Frame(frame, style='Card.TFrame')
         learn.grid(row=5, column=0, columnspan=5, sticky='ew')
         ttk.Label(learn, text='MIDI LEARN', style='CardHeading.TLabel').pack(side='left', padx=(0, 10))
@@ -155,13 +156,14 @@ class LivePanel:
         ttk.Button(learn, text='Learn', command=self.begin_learn).pack(side='left', padx=(0, 6))
         ttk.Button(learn, text='Cancel learn', command=self.cancel_learn).pack(side='left', padx=(0, 6))
         ttk.Button(learn, text='Clear mapping', command=self.clear_mapping).pack(side='left')
-        ttk.Label(frame, textvariable=self.learn_status, style='Hint.TLabel', wraplength=920).grid(row=6, column=0, columnspan=5, sticky='w', pady=(6, 0))
+        ttk.Label(frame, textvariable=self.learn_status, style='Hint.TLabel', wraplength=820).grid(row=6, column=0, columnspan=5, sticky='w', pady=(6, 0))
         self._update_backend_controls()
 
     def build_arp(self, parent, row=1):
-        strip = ttk.Frame(parent, style='Card.TFrame')
-        strip.grid(row=row, column=0, sticky='ew', pady=(10, 0))
-        ttk.Label(strip, text='ARPEGGIATOR', style='CardHeading.TLabel').pack(side='left', padx=(0, 10))
+        frame = ttk.Frame(parent, padding=14, style='Card.TFrame')
+        frame.grid(row=row, column=0, sticky='ew', pady=(12, 0));frame.columnconfigure(0,weight=1)
+        panel_heading(frame,'Arp').grid(row=0,column=0,sticky='ew')
+        strip=ttk.Frame(frame,style='Card.TFrame');strip.grid(row=1,column=0,sticky='w')
         specs = (('', self.arp_enabled, ('Off', 'On'), 5),
                  ('Step', self.division, ('1/4', '1/8', '1/16'), 5),
                  ('Direction', self.direction, ('Up', 'Down', 'Up & down', 'As played'), 11),

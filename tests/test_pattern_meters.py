@@ -99,7 +99,7 @@ class PatternEditorTests(TestCase):
     point=test_piano_roll.PianoRollTests.point
     def test_library_browsing_loading_meter_resize_and_undo_are_silent(self):
         p=self.panel;before=p.current();p.select(15)
-        p.pattern_choice.set('Lantern Waltz / 3/4');p.browse_pattern()
+        p.pattern_choice.set('Hearth Lantern Waltz / 3/4');p.browse_pattern()
         self.assertEqual(p.current(),before)
         p.load_pattern();self.assertEqual(p.current().meter,'3/4');self.assertEqual(p.selected,11)
         self.assertEqual(len(p.current().steps),12)
@@ -115,7 +115,7 @@ class PatternEditorTests(TestCase):
         self.play.assert_not_called();self.stop.assert_not_called()
 
     def test_hit_grid_and_velocity_lane_follow_twenty_steps(self):
-        p=self.panel;p.pattern_choice.set('Five Footsteps / 5/4');p.load_pattern()
+        p=self.panel;p.pattern_choice.set("Bram's Five Footsteps / 5/4");p.load_pattern()
         p.roll.press(self.point(19,72));p.roll.release()
         self.assertEqual(p.current().steps[19].note,72)
         p.roll.press(self.point(19,velocity=100));p.roll.release()

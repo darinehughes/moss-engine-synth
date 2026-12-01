@@ -29,6 +29,7 @@ from .sound_library import SoundLibrary
 from .factory_sounds import factory_sounds, DEFAULT_SOUND_HINT
 from .branding import set_app_user_model_id, apply_window_icon
 from .paths import app_root, resolve_data_dir
+from .lore_ui import panel_heading, SCENE_NAMES, awesome_caption
 
 APP_ROOT = app_root()
 THEMES = {
@@ -90,9 +91,9 @@ class Workshop:
         self.style.theme_use('clam')
         self.theme = tk.StringVar(root, 'Moss')
         self.instrument = tk.StringVar(root, INSTRUMENTS['marimba'])
-        self.preset_choice = tk.StringVar(root, 'Factory · Approved wooden marimba')
+        self.preset_choice = tk.StringVar(root, 'Factory: ' + INSTRUMENTS['marimba'])
         self.preset_name = tk.StringVar(root, 'My wooden marimba')
-        self.sound_choice = tk.StringVar(root, 'Factory: Approved Wood')
+        self.sound_choice = tk.StringVar(root, factory_sounds()[0].label)
         self.sound_hint = tk.StringVar(root, factory_sounds()[0].hint)
         self.shape = tk.StringVar(root, SHAPES[0])
         self.octave = tk.StringVar(root, 'C4-C5')
@@ -167,21 +168,12 @@ class Workshop:
         navigation.grid(row=0, column=0, sticky='ew')
         header=ttk.Frame(navigation);header.pack(side='top',fill='x',pady=(0,5))
         shortcuts=ttk.Frame(navigation);shortcuts.pack(side='top',fill='x')
-        ttk.Label(header, text='MOSS ENGINE  /  MES', style='Eyebrow.TLabel').pack(side='left')
+        ttk.Label(header, text='MOSS ENGINE  /  POWERED BY MOSS', style='Eyebrow.TLabel').pack(side='left')
         self.page_buttons = {}
-        for label, key in (('Pedal', 'pedal'), ('Edit', 'edit')):
-            button = ttk.Button(shortcuts, text=label, command=lambda page=key: self.show_page(page))
-            button.pack(side='left', padx=(12 if key == 'pedal' else 4, 0))
+        for label, key in (('Pedal', 'pedal'), ('Sound', 'edit'), ('FX', 'effects'), ('Drums', 'drums'), ('Sequence', 'sequence'), ('Duet', 'duet'), ('Generative', 'generative'), ('MIDI', 'midi')):
+            button = ttk.Button(shortcuts, text=label, style='Nav.TButton', command=lambda page=key: self.show_page(page))
+            button.pack(side='left', padx=(0 if key == 'pedal' else 4, 0))
             self.page_buttons[key] = button
-        self.page_buttons['generative'] = ttk.Button(shortcuts, text='Generative', command=self.show_generative)
-        self.page_buttons['generative'].pack(side='left', padx=(8, 0))
-        self.page_buttons['sequence'] = ttk.Button(shortcuts, text='Sequence', command=lambda: self.show_page('sequence'))
-        self.page_buttons['sequence'].pack(side='left', padx=(6, 0))
-        self.page_buttons['duet'] = ttk.Button(shortcuts,text='Duet',command=lambda:self.show_page('duet'))
-        self.page_buttons['duet'].pack(side='left',padx=(6,0))
-        for key,label in (('effects','FX'),('drums','Drums'),('midi','MIDI')):
-            button=ttk.Button(shortcuts,text=label,command=lambda key=key:self.show_page(key))
-            button.pack(side='left',padx=(6,0));self.page_buttons[key]=button
         theme_choice = ttk.Combobox(header, textvariable=self.theme, values=tuple(THEMES), state='readonly', width=11)
         theme_choice.pack(side='right')
         theme_choice.bind('<<ComboboxSelected>>', lambda event: self.apply_theme())
@@ -196,7 +188,7 @@ class Workshop:
         self.editor_canvas.grid(row=0,column=0,sticky='nsew')
         self.board_scroll=ttk.Scrollbar(self.pedal_page,orient='vertical',command=self.editor_canvas.yview)
         self.board_scroll.grid(row=0,column=1,sticky='ns')
-        self.editor_canvas.configure(yscrollcommand=self.board_scroll.set)
+        self.editor_canvas.configure(yscrollcommand=self._board_scrolled)
         self.editor_host=ttk.Frame(self.editor_canvas)
         self.editor_host.columnconfigure(0,weight=1)
         self._board_window=self.editor_canvas.create_window(0,0,window=self.editor_host,anchor='nw')
@@ -214,11 +206,11 @@ class Workshop:
         selectors = ttk.Frame(self.pedal_content, style='Card.TFrame')
         selectors.grid(row=0, column=0, sticky='ew', padx=12, pady=(3, 6))
         selectors.columnconfigure(3, weight=1)
-        ttk.Label(selectors, text='VOICE', style='CardHeading.TLabel').grid(row=0, column=0, padx=(0, 8))
-        voice = ttk.Combobox(selectors, textvariable=self.instrument, values=tuple(INSTRUMENTS.values()), state='readonly', width=17)
+        ttk.Label(selectors, text='HEARTH VOICES', style='CardHeading.TLabel').grid(row=0, column=0, padx=(0, 8))
+        voice = ttk.Combobox(selectors, textvariable=self.instrument, values=tuple(INSTRUMENTS.values()), state='readonly', width=19)
         voice.grid(row=0, column=1, sticky='w')
         voice.bind('<<ComboboxSelected>>', self.select_instrument)
-        ttk.Label(selectors, text='SOUND LIBRARY', style='CardHeading.TLabel').grid(row=0, column=2, padx=(16, 8))
+        ttk.Label(selectors, text='PANTHEON SOUNDS', style='CardHeading.TLabel').grid(row=0, column=2, padx=(16, 8))
         self.sounds_combo = ttk.Combobox(selectors, textvariable=self.sound_choice, state='readonly', width=29)
         self.sounds_combo.grid(row=0, column=3, sticky='ew')
         self.sounds_combo.bind('<<ComboboxSelected>>', self.select_sound)
@@ -280,8 +272,8 @@ class Workshop:
         recall.grid(row=5, column=0, sticky='ew', padx=32, pady=(6, 4))
         self.awesome_undo_button = ttk.Button(recall, text='Undo awesome', command=self.undo_awesome, state='disabled')
         self.awesome_undo_button.pack(side='left')
-        ttk.Button(recall, text='Factory sound', command=self.restore_approved).pack(side='left', padx=6)
-        ttk.Button(recall, text='Atmosphere...', command=self.show_atmosphere).pack(side='left')
+        ttk.Button(recall, text='Approved original', command=self.restore_approved).pack(side='left', padx=6)
+        ttk.Button(recall, text='Drowned skies...', command=self.show_atmosphere).pack(side='left')
         ttk.Button(recall, text='Load sound...', command=self.load_pipeline).pack(side='right')
         ttk.Button(recall, text='Save sound...', command=self.save_pipeline).pack(side='right', padx=6)
         self.sound_hint_label = ttk.Label(self.pedal_content, textvariable=self.sound_hint, wraplength=740,
@@ -289,14 +281,14 @@ class Workshop:
         self.sound_hint_label.grid(row=6, column=0, sticky='w', padx=32, pady=(4, 2))
 
         self.editor_section = tk.StringVar(self.root, 'Sound')
-        self.editor_pages = {name: ttk.Frame(self.editor_host) for name in ('Effects','Sound','Drums','Sequencer','Duet','Generative','MIDI')}
+        self.editor_pages = {name: ttk.Frame(self.editor_host) for name in ('Sound','Effects','Drums','Sequencer','Duet','Generative','MIDI')}
         for row,page in enumerate(self.editor_pages.values(),1):
             page.columnconfigure(0, weight=1)
             page.grid(row=row, column=0, sticky='ew',pady=(12,0))
         sound = ttk.Frame(self.editor_pages['Sound'], padding=14, style='Card.TFrame')
         sound.grid(row=0, column=0, sticky='ew')
         sound.columnconfigure(1, weight=1)
-        ttk.Label(sound, text='INSTRUMENT DETAIL', style='CardHeading.TLabel').grid(row=0, column=0, columnspan=3, sticky='w', pady=(0, 8))
+        panel_heading(sound, 'Sound').grid(row=0, column=0, columnspan=3, sticky='w', pady=(0, 8))
         ttk.Label(sound, textvariable=self.trim_label, style='Hint.TLabel').grid(row=1, column=0, columnspan=3, sticky='w', pady=(0, 8))
         for row, (field, title, hint, low, high) in enumerate(CONTROL_ROWS, 2):
             ttk.Label(sound, text=title, style='Card.TLabel').grid(row=row, column=0, sticky='w', pady=6)
@@ -305,12 +297,12 @@ class Workshop:
             label = ttk.Label(sound, style='CardAccent.TLabel', width=10, anchor='e')
             label.grid(row=row, column=2, sticky='e')
             self.sliders[field], self.value_labels[field] = slider, label
-        ttk.Label(sound, text='Sound name', style='Card.TLabel').grid(row=8, column=0, sticky='w', pady=(10, 4))
+        ttk.Label(sound, text='Preset / sound name', style='Card.TLabel').grid(row=8, column=0, sticky='w', pady=(10, 4))
         ttk.Entry(sound, textvariable=self.preset_name).grid(row=8, column=1, columnspan=2, sticky='ew')
         sound_actions = ttk.Frame(sound, style='Card.TFrame')
         sound_actions.grid(row=9, column=0, columnspan=3, sticky='ew', pady=8)
         ttk.Button(sound_actions, text='Save instrument preset', command=self.save_preset).pack(side='left', padx=(0, 6))
-        ttk.Button(sound_actions, text='Load instrument JSON...', command=self.load_json).pack(side='left')
+        ttk.Button(sound_actions, text='Load instrument...', command=self.load_json).pack(side='left')
         ttk.Button(sound_actions, text='Reset instrument', command=self.reset_current).pack(side='right')
         self.wave = tk.Canvas(sound, height=44, highlightthickness=0)
         self.wave.grid(row=10, column=0, columnspan=3, sticky='ew', pady=(4, 0))
@@ -329,12 +321,8 @@ class Workshop:
         self.generative_panel.build(self.editor_pages['Generative'], row=0, show_actions=False)
         self.live.build_midi(self.editor_pages['MIDI'], row=0)
         self.live.build_arp(self.editor_pages['Generative'], row=1)
-        prediction=ttk.Frame(self.editor_pages['Generative'],padding=10,style='Card.TFrame')
-        prediction.grid(row=2,column=0,sticky='ew')
-        ttk.Label(prediction,text='Predictive notes',style='Card.TLabel').pack(side='left',padx=(0,8))
-        self.prediction_combo=ttk.Combobox(prediction,textvariable=self.generative_panel.toggles['predictive'],values=('Off','On'),state='readonly',width=5)
-        self.prediction_combo.pack(side='left')
-        self.prediction_combo.bind('<<ComboboxSelected>>',lambda event:self.generative_panel.changed())
+        # One visible prediction switch; existing shortcuts share this control.
+        self.prediction_combo=self.generative_panel.controls['predictive']
 
         # Transport and emergency Stop remain visible in both views.
         transport = ttk.Frame(self.root, padding=(16, 7), style='PedalTransport.TFrame')
@@ -402,7 +390,9 @@ class Workshop:
 
     def _sync_navigation(self):
         # A shortcut must remain clickable after the user scrolls away from it.
-        for button in self.page_buttons.values():button.configure(state='normal')
+        for key,button in self.page_buttons.items():
+            button.configure(style='Selected.Nav.TButton' if key==self._visible_page else 'Nav.TButton')
+            button.configure(state='normal')
 
     def show_generative(self):
         self.show_page('generative')
@@ -415,6 +405,18 @@ class Workshop:
             self.editor_canvas.yview_moveto(max(0,y-8)/height)
         self._sync_navigation()
 
+    def _board_scrolled(self, first, last):
+        self.board_scroll.set(first,last)
+        if not hasattr(self,'editor_pages'):
+            return
+        top=float(first)*self.editor_host.winfo_reqheight()+12
+        current='pedal'
+        keys={'Sound':'edit','Effects':'effects','Drums':'drums','Sequencer':'sequence','Duet':'duet','Generative':'generative','MIDI':'midi'}
+        for name,frame in self.editor_pages.items():
+            if frame.winfo_y()<=top:current=keys[name]
+        if current!=getattr(self,'_visible_page',None):
+            self._visible_page=current;self._sync_navigation()
+
     def _scroll_board(self,event):
         # Dials and the piano roll consume their own wheel events first.
         if event.delta:self.editor_canvas.yview_scroll(-int(event.delta/120) or (-1 if event.delta>0 else 1),'units')
@@ -424,9 +426,9 @@ class Workshop:
         from .atmosphere_presets import SCENES
         menu = getattr(self, '_atmosphere_menu', None)
         if menu is None:
-            menu = self._atmosphere_menu = tk.Menu(self.root, tearoff=False)
+            menu = self._atmosphere_menu = tk.Menu(self.root, tearoff=False, background=self.colors['panel'], foreground=self.colors['text'], activebackground=self.colors['accent'], activeforeground=self.colors['inset'])
             for name in SCENES:
-                menu.add_command(label=name, command=lambda name=name: self.apply_atmosphere(name))
+                menu.add_command(label=SCENE_NAMES[name], command=lambda name=name: self.apply_atmosphere(name))
         try:
             menu.tk_popup(self.root.winfo_pointerx(), self.root.winfo_pointery())
         finally:
@@ -435,13 +437,13 @@ class Workshop:
     def apply_atmosphere(self, name):
         from .atmosphere_presets import SCENES, DESCRIPTIONS
         self.effects.apply(SCENES[name])
-        self.awesome_take.set(name)
+        self.awesome_take.set(SCENE_NAMES[name])
         self.status.set(DESCRIPTIONS[name] + ' Fine-tune in the FX pedals below.')
 
     def show_exports(self):
         menu = getattr(self, '_export_menu', None)
         if menu is None:
-            menu = self._export_menu = tk.Menu(self.root, tearoff=False)
+            menu = self._export_menu = tk.Menu(self.root, tearoff=False, background=self.colors['panel'], foreground=self.colors['text'], activebackground=self.colors['accent'], activeforeground=self.colors['inset'])
             menu.add_command(label='Export WAV...', command=self.export_wav)
             menu.add_command(label='Export MIDI...', command=self.export_midi)
         try:
@@ -530,8 +532,17 @@ class Workshop:
         s.configure('CardMuted.TLabel', foreground=colors['muted'], font=('Segoe UI', 9))
         s.configure('CardAccent.TLabel', foreground=colors['accent'])
         s.configure('Hint.TLabel', foreground=colors['muted'], font=('Segoe UI', 8))
-        s.configure('TButton', padding=(10, 7), background=colors['hover'], bordercolor=colors['border'], foreground=colors['text'])
-        s.map('TButton', background=[('active', colors['border'])])
+        s.configure('TButton', padding=(8, 6), background=colors['hover'], bordercolor=colors['border'], foreground=colors['text'])
+        s.map('TButton', background=[('active', colors['border'])], foreground=[('disabled', colors['muted'])])
+        s.configure('Nav.TButton',padding=(9,5),font=('Segoe UI Semibold',9))
+        s.configure('Selected.Nav.TButton',background=colors['accent'],foreground=colors['inset'])
+        s.map('Selected.Nav.TButton',background=[('active',colors['accent'])])
+        s.configure('LoreTitle.TLabel',background=colors['panel'],foreground=colors['accent'],font=('Georgia',18,'bold'))
+        s.configure('LoreRole.TLabel',background=colors['panel'],foreground=colors['muted'],font=('Segoe UI',9))
+        s.configure('Rune.TLabel',background=colors['panel'],foreground=colors['accent'],font=('Consolas',23,'bold'))
+        s.configure('TRadiobutton',background=colors['panel'],foreground=colors['text'])
+        s.map('TRadiobutton',background=[('active',colors['hover'])],indicatorcolor=[('selected',colors['accent']),('!selected',colors['inset'])])
+        s.configure('Vertical.TScrollbar',background=colors['hover'],troughcolor=colors['bg'],arrowcolor=colors['accent'])
         s.configure('Play.TButton', background=colors['accent'], foreground=colors['inset'], font=('Segoe UI Semibold', 10))
         s.map('Play.TButton', background=[('active', '#dde8b4')])
         s.configure('Stop.TButton', background='#713e39', foreground='#fff1e5', font=('Segoe UI Semibold', 10))
@@ -543,6 +554,11 @@ class Workshop:
         self.root.option_add('*TCombobox*Listbox.background', colors['inset'])
         self.root.option_add('*TCombobox*Listbox.foreground', colors['text'])
         self.root.option_add('*TCombobox*Listbox.selectBackground', colors['hover'])
+        self.root.option_add('*TCombobox*Listbox.selectForeground', colors['text'])
+        for name in ('_atmosphere_menu','_export_menu'):
+            menu=getattr(self,name,None)
+            if menu is not None:menu.configure(background=colors['panel'],foreground=colors['text'],activebackground=colors['accent'],activeforeground=colors['inset'])
+        self._sync_navigation()
         # Decode bundled art only; thumbnails are in-memory UI display, no source edits.
         try:
             if self.theme.get() not in self.art_images:
@@ -614,7 +630,7 @@ class Workshop:
             var.set(getattr(preset, field))
         self.preset_name.set(f'My {INSTRUMENTS[preset.instrument].lower()}' if preset == factory(preset.instrument) else preset.name)
         self.sound_label.set(preset.name + (' · factory' if preset == factory(preset.instrument) else ' · saved'))
-        self.preset_choice.set(('Factory · ' if preset == factory(preset.instrument) else 'Saved · ') + preset.name)
+        self.preset_choice.set('Factory: ' + INSTRUMENTS[preset.instrument] if preset == factory(preset.instrument) else 'Saved: ' + preset.name)
         self.loading = False
         self.update_controls()
         self.status.set(f'Loaded {preset.name}. Ready when you are.')
@@ -691,10 +707,11 @@ class Workshop:
             self._awesome_variant = variation
             self._awesome_context = context
             self._awesome_original_active = False
+            explanation = awesome_caption(explanation)
             self._awesome_description = explanation
             self._show_awesome_state(explanation + ' Click Make Awesome again for another take.')
             self.status.set(self._awesome_description.split(':', 1)[0] +
-                            '. Compare with Original FX, or click Awesome for another take. Details in Edit / Generative.')
+                            '. Compare with Original FX, or click Awesome for another take. Details in Generative / Night Lens.')
         except (ValueError, tk.TclError) as error:
             self.show_error(error)
 
@@ -800,7 +817,7 @@ class Workshop:
 
     def save_pipeline(self):
         treatment = self._awesome_description.split(':', 1)[0] if self._awesome_undo else ''
-        path = filedialog.asksaveasfilename(parent=self.root, title='Save entire MES pipeline',
+        path = filedialog.asksaveasfilename(parent=self.root, title='Save complete MES sound',
             defaultextension='.json', filetypes=[('MES pipeline', '*.json')],
             initialfile=treatment.replace(' ', '-')+'.json' if treatment else 'MES-pipeline.json')
         if path:
@@ -851,13 +868,13 @@ class Workshop:
         self.generative_panel.set_undo_available(False)
         if reconnect:
             self.live.schedule_auto_connect(resume=True)
-        self.status.set(f'Loaded pipeline: {pipeline.name}. Held notes and old effect tails cleared.')
+        self.status.set(f'Loaded sound: {pipeline.name}. Held notes and old effect tails cleared.')
         choice = getattr(self, 'sound_choice', None)
         if choice is not None:
             choice.set(pipeline.name)
         take = getattr(self, 'awesome_take', None)
         if take is not None:
-            take.set('Pipeline: ' + pipeline.name)
+            take.set('Sound: ' + pipeline.name)
         self._sync_pedal()
 
     def refresh_sounds(self):
@@ -879,6 +896,7 @@ class Workshop:
         try:
             self.apply_pipeline(pipeline)
             self.sound_choice.set(label)
+            self.awesome_take.set(label.split(': ',1)[-1])
             hint = self.sound_hints.get(label, 'Your saved complete sound. Play notes, or open Sequence to start its pattern.')
             self.sound_hint.set(hint)
             self.status.set(f'Loaded {label}. ' + hint)
@@ -886,7 +904,7 @@ class Workshop:
             self.show_error(error)
 
     def load_pipeline(self):
-        path = filedialog.askopenfilename(parent=self.root, title='Load entire MES pipeline',
+        path = filedialog.askopenfilename(parent=self.root, title='Load complete MES sound',
                                          filetypes=[('MES pipeline', '*.json')])
         if path:
             try:
@@ -895,10 +913,10 @@ class Workshop:
                 self.show_error(error)
 
     def refresh_presets(self):
-        self.preset_options = {'Factory · ' + factory(k).name: factory(k) for k in INSTRUMENTS}
+        self.preset_options = {'Factory: ' + INSTRUMENTS[k]: factory(k) for k in INSTRUMENTS}
         saved, warnings = self.store.list()
         for path, preset in saved:
-            self.preset_options['Saved · ' + preset.name] = preset
+            self.preset_options['Saved: ' + preset.name] = preset
         self.presets_combo.configure(values=tuple(self.preset_options))
         if warnings:
             self.status.set(f'{len(warnings)} invalid preset file(s) skipped. Other presets are ready.')
@@ -912,7 +930,7 @@ class Workshop:
             path = self.store.save(preset)
             self.refresh_presets()
             self.base_preset = preset
-            self.preset_choice.set('Saved · ' + preset.name)
+            self.preset_choice.set('Saved: ' + preset.name)
             self.sound_label.set(preset.name + ' · saved')
             self.status.set(f'Saved {preset.name} in user_presets. Factory sounds are unchanged.')
         except (OSError, ValueError) as error:

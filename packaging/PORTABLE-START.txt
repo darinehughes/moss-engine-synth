@@ -1,6 +1,16 @@
 MOSS ENGINE SYNTH - WINDOWS x64 PORTABLE PREVIEW
 Powered by MOSS!
 
+PANTHEON PEDALBOARD / 0.18.0
+
+Sound is Hearth Workshop; Sequence is Voyager's Chart; Duet is Hearth Companion;
+Generative is Night Lens; MIDI is Listening Gate. Drowned Horizon is the renamed
+Deep Sea Space pedal. Factory sounds and patterns have new display names, with
+the same stored settings and sound. The shortcut order matches the board and
+there is one Note prediction switch in Night Lens. All controls remain on the
+scrolling front panel; keyboard and Stop stay fixed. See WHAT IS NEW.md in the
+portable folder or PANTHEON-UI-0.18.0.md in the source for the name-change guide.
+
 
 NEW: THE BROKEN CHOIR DRUM MACHINE
 

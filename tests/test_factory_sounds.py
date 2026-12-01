@@ -55,7 +55,7 @@ class FactorySoundTests(unittest.TestCase):
                 app.sound_library.save(saved)
                 app.refresh_sounds()
                 self.assertEqual(len(app.sound_options), 28)
-                self.assertEqual(app.sound_options['Factory: '+original.name], original)
+                self.assertEqual(app.sound_options[factory_sounds()[0].label], original)
                 self.assertEqual(app.sound_options['Saved: '+original.name], saved)
                 for entry in factory_sounds():
                     app.sound_choice.set(entry.label)

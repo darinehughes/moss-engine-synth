@@ -1,6 +1,7 @@
 """A silent graphical editor plus explicit audition/transport actions."""
 from dataclasses import replace
 import tkinter as tk
+from .lore_ui import panel_heading
 from tkinter import ttk
 from .drums import DrumPattern,VOICES,drum_patterns
 from .time_signatures import METERS,checked_meter
@@ -22,7 +23,7 @@ class DrumPanel:
 
     def build(self,parent):
         frame=ttk.Frame(parent,padding=14,style='Card.TFrame');frame.grid(row=0,column=0,sticky='ew');frame.columnconfigure(0,weight=1)
-        ttk.Label(frame,text='THE BROKEN CHOIR / DRUM MACHINE',style='CardHeading.TLabel').grid(row=0,column=0,sticky='w')
+        panel_heading(frame, 'Drums').grid(row=0,column=0,sticky='w')
         ttk.Label(frame,text='From the scattered cays and Fallen Chime: seven original percussion voices, one shared pulse.',style='Hint.TLabel').grid(row=1,column=0,sticky='w',pady=5)
         library=ttk.Frame(frame,style='Card.TFrame');library.grid(row=2,column=0,sticky='w',pady=5)
         ttk.Combobox(library,textvariable=self.choice,values=tuple(self.library),state='readonly',width=27).pack(side='left')

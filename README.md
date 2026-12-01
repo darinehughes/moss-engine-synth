@@ -6,6 +6,17 @@ A standalone synth with a single floor-pedal interface and the original sounds
 created for Pantheon. Choose a voice, play, press Make Awesome, and save the
 whole sound. It runs independently of the game.
 
+## New in 0.18.0
+
+The full board now shares Pantheon nameplates and clearer spacing. **Hearth
+Workshop**, **Voyager's Chart**, **Hearth Companion**, **Night Lens** and
+**Listening Gate** keep the usual Sound, Sequence, Duet, Generative and MIDI
+shortcuts. **Drowned Horizon** replaces the Deep Sea Space reverb name. Factory
+voices, sounds, patterns, FX recipes and atmosphere scenes have lore-linked
+display names, with unchanged stored settings. There is one prediction switch
+in Night Lens; the keyboard and Stop stay fixed. See the
+[UI and name-change guide](PANTHEON-UI-0.18.0.md).
+
 ## New in 0.17.0
 
 **The Broken Choir** adds seven synthesized drum pads and a graphical velocity

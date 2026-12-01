@@ -1,6 +1,7 @@
 """Graphical metered phrase editor; no audio or MIDI device access."""
 from dataclasses import replace
 import tkinter as tk
+from .lore_ui import panel_heading, PATTERN_NAMES
 from tkinter import ttk
 from .sequencer import SequencePattern, Step, DIVISIONS
 from .piano_roll import PianoRoll, note_label
@@ -24,7 +25,7 @@ class SequencePanel:
         self.library={entry.label:entry for entry in factory_patterns()}
         self.pattern_choice=tk.StringVar(root,next(iter(self.library)))
         self.pattern_hint=tk.StringVar(root,self.library[self.pattern_choice.get()].hint)
-        self.pattern_name=tk.StringVar(root,'Original coastal / 4/4')
+        self.pattern_name=tk.StringVar(root,next(iter(self.library)))
         self.division=tk.StringVar(root,pattern.division)
         self.gate=tk.DoubleVar(root,pattern.gate);self.swing=tk.DoubleVar(root,pattern.swing)
         self.status=tk.StringVar(root,'Stopped. Play Sequence starts the pattern; MIDI can play alongside it.')
@@ -37,7 +38,7 @@ class SequencePanel:
     def build(self,parent):
         frame=ttk.Frame(parent,padding=14,style='Card.TFrame')
         frame.grid(row=0,column=0,sticky='ew');frame.columnconfigure(0,weight=1)
-        ttk.Label(frame,text='SEQUENCER / DRAW YOUR PHRASE',style='CardHeading.TLabel').grid(row=0,column=0,sticky='w')
+        panel_heading(frame, 'Sequencer').grid(row=0,column=0,sticky='w')
         toolbar=ttk.Frame(frame,style='Card.TFrame');toolbar.grid(row=1,column=0,sticky='w',pady=8)
         for label,action in (('Play Sequence',self.on_play),('Stop / Esc',self.on_stop),
                              ('Undo',self.undo),('Redo',self.redo),('Fit notes',lambda:self.roll.fit()),
@@ -45,11 +46,11 @@ class SequencePanel:
             ttk.Button(toolbar,text=label,command=action).pack(side='left',padx=2)
         ttk.Label(toolbar,textvariable=self.range_label,style='Hint.TLabel').pack(side='left',padx=8)
         library=ttk.Frame(frame,style='Card.TFrame');library.grid(row=2,column=0,sticky='ew',pady=(0,8))
-        ttk.Label(library,text='PATTERN LIBRARY',style='CardHeading.TLabel').pack(side='left',padx=(0,8))
-        choices=ttk.Combobox(library,textvariable=self.pattern_choice,values=tuple(self.library),state='readonly',width=27)
+        ttk.Label(library,text='CHARTED PHRASES',style='CardHeading.TLabel').pack(side='left',padx=(0,8))
+        choices=ttk.Combobox(library,textvariable=self.pattern_choice,values=tuple(self.library),state='readonly',width=30)
         choices.pack(side='left');choices.bind('<<ComboboxSelected>>',lambda event:self.browse_pattern())
         ttk.Button(library,text='Load pattern',command=self.load_pattern).pack(side='left',padx=8)
-        ttk.Label(library,textvariable=self.pattern_name,style='Hint.TLabel').pack(side='left')
+        ttk.Label(library,textvariable=self.pattern_name,style='Hint.TLabel').pack(side='left',padx=6)
         ttk.Label(frame,textvariable=self.pattern_hint,style='Hint.TLabel',wraplength=850).grid(row=3,column=0,sticky='w',pady=(0,8))
         self.roll=PianoRoll(frame,self.edit,self.select,self.begin,self.end,self.undo,self.redo,self.range_label.set)
         self.roll.canvas.grid(row=4,column=0,sticky='ew')
@@ -63,24 +64,25 @@ class SequencePanel:
         ttk.Label(controls,text='Velocity',style='Card.TLabel').pack(side='left',padx=4)
         velocity=ttk.Spinbox(controls,textvariable=self.selected_velocity,from_=1,to=127,width=5,command=self.inspector_changed)
         velocity.pack(side='left');velocity.bind('<KeyRelease>',lambda event:self.inspector_changed())
-        ttk.Label(controls,text='Meter',style='Card.TLabel').pack(side='left',padx=(12,4))
-        meter=ttk.Combobox(controls,textvariable=self.meter,values=tuple(METERS),state='readonly',width=4)
+        timing=ttk.Frame(frame,style='Card.TFrame');timing.grid(row=7,column=0,sticky='w',pady=5)
+        ttk.Label(timing,text='Meter',style='Card.TLabel').pack(side='left',padx=(12,4))
+        meter=ttk.Combobox(timing,textvariable=self.meter,values=tuple(METERS),state='readonly',width=4)
         meter.pack(side='left');meter.bind('<<ComboboxSelected>>',lambda event:self.change_meter())
-        ttk.Label(controls,text='Step',style='Card.TLabel').pack(side='left',padx=(12,4))
-        choice=ttk.Combobox(controls,textvariable=self.division,values=tuple(DIVISIONS),state='readonly',width=5)
+        ttk.Label(timing,text='Step',style='Card.TLabel').pack(side='left',padx=(12,4))
+        choice=ttk.Combobox(timing,textvariable=self.division,values=tuple(DIVISIONS),state='readonly',width=5)
         choice.pack(side='left');choice.bind('<<ComboboxSelected>>',lambda event:self.changed())
         for text,variable,low,high,increment in (('Gate',self.gate,.1,.95,.05),('Swing',self.swing,0,.45,.05)):
-            ttk.Label(controls,text=text,style='Card.TLabel').pack(side='left',padx=(12,4))
-            entry=ttk.Spinbox(controls,textvariable=variable,from_=low,to=high,increment=increment,width=5,command=self.changed)
+            ttk.Label(timing,text=text,style='Card.TLabel').pack(side='left',padx=(12,4))
+            entry=ttk.Spinbox(timing,textvariable=variable,from_=low,to=high,increment=increment,width=5,command=self.changed)
             entry.pack(side='left');entry.bind('<KeyRelease>',lambda event:self.changed())
-        ttk.Label(controls,text='Main BPM',style='Hint.TLabel').pack(side='left',padx=8)
-        actions=ttk.Frame(frame,style='Card.TFrame');actions.grid(row=7,column=0,sticky='w',pady=6)
+        ttk.Label(timing,text='Main BPM',style='Hint.TLabel').pack(side='left',padx=8)
+        actions=ttk.Frame(frame,style='Card.TFrame');actions.grid(row=8,column=0,sticky='w',pady=6)
         for label,action in (('Clear steps',lambda:self.replace_pattern(replace(self._committed,steps=(Step(),)*len(self._committed.steps)))),
                              ('Export WAV',lambda:self.on_export('wav')),('Export MIDI',lambda:self.on_export('midi'))):
             ttk.Button(actions,text=label,command=action).pack(side='left',padx=3)
-        ttk.Label(frame,textvariable=self.status,style='CardAccent.TLabel',wraplength=850).grid(row=8,column=0,sticky='w')
+        ttk.Label(frame,textvariable=self.status,style='CardAccent.TLabel',wraplength=850).grid(row=9,column=0,sticky='w')
         ttk.Label(frame,text='One note per step. Edits play next loop. To add Duet, set its Follow control to Sequencer. Loading and editing are silent.',
-                  style='Hint.TLabel',wraplength=850).grid(row=9,column=0,sticky='w',pady=6)
+                  style='Hint.TLabel',wraplength=850).grid(row=10,column=0,sticky='w',pady=6)
 
     def current(self):
         try:
@@ -106,7 +108,7 @@ class SequencePanel:
 
     def _describe_pattern(self):
         entry=next((e for e in self.library.values() if e.pattern==self._committed),None)
-        self.pattern_name.set('Current: '+(entry.name if entry else 'Custom')+' / '+self._committed.meter)
+        self.pattern_name.set('Current: '+(PATTERN_NAMES[entry.name] if entry else 'Custom')+' / '+self._committed.meter)
 
     def _record(self,before):
         self._undo.append(before);self._undo=self._undo[-32:];self._redo.clear()
