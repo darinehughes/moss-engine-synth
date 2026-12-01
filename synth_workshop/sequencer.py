@@ -80,7 +80,7 @@ def sequence_events(pattern, bpm):
 class Sequencer:
     """Separate voice pool prevents generated note-offs cutting MIDI-held notes.
 
-    No observation hooks: sequence output never trains the human-performance
+    Block-local note events can drive Duet, but never train the human-performance
     learner. Pattern/tempo edits take effect at the next loop boundary. Start
     and Stop are explicit, coalesced requests; loading a pattern never starts it.
     """
@@ -95,6 +95,9 @@ class Sequencer:
         self._clock = self._index = 0
         self._off = self._note = None
         self.snapshot = (False, -1, False)
+        self.block_events=()
+        self.block_start=(None,72,96.)
+        self._velocity=72
 
     def configure(self, pattern, bpm):
         if not isinstance(pattern, SequencePattern):
@@ -132,17 +135,21 @@ class Sequencer:
                 self._pending = edit
             else:
                 self.pattern, self.bpm = edit
+        return request
 
     def render(self, frames, preset=None):
         if type(frames) is not int or not 1 <= frames <= 16384:
             raise ValueError('Sequence blocks must contain 1–16384 frames.')
-        self._commands()
+        request=self._commands()
+        events=[(0,'reset',None,0,self.bpm)] if request else []
+        self.block_start=(self._note,self._velocity,self.bpm)
         if preset is not None and preset != self.synth.preset:
             self.synth.set_preset(preset)
         result=np.empty((frames,2),np.float32)
         offset=0
         while offset < frames:
             if self._off is not None and self._clock >= self._off:
+                events.append((offset,'off',self._note,0,self.bpm))
                 self.synth.note_off(self._note)
                 self._off = self._note = None
             if self._running and self._clock >= self.pattern.boundary(self._index,self.bpm):
@@ -151,6 +158,7 @@ class Sequencer:
                         self._running = False
                     elif self._pending:
                         self.pattern,self.bpm = self._pending
+                        events.append((offset,'tempo',None,0,self.bpm))
                         self._pending = None
                         self._clock = self._index = 0
                 if self._running:
@@ -158,6 +166,8 @@ class Sequencer:
                     begin=self.pattern.boundary(self._index,self.bpm)
                     end=self.pattern.boundary(self._index+1,self.bpm)
                     if step.note is not None:
+                        events.append((offset,'on',step.note,step.velocity,self.bpm))
+                        self._velocity=step.velocity
                         self.synth.note_on(step.note,step.velocity)
                         self._note=step.note
                         self._off=begin+max(1,round((end-begin)*self.pattern.gate))
@@ -171,4 +181,5 @@ class Sequencer:
             self._clock+=count
             offset+=count
         self.snapshot=(self._running,(self._index-1)%16 if self._running else -1,self._pending is not None)
+        self.block_events=tuple(events)
         return result

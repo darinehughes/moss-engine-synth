@@ -421,7 +421,10 @@ class LivePanel:
         self.ensure_output()
         self.sequencer.play(pattern, float(self.bpm.get()))
         self.schedule_auto_connect(resume=True)
-        self.on_status('Sequence playing. MIDI and the arpeggiator can play alongside it; Stop clears all notes.')
+        if self.duet_settings.enabled:
+            self.on_status('Sequence + Duet playing. Open Duet to compare the lead and partner.' if self.duet_settings.follow=='Sequencer'
+                           else 'Sequence playing. Duet follows MIDI / screen keys; select Follow: Sequencer to accompany this pattern.')
+        else:self.on_status('Sequence playing. MIDI and the arpeggiator can play alongside it; Stop clears all notes.')
 
     def start_arp(self, notes):
         self.clear_preview()
@@ -495,6 +498,11 @@ class LivePanel:
         self.runtime.set_duet(settings)
         self.on_duet_state(settings)
 
+    def set_duet_audition(self,mode):
+        self.runtime.set_audition(mode)
+        # Remove the previous mix's effect tails when isolating a part.
+        with self._effects_lock:self._effects_reset=True
+
     def set_generative(self, settings):
         if not isinstance(settings, GenerativeSettings):
             raise ValueError('Expected validated generative settings.')
@@ -547,10 +555,7 @@ class LivePanel:
             self._effects.reset()
         if settings is not None:
             self._effects.set_settings(settings)
-        audio = self.runtime.render(frames)
-        sequence = self.sequencer.render(frames, self.runtime.preset)
-        if np.any(sequence):
-            audio = np.clip(audio+sequence, -PEAK_CEILING, PEAK_CEILING)
+        audio = self.runtime.render(frames,sequencer=self.sequencer)
         return self._effects.process(audio)
 
     def begin_learn(self):
@@ -722,6 +727,7 @@ class LivePanel:
         self.clear_preview()
         self.runtime.cancel_learn()
         self.runtime.panic()
+        self.runtime.set_audition('Together')
         self.sequencer.stop()
         self.generative.reset_activity()
         with self._effects_lock:
@@ -757,6 +763,7 @@ class LivePanel:
         self.clear_preview()
         self.runtime.cancel_learn()
         self.runtime.panic()
+        self.runtime.set_audition('Together')
         self.sequencer.stop()
         if self.output is None:
             self.runtime.render(1)

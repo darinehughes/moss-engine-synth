@@ -1,61 +1,106 @@
-"""Duet controls; no device or synthesis work in this panel."""
+"""Duet routing, audible comparisons and guided examples; no device work here."""
 from dataclasses import replace
 import tkinter as tk
 from tkinter import ttk
 from .duet import DuetSettings, SCALES, KEYS
 from .presets import INSTRUMENTS
+from .duet_examples import duet_examples
+from .piano_roll import note_label
 
 
 class DuetPanel:
-    def __init__(self,root,on_change,on_status):
+    def __init__(self,root,on_change,on_status,*,on_example=None,on_restore=None,on_audition=None,on_prediction=None,on_stop=None):
         self.on_change,self.on_status=on_change,on_status
-        self.loading=False
-        self.settings=DuetSettings()
-        self.enabled=tk.StringVar(root,'Off')
-        self.instrument=tk.StringVar(root,INSTRUMENTS['key'])
-        self.mode=tk.StringVar(root,self.settings.mode)
-        self.key=tk.StringVar(root,'C')
-        self.scale=tk.StringVar(root,self.settings.scale)
-        self.register=tk.StringVar(root,'Below')
+        self.on_example=on_example or (lambda index:None);self.on_restore=on_restore or (lambda:None)
+        self.on_audition=on_audition or (lambda mode:None);self.on_prediction=on_prediction or (lambda enabled:None)
+        self.on_stop=on_stop or (lambda:None)
+        self.loading=False;self.settings=DuetSettings()
+        self.enabled=tk.StringVar(root,'Off');self.follow=tk.StringVar(root,'My playing')
+        self.instrument=tk.StringVar(root,INSTRUMENTS['key']);self.mode=tk.StringVar(root,self.settings.mode)
+        self.key=tk.StringVar(root,'C');self.scale=tk.StringVar(root,self.settings.scale);self.register=tk.StringVar(root,'Below')
         self.values={k:tk.DoubleVar(root,getattr(self.settings,k)) for k in ('density','adventure','output_db','bass_db')}
-        self.status=tk.StringVar(root,'Duet off. Your melody plays directly when Duet is on.')
-        self.labels={}
+        self.status=tk.StringVar(root,'Duet off. Choose a source or play an example below.')
+        self.notes=tk.StringVar(root,'Source note: --    Partner: --    Bass: --')
+        self.audition=tk.StringVar(root,'Together');self.prediction=tk.StringVar(root,'Off')
+        self.examples=duet_examples();self.example=tk.StringVar(root,self.examples[0].title)
+        self.example_hint=tk.StringVar(root,self.examples[0].hint)
+        self.help=tk.StringVar(root,'');self.labels={};self.value_widgets={}
+        self.restore_button=None
+
+    def choice(self,parent,label,var,choices,width=18):
+        ttk.Label(parent,text=label,style='Card.TLabel').pack(side='left',padx=(0,5))
+        widget=ttk.Combobox(parent,textvariable=var,values=choices,state='readonly',width=width)
+        widget.pack(side='left',padx=(0,12));widget.bind('<<ComboboxSelected>>',lambda event:self.changed())
+        return widget
 
     def build(self,parent):
         frame=ttk.Frame(parent,padding=16,style='Card.TFrame')
-        frame.grid(row=0,column=0,sticky='ew');frame.columnconfigure(1,weight=1)
-        ttk.Label(frame,text='DUET / A PARTNER FOR YOUR MELODY',style='CardHeading.TLabel').grid(row=0,column=0,columnspan=3,sticky='w')
-        ttk.Label(frame,text='Play your melody. Choose a countermelody, or a chord-and-bass backing band in your key.',
-                  style='Hint.TLabel',wraplength=760).grid(row=1,column=0,columnspan=3,sticky='w',pady=(6,14))
-        for row,(label,var,choices) in enumerate((('Duet',self.enabled,('Off','On')),
-            ('Mode',self.mode,('Countermelody','Chords & bass')),
-            ('Partner / chord voice',self.instrument,tuple(INSTRUMENTS.values())),('Key',self.key,KEYS),
-            ('Scale',self.scale,tuple(SCALES)),('Partner register',self.register,('Below','Above'))),2):
-            ttk.Label(frame,text=label,style='Card.TLabel').grid(row=row,column=0,sticky='w',pady=5)
-            control=ttk.Combobox(frame,textvariable=var,values=choices,state='readonly',width=24)
-            control.grid(row=row,column=1,sticky='w',padx=14)
-            control.bind('<<ComboboxSelected>>',lambda event:self.changed())
-        for row,(name,label,low,high) in enumerate((('density','How busy',0,1),('adventure','Adventure',0,1),
-                                                   ('output_db','Partner / chord level',-48,-18),('bass_db','Bass level',-48,-18)),8):
-            ttk.Label(frame,text=label,style='Card.TLabel').grid(row=row,column=0,sticky='w',pady=8)
-            ttk.Scale(frame,variable=self.values[name],from_=low,to=high,command=lambda value:self.changed()).grid(row=row,column=1,sticky='ew',padx=14)
-            self.labels[name]=ttk.Label(frame,style='CardAccent.TLabel',width=9)
-            self.labels[name].grid(row=row,column=2,sticky='e')
-        ttk.Label(frame,textvariable=self.status,style='CardAccent.TLabel',wraplength=760).grid(row=12,column=0,columnspan=3,sticky='w',pady=12)
-        ttk.Label(frame,text='Chords & bass: sustained triads and warm bass follow your recent melody at the main BPM.\n'
-                  'Higher How busy adds bass pickups. Adventure adds forecast influence to chord choices.\n'
-                  'After release it finishes within two beats, then lets its tails fade. Stop / Esc clears both parts.\n'
-                  'Turning Duet on enables Prediction and turns Arp off. Save sound includes the duet setup.',
-                  style='Hint.TLabel',wraplength=760).grid(row=13,column=0,columnspan=3,sticky='w')
+        frame.grid(row=0,column=0,sticky='ew');frame.columnconfigure(0,weight=1)
+        ttk.Label(frame,text='DUET / HEAR WHAT YOUR PARTNER ADDS',style='CardHeading.TLabel').grid(row=0,column=0,sticky='w')
+        route=ttk.Frame(frame,style='Card.TFrame');route.grid(row=1,column=0,sticky='w',pady=10)
+        self.choice(route,'Duet',self.enabled,('Off','On'),4)
+        self.choice(route,'Follow',self.follow,('My playing','Sequencer'),12)
+        self.choice(route,'Mode',self.mode,('Countermelody','Chords & bass'),18)
+        ttk.Label(frame,textvariable=self.status,style='CardAccent.TLabel',wraplength=820).grid(row=2,column=0,sticky='w',pady=4)
+        ttk.Label(frame,textvariable=self.notes,style='Card.TLabel',wraplength=820).grid(row=3,column=0,sticky='w',pady=4)
+        monitor=ttk.Frame(frame,style='Card.TFrame');monitor.grid(row=4,column=0,sticky='w',pady=8)
+        ttk.Label(monitor,text='Listen',style='Card.TLabel').pack(side='left',padx=(0,8))
+        for mode in ('Lead only','Partner only','Together'):
+            ttk.Radiobutton(monitor,text=mode,value=mode,variable=self.audition,
+                            command=lambda:self.on_audition(self.audition.get())).pack(side='left',padx=(0,12))
+        pred=self.choice(monitor,'Prediction',self.prediction,('Off','On'),4)
+        pred.bind('<<ComboboxSelected>>',lambda event:self.on_prediction(self.prediction.get()=='On'))
+        ttk.Button(monitor,text='Stop / Esc',command=self.on_stop).pack(side='left')
+        lesson=ttk.Frame(frame,style='Card.TFrame',padding=(0,8));lesson.grid(row=5,column=0,sticky='ew')
+        lesson.columnconfigure(0,weight=1)
+        actions=ttk.Frame(lesson,style='Card.TFrame');actions.grid(row=0,column=0,sticky='w')
+        ttk.Label(actions,text='Try an example',style='CardHeading.TLabel').pack(side='left',padx=(0,8))
+        select=ttk.Combobox(actions,textvariable=self.example,values=tuple(e.title for e in self.examples),state='readonly',width=34)
+        select.pack(side='left',padx=(0,8));select.bind('<<ComboboxSelected>>',self.example_changed)
+        ttk.Button(actions,text='Play this example',command=self.play_example).pack(side='left',padx=3)
+        self.restore_button=ttk.Button(actions,text='Restore my sound',command=self.on_restore,state='disabled')
+        self.restore_button.pack(side='left',padx=3)
+        ttk.Label(lesson,textvariable=self.example_hint,style='Hint.TLabel',wraplength=820).grid(row=1,column=0,sticky='w',pady=6)
+        ttk.Label(lesson,text='Play loads a clear, dry example and loops its sequence. Change controls while it runs. Restore brings your setup back.',
+                  style='Hint.TLabel',wraplength=820).grid(row=2,column=0,sticky='w')
+        detail=ttk.Frame(frame,style='Card.TFrame');detail.grid(row=6,column=0,sticky='ew',pady=8);detail.columnconfigure(1,weight=1)
+        voices=ttk.Frame(detail,style='Card.TFrame');voices.grid(row=0,column=0,columnspan=3,sticky='w',pady=5)
+        self.choice(voices,'Partner voice',self.instrument,tuple(INSTRUMENTS.values()),17)
+        self.choice(voices,'Register',self.register,('Below','Above'),8)
+        harmony=ttk.Frame(detail,style='Card.TFrame');harmony.grid(row=1,column=0,columnspan=3,sticky='w',pady=5)
+        self.choice(harmony,'Key',self.key,KEYS,4);self.choice(harmony,'Scale',self.scale,tuple(SCALES),18)
+        for row,(name,label,low,high) in enumerate((('density','Activity',0,1),('adventure','Variation / forecast influence',0,1),
+                                                   ('output_db','Partner / chord level',-48,-18),('bass_db','Bass level',-48,-18)),2):
+            ttk.Label(detail,text=label,style='Card.TLabel').grid(row=row,column=0,sticky='w',pady=7)
+            control=ttk.Scale(detail,variable=self.values[name],from_=low,to=high,command=lambda value:self.changed())
+            control.grid(row=row,column=1,sticky='ew',padx=14);self.value_widgets[name]=control
+            self.labels[name]=ttk.Label(detail,style='CardAccent.TLabel',width=9);self.labels[name].grid(row=row,column=2,sticky='e')
+        ttk.Label(frame,textvariable=self.help,style='Hint.TLabel',wraplength=820).grid(row=7,column=0,sticky='w')
         self._labels()
+
+    def example_changed(self,event=None):
+        self.example_hint.set(self.examples[self.example_index()].hint)
+
+    def example_index(self):return next(i for i,e in enumerate(self.examples) if e.title==self.example.get())
+    def play_example(self):self.on_example(self.example_index())
+
+    def set_restore(self,enabled):
+        if self.restore_button:self.restore_button.configure(state='normal' if enabled else 'disabled')
 
     def _labels(self):
         for name,label in self.labels.items():
-            value=self.values[name].get()
-            label.configure(text=f'{value:.1f} dB' if name.endswith('_db') else f'{value:.0%}')
+            value=self.values[name].get();label.configure(text=f'{value:.1f} dB' if name.endswith('_db') else f'{value:.0%}')
+        backing=self.mode.get()=='Chords & bass'
+        if 'bass_db' in self.value_widgets:self.value_widgets['bass_db'].configure(state='normal' if backing else 'disabled')
+        self.help.set(('Activity adds bass pickups; Variation lets the forecast influence chord choices. Levels ramp immediately; '
+                       'key / voice edits resume the active part. New chords normally follow at each four-beat bar.' if backing else
+                       'Activity changes how often the partner plays. Variation changes its melodic movement. '
+                       'Levels ramp immediately; key / voice edits resume the active part.')+
+                      '\nMy playing = MIDI and screen keys. Sequencer = the drawn pattern; it never trains your predictor. '
+                      'Pattern edits take effect next loop. Listen is temporary; Stop returns to Together.')
 
     def current(self):
-        return replace(self.settings,enabled=self.enabled.get()=='On',mode=self.mode.get(),
+        return replace(self.settings,enabled=self.enabled.get()=='On',mode=self.mode.get(),follow=self.follow.get(),
                        instrument=next(k for k,v in INSTRUMENTS.items() if v==self.instrument.get()),
                        key=KEYS.index(self.key.get()),scale=self.scale.get(),register=self.register.get(),
                        **{k:v.get() for k,v in self.values.items()})
@@ -63,27 +108,32 @@ class DuetPanel:
     def changed(self):
         if self.loading:return
         try:
-            settings=self.current()
-            self._labels()
-            self.on_change(settings)
+            settings=self.current();self._labels();self.on_change(settings)
         except (ValueError,tk.TclError) as error:self.on_status(str(error))
 
     def apply(self,settings):
         self.loading=True
         try:
-            self.settings=settings
-            self.enabled.set('On' if settings.enabled else 'Off');self.mode.set(settings.mode)
+            self.settings=settings;self.enabled.set('On' if settings.enabled else 'Off')
+            self.mode.set(settings.mode);self.follow.set(settings.follow)
             self.instrument.set(INSTRUMENTS[settings.instrument]);self.key.set(KEYS[settings.key])
             self.scale.set(settings.scale);self.register.set(settings.register)
             for k,v in self.values.items():v.set(getattr(settings,k))
             self._labels()
         finally:self.loading=False
 
-    def update_status(self,snapshot,harmony=''):
+    def update_status(self,snapshot,harmony='',feedback=None,sequence_running=False):
         active,note=snapshot
-        text='Duet off. Your melody plays directly when Duet is on.'
+        text='Duet off. Play an example, or turn it on and choose what to follow.'
         if self.settings.enabled:
-            text='Listening for your next note.' if not active else 'Partner improvising alongside your melody.'
-            if active and self.settings.mode=='Chords & bass':text='Backing your melody: '+(harmony or 'listening')+'.'
-            elif note is not None:text+=f' Partner note: {KEYS[note%12]}{note//12-1}.'
+            if self.settings.density==0:text='Activity is zero: the partner is silent.'
+            elif active:
+                text='Following '+self.settings.follow.lower()+': '+('chord '+harmony if self.settings.mode=='Chords & bass' and harmony else 'second melody')+'.'
+            elif self.settings.follow=='Sequencer':text='Waiting for sequencer notes.' if sequence_running else 'Waiting for Play Sequence. Duet does not start it automatically.'
+            else:text='Waiting for MIDI / screen keys.'+(' Sequencer is playing, but Follow is set to My playing.' if sequence_running else '')
         if self.status.get()!=text:self.status.set(text)
+        source,partner,bass,chord,forecast=feedback or (None,(),None,'',None)
+        label=lambda n:'--' if n is None else note_label(n)
+        detail=f'Last source note: {label(source)}    Partner: '+(' '.join(note_label(n) for n in partner) or '--')+f'    Bass: {label(bass)}'
+        if active and forecast is not None:detail+='    Forecast: '+label(forecast)+' (estimate)'
+        if self.notes.get()!=detail:self.notes.set(detail)

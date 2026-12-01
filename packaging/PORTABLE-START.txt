@@ -35,7 +35,8 @@ new chord replaces the old one or you press Stop / Esc. Listening Room and Futur
 Bloom keep arp off so you can play the melody through performance-sensitive FX.
 
 Duet adds a separate improvising instrument alongside your unchanged melody.
-Open Duet, choose On, set your key/scale and play. Turning Duet on enables
+Open Duet, choose On, set your key/scale and Follow: My playing or Sequencer.
+For Sequencer, press Play Sequence. The panel shows the source and added notes. Turning Duet on enables
 Prediction and switches Arp off; enabling Arp switches Duet off. The partner uses
 the main BPM and leaves more space during busy playing. Stop / Esc clears both
 parts and keeps MIDI ready. Try Wood and Lantern, Glass and Moss, or Reed and Tide.
@@ -44,8 +45,18 @@ For fuller backing choose Mode: Chords & bass, or load Lantern Ensemble / Midnig
 Ensemble. Chords follow your recent melody once per four-beat bar, with smooth
 voicings and an independent bass. Higher How busy adds bass pickups; Adventure
 lets learned interval forecasts influence harmony. Choose the key yourself.
-Save Sound includes all duet settings. New sounds use format 7; older MES versions
-cannot read them. Formats 1-6 still load, retaining the original countermelody.
+Save Sound includes all duet settings. New sounds use format 8; older MES versions
+cannot read them. Formats 1-7 still load with their previous behavior and Follow: My playing.
+
+Try the three examples in Duet. Play this example loads and loops its pattern.
+Compare Lead only / Partner only / Together, then change controls as it plays.
+Restore my sound returns your previous complete setup. Example 3 uses a clearly
+labelled prepared prediction model: the same E is harmonized as C major with
+Prediction Off and A minor with it On. This demonstrates influence, not certainty.
+Listen is temporary and is not saved; Stop returns it to Together. Key / voice /
+mode edits now resume an active part. Prediction changes reach the next partner
+step; normal chord changes follow the bar. Pattern edits play on the next loop.
+Sequence WAV includes its selected Duet; MIDI exports only the lead pattern.
 
 Your instruments and MIDI preferences are stored in user_presets beside the EXE.
 They are separate from app and runtime. Keep that folder when updating. Complete

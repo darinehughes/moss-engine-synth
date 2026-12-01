@@ -1,0 +1,153 @@
+{
+  "version": "0.14.0",
+  "native_launcher_check": {
+    "application": "Moss Engine Synth",
+    "version": "0.14.0",
+    "python": "3.12.10",
+    "numpy": "2.4.3",
+    "distribution_mode": "portable",
+    "python_isolated": true,
+    "soundfile": "0.13.1",
+    "tk": 8.6,
+    "windows_playback_available": true,
+    "factory_presets": 7,
+    "factory_sounds": 27,
+    "art_files_verified": 5,
+    "custom_app_icon": true,
+    "live_midi_backend": "Windows WinMM; devices not opened",
+    "live_audio_backends": [
+      "Windows WASAPI shared (default)",
+      "Windows WinMM compatibility"
+    ],
+    "arpeggiator": true,
+    "sequencer": true,
+    "duet": true,
+    "deep_sea_effects": true,
+    "generative_panel": true,
+    "adaptive_effects": true,
+    "predictive_arp": true,
+    "pipeline_presets": true,
+    "gui_opened": false,
+    "audio_played": false
+  },
+  "runtime_isolation": {
+    "isolated": true,
+    "user_site_disabled": true,
+    "external_paths_rejected": true,
+    "all_dependency_modules_bundled": true,
+    "private_tcl_loaded_without_tk": true,
+    "presets_outside_app": true,
+    "no_bytecode_writes": true
+  },
+  "offline_export": {
+    "rate": 48000,
+    "channels": 2,
+    "frames": 239448,
+    "subtype": "PCM_24",
+    "peak_dbfs": -23.46750259399414,
+    "midi_header_valid": true
+  },
+  "bundled_runtime_tests": {
+    "run": 408,
+    "passed": 406,
+    "skipped": 2,
+    "seconds": 31.85,
+    "failures": 0
+  },
+  "personal_data_excluded": true,
+  "owner_profile_paths_excluded": true,
+  "unchanged_manifest_files": 2170,
+  "gui_opened": false,
+  "devices_accessed": false,
+  "audio_played": false,
+  "limits": "Same workstation, isolated private runtime and poisoned Python environment; not a clean-machine or native GUI/listening test.",
+  "guided_examples_and_bounded_dsp_measurements": {
+    "examples": [
+      {
+        "example": "1. Hear the second melody",
+        "stems": {
+          "Lead only": {
+            "peak_dbfs": -30.39,
+            "rms": 0.011147137647049778
+          },
+          "Partner only": {
+            "peak_dbfs": -24.63,
+            "rms": 0.020406807155915495
+          }
+        },
+        "partner_vs_lead_rms_db": 5.25,
+        "block_frames": 480,
+        "budget_ms": 10,
+        "median_ms": 0.187,
+        "p95_ms": 0.318,
+        "maximum_ms": 0.872
+      },
+      {
+        "example": "2. Hear chords and bass",
+        "stems": {
+          "Lead only": {
+            "peak_dbfs": -22.92,
+            "rms": 0.026826413355033833
+          },
+          "Partner only": {
+            "peak_dbfs": -20.81,
+            "rms": 0.023632764555273564
+          }
+        },
+        "partner_vs_lead_rms_db": -1.1,
+        "block_frames": 480,
+        "budget_ms": 10,
+        "median_ms": 0.368,
+        "p95_ms": 0.609,
+        "maximum_ms": 1.291
+      },
+      {
+        "example": "3. Hear prediction change harmony",
+        "stems": {
+          "Lead only": {
+            "peak_dbfs": -30.38,
+            "rms": 0.01358731720903265
+          },
+          "Partner only": {
+            "peak_dbfs": -21.43,
+            "rms": 0.019938118633921045
+          }
+        },
+        "partner_vs_lead_rms_db": 3.33,
+        "block_frames": 480,
+        "budget_ms": 10,
+        "median_ms": 0.322,
+        "p95_ms": 0.563,
+        "maximum_ms": 1.014
+      }
+    ],
+    "original_27_factory_settings_unchanged": true,
+    "devices_accessed": false,
+    "audio_played": false,
+    "limits": "Offline signal and timing measurements; no listening or hardware-latency check."
+  },
+  "hidden_gui_checks": {
+    "octave_arp_stop_prediction_passed": true,
+    "actual_button_navigation_passed": true,
+    "expanded_fx_controls_passed": true,
+    "sequence_navigation_edit_stop_export_passed": true,
+    "factory_selector_and_hints_passed": true,
+    "duet_navigation_controls_stop_exports_passed": true,
+    "graphical_roll_and_backing_passed": true,
+    "duet_examples_monitor_restore_and_live_follow_passed": true,
+    "duet_page_requested": {
+      "actual": [
+        937,
+        609
+      ],
+      "requested": [
+        851,
+        609
+      ]
+    },
+    "construction_passed": true
+  },
+  "subjective_listening_done": false,
+  "verification_stage": "Clean portable payload, before restoring personal files to the local extracted copy.",
+  "local_only_preset_files_to_carry_forward": 5
+}

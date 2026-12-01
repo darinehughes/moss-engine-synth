@@ -132,7 +132,10 @@ class Workshop:
             on_compare=self.compare_awesome)
         self.sequence_panel = SequencePanel(root,self.bpm,self.sequence_changed,self.status.set,
                                             self.play_sequence,self.stop,self.export_sequence)
-        self.duet_panel = DuetPanel(root,self.duet_changed,self.status.set)
+        self._duet_example_undo=None
+        self.duet_panel = DuetPanel(root,self.duet_changed,self.status.set,
+            on_example=self.play_duet_example,on_restore=self.restore_duet_example,
+            on_audition=self.duet_audition,on_prediction=self.duet_prediction,on_stop=self.stop)
         self.live.on_duet_state = self.duet_panel.apply
         self._build()
         self.apply_theme()
@@ -659,7 +662,7 @@ class Workshop:
         if ((settings.adaptive and not previous.adaptive) or (settings.predictive_fx and not previous.predictive_fx)) and not self.effects.current().enabled:
             self.effects.apply(replace(self.effects.current(), enabled=True))
         self.live.set_generative(settings)
-        if settings.predictive and not previous.predictive:
+        if settings.predictive and not previous.predictive and not self.live.duet_settings.enabled:
             self.live.arp_enabled.set('On')
             self.live.update_arp()
         self.status.set('Generative controls updated. Play notes to teach the model; Freeze keeps what it learned.')
@@ -927,16 +930,50 @@ class Workshop:
             if settings.enabled and not self.live.duet_settings.enabled:
                 self.generative_panel.apply(replace(self.generative_panel.current(),predictive=True))
             self.live.set_duet(settings)
+            if not settings.enabled:self.duet_audition('Together')
             self._mark_sound_edited()
-            self.status.set('Duet ready. Play a melody; set the partner key and scale to match your music.'
+            self.status.set(('Duet follows the sequencer. Press Play Sequence; edits follow at the next loop.'
+                             if settings.follow=='Sequencer' else 'Duet follows your MIDI / screen keys. Play a melody in the chosen key.')
                             if settings.enabled else 'Duet off. The partner is silent.')
         except (ValueError,tk.TclError) as error:self.show_error(error)
 
+    def duet_audition(self,mode):
+        self.duet_panel.audition.set(mode)
+        self.live.set_duet_audition(mode)
+        self.status.set('Listening: '+mode+'. Notes keep running; this comparison is not saved. Stop returns to Together.')
+
+    def duet_prediction(self,enabled):
+        self.generative_panel.apply(replace(self.generative_panel.current(),predictive=enabled))
+        self.live.sync_generative()
+        self.duet_panel.prediction.set('On' if enabled else 'Off')
+
+    def play_duet_example(self,index):
+        try:
+            example=self.duet_panel.examples[index]
+            if getattr(self,'_duet_example_undo',None) is None:self._duet_example_undo=self.pipeline_snapshot()
+            self.apply_pipeline(example.pipeline)
+            self.duet_panel.set_restore(True)
+            self.duet_panel.prediction.set('On' if example.pipeline.generative.predictive else 'Off')
+            self.play_sequence()
+            self.status.set('Example: '+example.title+'. Compare Lead only / Partner only / Together; change controls while it loops.')
+        except (ValueError,RuntimeError,OSError,tk.TclError) as error:self.show_error(error)
+
+    def restore_duet_example(self):
+        previous=getattr(self,'_duet_example_undo',None)
+        if previous is None:return
+        try:
+            self.apply_pipeline(previous)
+            self._duet_example_undo=None;self.duet_panel.set_restore(False)
+            self.status.set('Your complete sound restored. Playback is stopped.')
+        except (ValueError,RuntimeError,OSError,tk.TclError) as error:self.show_error(error)
+
     def play_sequence(self):
         try:
+            self.live.sync_generative()
             pattern=self.sequence_panel.current()
             bpm=float(self.bpm.get())
-            performance=SequencePerformance(pattern,bpm)
+            performance=SequencePerformance(pattern,bpm,
+                self.live.duet_settings if self.live.duet_settings.follow=='Sequencer' else None,self.live.prediction_plan)
             if self.live.effective_effects.enabled:
                 performance=EffectPerformance(performance,self.live.effective_effects)
             if self.silent:
@@ -951,7 +988,8 @@ class Workshop:
         try:
             pattern=self.sequence_panel.current()
             bpm=float(self.bpm.get())
-            performance=SequencePerformance(pattern,bpm)
+            performance=SequencePerformance(pattern,bpm,
+                self.live.duet_settings if self.live.duet_settings.follow=='Sequencer' else None,self.live.prediction_plan)
             notes=performance.midi_events()
             if not notes:
                 raise ValueError('Add at least one note before exporting a sequence.')
@@ -966,6 +1004,8 @@ class Workshop:
                 else:
                     write_midi(path,notes,preset.instrument,bpm,end_beats=16*DIVISIONS[pattern.division])
                     self.status.set('Sequence MIDI saved: one cycle, including rests, velocity, gate and swing.')
+                    if self.live.duet_settings.enabled and self.live.duet_settings.follow=='Sequencer':
+                        self.status.set('Sequence MIDI saved: lead pattern only. Sequence WAV includes the Duet partner.')
         except (ValueError,RuntimeError,OSError,tk.TclError) as error:
             self.show_error(error)
 
@@ -1113,7 +1153,9 @@ class Workshop:
             self.draw_keyboard()
         self.generative_panel.update_status(self.live.generative.snapshot())
         self.sequence_panel.update_status(self.live.sequencer.snapshot)
-        self.duet_panel.update_status(self.live.runtime.duet.snapshot,self.live.runtime.duet.backing.harmony_label)
+        self.duet_panel.update_status(self.live.runtime.duet.snapshot,self.live.runtime.duet.backing.harmony_label,
+                                      self.live.runtime.duet.feedback,self.live.sequencer.snapshot[0])
+        self.duet_panel.prediction.set('On' if self.live.generative_settings.predictive else 'Off')
         self._sync_pedal()
         for action, result, error in self.controller.drain():
             if error is not None:
@@ -1152,6 +1194,7 @@ class Workshop:
     def stop(self, announce=True, *, disconnect=False):
         self._stop_preview()
         self.live.stop() if disconnect else self.live.silence()
+        if getattr(self,'duet_panel',None) is not None:self.duet_panel.audition.set('Together')
         self.active_midi_notes.clear()
         self.draw_keyboard()
         self._sync_pedal()

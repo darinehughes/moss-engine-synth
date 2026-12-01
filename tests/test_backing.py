@@ -105,10 +105,10 @@ class BackingTests(unittest.TestCase):
 
     def test_pipeline_v6_upgrade_strictness_and_new_ui_recall(self):
         old=duet_sounds()[0].pipeline.to_dict();old['schema_version']=6
-        old['duet'].pop('mode');old['duet'].pop('bass_db')
+        old['duet'].pop('mode');old['duet'].pop('bass_db');old['duet'].pop('follow')
         migrated=Pipeline.from_dict(old)
         self.assertEqual(migrated.duet.mode,'Countermelody');self.assertEqual(migrated.duet.bass_db,-29)
-        self.assertEqual(migrated.to_dict()['schema_version'],7)
+        self.assertEqual(migrated.to_dict()['schema_version'],8)
         old['duet']['mode']='Chords & bass'
         with self.assertRaises(ValueError):Pipeline.from_dict(old)
         for change in ({'mode':[]},{'mode':'other'},{'bass_db':float('nan')},{'bass_db':0}):

@@ -26,14 +26,18 @@ class Backing:
         return factory('bass').changed(output_db=self.settings.bass_db,room=.05,brightness=.6)
 
     def configure(self,settings):
+        if settings.adventure!=self.settings.adventure:self._refresh=True
         self.settings=settings;self.bass.set_preset(self._bass_preset())
 
-    def panic(self):
-        self.bass.panic();self.phrase.clear()
+    def panic(self,release=False):
+        if release:self.bass.all_notes_off()
+        else:self.bass.panic()
+        self.phrase.clear();self._refresh=False;self.forecast=None
         self._next=self._last_input=self._chord_off=self._bass_off=self._bass_note=None
         self._melody=60;self._velocity=72;self._index=0;self._degree=None
         self._voicing=();self._previous=();self._previous_bass=None
         self._random=self.settings.seed;self.harmony_label='';self.snapshot=(False,None)
+        self._plan=None
 
     def observe(self,note,velocity,frame):
         self.phrase.append((note,velocity,frame));self._melody=note;self._velocity=velocity;self._last_input=frame
@@ -51,7 +55,9 @@ class Backing:
                   for note,velocity,frame in self.phrase if self._clock-frame<4*beat]
         evidence.extend((note%12,1.4) for note in held)
         evidence.append((self._melody%12,2.))
+        self.forecast=None
         if plan is not None and plan.use and plan.use[self._index%len(plan.use)]:
+            self.forecast=self._melody+plan.intervals[self._index%len(plan.intervals)]
             forecast=(self._melody+plan.intervals[self._index%len(plan.intervals)])%12
             evidence.append((forecast,.9*self.settings.adventure))
         def score(degree):
@@ -90,18 +96,20 @@ class Backing:
 
     def _tick(self,beat,held,plan):
         tick=self._index%8
-        if tick==0:
+        refreshed=self._refresh
+        if tick==0 or refreshed:
+            self._refresh=False
             self._release_chord()
             self._root,self._pcs,notes=self._harmony(beat,held,plan)
             self._voicing=self._previous=notes
-            duration=max(1,round(3.75*beat));self._chord_off=self._clock+duration
+            duration=max(1,round(max(.25,3.75-tick*.5)*beat));self._chord_off=self._clock+duration
             velocity=max(25,min(68,round(self._velocity*.55)))
             for note in notes:self._emit(self.synth,note,velocity,duration)
         busy=sum(frame>self._clock-round(.5*beat) for _,_,frame in self.phrase)>=3
         optional=tick in (2,6) and self.settings.density>.65 and not busy and self._rand()<self.settings.density
-        if tick in (0,4) or optional:
+        if tick in (0,4) or optional or refreshed:
             self._release_bass()
-            pc=self._root if tick==0 else (self._pcs[2] if tick==4 else self._pcs[1])
+            pc=self._root if tick==0 or refreshed else (self._pcs[2] if tick==4 else self._pcs[1])
             pool=[n for n in range(36,61) if n%12==pc]
             target=min(self._melody-19,45) if self._previous_bass is None else self._previous_bass
             note=min(pool,key=lambda n:(abs(n-target)+max(0,n-self._melody+7),n))
@@ -112,6 +120,13 @@ class Backing:
 
     def render(self,frames,clock,bpm,held,plan):
         self._clock=clock
+        if plan is not self._plan:
+            was_enabled=self._plan is not None and any(self._plan.use)
+            now_enabled=plan is not None and any(plan.use)
+            if was_enabled!=now_enabled:
+                self._degree=None
+                if self._next is not None:self._refresh=True
+            self._plan=plan
         if bpm!=self._bpm:
             if self._next is not None:self._next=clock+max(1,round((self._next-clock)*self._bpm/bpm))
             self._bpm=bpm

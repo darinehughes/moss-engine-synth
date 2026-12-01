@@ -62,7 +62,7 @@ class SequencePanel:
                              ('Export WAV',lambda:self.on_export('wav')),('Export MIDI',lambda:self.on_export('midi'))):
             ttk.Button(actions,text=label,command=action).pack(side='left',padx=3)
         ttk.Label(frame,textvariable=self.status,style='CardAccent.TLabel',wraplength=850).grid(row=6,column=0,sticky='w')
-        ttk.Label(frame,text='One note per step. Edits play next loop. Save sound includes the pattern. Loading and editing are silent.',
+        ttk.Label(frame,text='One note per step. Edits play next loop. To add Duet, set its Follow control to Sequencer. Loading and editing are silent.',
                   style='Hint.TLabel',wraplength=850).grid(row=7,column=0,sticky='w',pady=6)
 
     def current(self):

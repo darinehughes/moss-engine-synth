@@ -26,6 +26,7 @@ class DuetSettings:
     seed: int = 1217
     mode: str = 'Countermelody'
     bass_db: float = -29.
+    follow: str = 'My playing'
 
     def __post_init__(self):
         if type(self.enabled) is not bool:
@@ -40,6 +41,8 @@ class DuetSettings:
             raise ValueError('Choose a partner register above or below the melody.')
         if type(self.mode) is not str or self.mode not in ('Countermelody','Chords & bass'):
             raise ValueError('Choose Countermelody or Chords & bass.')
+        if type(self.follow) is not str or self.follow not in ('My playing','Sequencer'):
+            raise ValueError('Duet follows My playing or Sequencer.')
         for name,low,high in (('density',0,1),('adventure',0,1),('output_db',-48,-18),('bass_db',-48,-18)):
             value=getattr(self,name)
             if type(value) not in (int,float) or not math.isfinite(value) or not low<=value<=high:
@@ -86,24 +89,38 @@ class Duet:
     def configure(self,settings):
         if not isinstance(settings,DuetSettings):raise ValueError('Expected duet settings.')
         restart=any(getattr(settings,k)!=getattr(self.settings,k)
-                    for k in ('enabled','instrument','key','scale','register','seed','mode'))
+                    for k in ('enabled','instrument','key','scale','register','seed','mode','follow'))
+        active=self._next is not None or self.backing._next is not None
+        if self.settings.density==0 and settings.density>0 and self._input is not None:
+            restart=True;active=True
+        resume=self._input if active and self.settings.enabled and settings.enabled and settings.follow==self.settings.follow else None
         self.settings=settings
         self.synth.set_preset(self._preset())
         self.backing.configure(settings)
-        if restart:self.panic()
+        if restart:
+            self.panic(release=settings.enabled)
+            if resume is not None:
+                self.observe(*resume)
+                if settings.mode=='Chords & bass':self.backing._next=self._clock+round(.02*SR)
+                else:self._next=self._clock+round(.02*SR)
 
-    def panic(self):
-        self.synth.panic()
-        self.backing.panic()
+    def panic(self,release=False):
+        if release:self.synth.all_notes_off()
+        else:self.synth.panic()
+        self.backing.panic(release=release)
         self._recent.clear()
         self._last_input=self._melody=self._previous=self._next=self._off=self._active=None
         self._velocity=72
         self._index=0
         self._random=self.settings.seed
         self.snapshot=(False,None)
+        self._input=None
+        self._forecast=None
+        self.feedback=(None,(),None,'',None)
 
     def observe(self,note,velocity,frame):
         if not self.settings.enabled:return
+        self._input=(note,velocity,frame)
         if self.settings.mode=='Chords & bass':
             self.backing.observe(note,velocity,frame)
             return
@@ -166,6 +183,8 @@ class Duet:
         if self.settings.mode=='Chords & bass':
             result=self.backing.render(frames,self._clock,bpm,held,prediction)
             self._clock+=frames;self.snapshot=self.backing.snapshot
+            self.feedback=(None if self._input is None else self._input[0],self.backing._voicing,
+                           self.backing._bass_note,self.backing.harmony_label,self.backing.forecast)
             return self._master(result,master_db)
         result=np.empty((frames,2),np.float32)
         offset=0
@@ -180,6 +199,8 @@ class Duet:
                 scale=1.
                 if prediction is not None and prediction.use and prediction.use[self._index%len(prediction.use)]:
                     scale=prediction.rhythms[self._index%len(prediction.rhythms)]
+                    self._forecast=self._melody+prediction.intervals[self._index%len(prediction.intervals)]
+                else:self._forecast=None
                 spacing=max(1,round(beat*.5*scale))
                 busy=sum(frame>self._clock-round(beat*.5) for frame in self._recent)
                 probability=self.settings.density*(.55 if busy>=3 else 1.)
@@ -202,4 +223,6 @@ class Duet:
             result[offset:offset+count]=self.synth.render(count)
             offset+=count;self._clock+=count
         self.snapshot=(self._next is not None,self._active)
+        self.feedback=(None if self._input is None else self._input[0],
+                       () if self._active is None else (self._active,),None,'',self._forecast)
         return self._master(result,master_db)

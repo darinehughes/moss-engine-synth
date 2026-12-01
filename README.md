@@ -6,6 +6,19 @@ A standalone synth with a single floor-pedal interface and the original sounds
 created for Pantheon. Choose a voice, play, press Make Awesome, and save the
 whole sound. It runs independently of the game.
 
+## New in 0.14.0
+
+Duet now explicitly follows **My playing** or **Sequencer**. Choose Sequencer and
+press Play Sequence to hear it accompany your drawn pattern. The Duet panel shows
+the source note, partner notes, chord and bass. **Lead only / Partner only / Together**
+let you hear its contribution while the performance continues.
+
+Three guided examples demonstrate a second melody, chords and bass, and a prepared
+prediction model that changes the harmony of the same repeated note. Click **Play
+this example**, adjust controls while it loops, then **Restore my sound**.
+Active key/voice/mode edits resume the part without another keypress. Prediction
+no longer enables the arp when Duet is active. See [release notes](DUET-EXPLAINER-0.14.0.md).
+
 ## New in 0.13.0
 
 **Duet / Chords & bass** adds sustained triads and a separate warm bass beneath your

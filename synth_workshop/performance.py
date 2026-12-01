@@ -29,6 +29,9 @@ class ArpPerformance:
 class SequencePerformance:
     pattern: SequencePattern
     bpm: float = 96.
+    duet: DuetSettings | None = None
+    prediction: 'PredictionPlan | None' = None
+    audition: str = 'Together'
 
     def midi_events(self):
         return sequence_events(self.pattern,self.bpm)
@@ -122,11 +125,18 @@ def render_performance(preset, events, cancel=None):
         sequencer = Sequencer(preset)
         sequencer.play(events.pattern,bpm,loop=False)
         frames = events.pattern.boundary(16,bpm)+5*SR
+        runtime=None
+        if events.duet is not None:
+            runtime=MidiRuntime(preset)
+            runtime.set_arp(ArpSettings(bpm=bpm))
+            runtime.set_duet(events.duet)
+            runtime.set_prediction(events.prediction)
         audio = np.empty((frames,2),np.float32)
         for offset in range(0,frames,512):
             cancel_check(cancel)
             count = min(512,frames-offset)
-            audio[offset:offset+count] = sequencer.render(count)
+            audio[offset:offset+count] = (runtime.render(count,sequencer=sequencer,audition=events.audition)
+                                          if runtime is not None else sequencer.render(count))
         audio[-2400:] *= np.linspace(1,0,2400,dtype=np.float32)[:,None]
         peak=float(np.max(np.abs(audio)))
         return RenderResult(audio,20*math.log10(max(peak,1e-12)),0.)

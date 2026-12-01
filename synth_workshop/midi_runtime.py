@@ -15,7 +15,7 @@ from .presets import BOUNDS, Preset, factory
 DIVISIONS = {'1/4': 1.0, '1/8': .5, '1/16': .25}
 DIRECTIONS = ('Up', 'Down', 'Up & down', 'As played')
 PARAMETERS = tuple(BOUNDS)
-CONFIG_COMMANDS = frozenset(('preset', 'arp', 'prediction', 'duet', 'channel', 'mappings', 'clear_mapping'))
+CONFIG_COMMANDS = frozenset(('preset', 'arp', 'prediction', 'duet', 'audition', 'channel', 'mappings', 'clear_mapping'))
 MAX_BLOCK_FRAMES = 16384
 
 
@@ -178,6 +178,11 @@ class MidiRuntime:
         self._clock = 0
         self.arp = ArpSettings()
         self.prediction = None
+        self.audition='Together'
+        self._listen_gain=np.ones(2)
+        self._listen_target=np.ones(2)
+        self._listen_step=np.zeros(2)
+        self._listen_remaining=0
         self._arp_origin = None
         self._arp_step = 0
         self._arp_index = 0
@@ -251,8 +256,12 @@ class MidiRuntime:
         return self._enqueue('duet', settings)
 
     def _human_onset(self, note, velocity):
-        self.duet.observe(note, velocity, self._clock)
+        if self.duet.settings.follow=='My playing':self.duet.observe(note, velocity, self._clock)
         self._observe(self._on_note, note, velocity, self._clock)
+
+    def set_audition(self,mode):
+        if mode not in ('Together','Lead only','Partner only'):raise ValueError('Unknown listening mode.')
+        return self._enqueue('audition',mode)
 
     def _observe(self, callback, *values):
         if callback is not None:
@@ -470,11 +479,22 @@ class MidiRuntime:
                 self._change_preview(*values)
             elif kind == 'prediction':
                 self.prediction = values[0]
+            elif kind == 'audition':
+                self.audition=values[0]
+                target=np.array((self.audition!='Partner only',self.audition!='Lead only'),dtype=float)
+                if not np.array_equal(target,self._listen_target):
+                    self._listen_target=target;self._listen_remaining=round(.02*SR)
+                    self._listen_step=(target-self._listen_gain)/self._listen_remaining
             elif kind == 'duet':
                 if values[0].enabled and self.arp.enabled:
                     self._panic_now()
                     self.arp = replace(self.arp, enabled=False, latch=False)
                 self.duet.configure(values[0])
+                if values[0].enabled and values[0].follow=='My playing' and self.duet._input is None:
+                    held=self._effective()
+                    if held:
+                        (channel,note),(velocity,order)=max(held.items(),key=lambda item:item[1][1])
+                        self.duet.observe(note,velocity,self._clock)
             elif kind == 'channel':
                 if self._channel != values[0]:
                     self._panic_now()
@@ -525,14 +545,50 @@ class MidiRuntime:
             result.append((channel, pitch, velocity))
         return result
 
-    def render(self, frames):
+    def render(self, frames, *, sequencer=None, audition=None):
+        if audition not in (None,'Together','Lead only','Partner only'):
+            raise ValueError('Unknown duet audition mix.')
         audio = self._render_main(frames)
-        held = frozenset(note for channel,note in (*self._physical, *self._sustained, *self._preview))
-        companion = self.duet.render(frames, bpm=self.arp.bpm, held=held, prediction=self.prediction,
-                                     master_db=self.preset.output_db)
-        if np.any(companion):
+        sequence=None if sequencer is None else sequencer.render(frames,self.preset)
+        if self.duet.settings.follow=='Sequencer' and sequencer is not None:
+            companion=self._sequence_partner(frames,sequencer)
+        else:
+            held = frozenset(note for channel,note in (*self._physical, *self._sustained, *self._preview)) if self.duet.settings.follow=='My playing' else ()
+            companion = self.duet.render(frames, bpm=self.arp.bpm, held=held, prediction=self.prediction,
+                                         master_db=self.preset.output_db)
+        if sequence is not None:audio=audio+sequence
+        if audition=='Lead only':return np.clip(audio,-PEAK_CEILING,PEAK_CEILING)
+        if audition=='Partner only':return np.clip(companion,-PEAK_CEILING,PEAK_CEILING)
+        if audition is None:
+            count=min(frames,self._listen_remaining)
+            if count:
+                gains=self._listen_gain+self._listen_step*np.arange(1,count+1)[:,None]
+                audio[:count]*=gains[:,0,None];companion[:count]*=gains[:,1,None]
+                self._listen_gain=gains[-1];self._listen_remaining-=count
+            if count<frames:
+                audio[count:]*=self._listen_target[0];companion[count:]*=self._listen_target[1]
+        if sequence is not None or np.any(companion):
             audio = np.clip(audio+companion, -PEAK_CEILING, PEAK_CEILING)
         return audio
+
+    def _sequence_partner(self,frames,sequencer):
+        # Same audio owner, exact offsets. These events bypass the human learner.
+        note,velocity,bpm=sequencer.block_start
+        held=set() if note is None else {note}
+        if note is not None and self.duet._input is None:self.duet.observe(note,velocity,self.duet._clock)
+        result=np.empty((frames,2),np.float32);offset=0
+        for boundary,kind,note,velocity,tempo in (*sequencer.block_events,(frames,'end',None,0,bpm)):
+            if boundary>offset:
+                result[offset:boundary]=self.duet.render(boundary-offset,bpm=bpm,held=held,
+                    prediction=self.prediction,master_db=self.preset.output_db)
+                offset=boundary
+            if kind=='reset':
+                self.duet.panic();held.clear()
+            elif kind=='on':
+                held.add(note);self.duet.observe(note,velocity,self.duet._clock)
+            elif kind=='off':held.discard(note)
+            bpm=tempo
+        return result
 
     def _render_main(self, frames):
         if type(frames) is not int or not 1 <= frames <= MAX_BLOCK_FRAMES:
