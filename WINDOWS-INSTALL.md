@@ -7,7 +7,7 @@ the filename **Moss Engine Synth.exe**. This is a standalone development preview
 
 1. Open [GitHub Releases](https://github.com/darinehughes/moss-engine-synth/releases).
    Choose the Windows ZIP attached to the desired release, such as
-   `Moss-Engine-Synth-0.29.0-Windows.zip`. GitHub's automatically generated
+   `Moss-Engine-Synth-0.30.0-Windows.zip`. GitHub's automatically generated
    “Source code” archives do **not** include the portable Python runtime.
 2. Extract the **entire ZIP** into a writable folder, for example
    `Documents\MESI`. Keep `app`, `runtime` and `user_presets` beside the EXE.
@@ -22,7 +22,7 @@ The package is an unsigned Windows x64 development build. A SHA-256 file is
 provided alongside a published ZIP. In PowerShell you can compare it with:
 
 ```powershell
-Get-FileHash -Algorithm SHA256 '.\Moss-Engine-Synth-0.29.0-Windows.zip'
+Get-FileHash -Algorithm SHA256 '.\Moss-Engine-Synth-0.30.0-Windows.zip'
 ```
 
 ## USB MIDI and sound output
@@ -66,6 +66,11 @@ Under **Journey / Hold...**, play a chord and let it bloom, then **Hold this
 space**. **Bed level** balances its captured layer; **Let it go** fades it out.
 STOP clears it. The held audio is a performance gesture and is not restored
 by Save my sound.
+
+To hold it hands-free, open **Learn pedal** and press/release an assignable
+MIDI pedal or button. The learning gesture only assigns it. Play a chord, then
+press to capture and release to fade. Ordinary sustain stays sustain.
+See [MIDI Lantern controls](MIDI-LANTERN-0.30.0.md) for setup and recovery.
 
 ## Keeping a performance
 

@@ -1,4 +1,4 @@
-MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.29.0
+MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.30.0
 Powered by MOSS!
 
 MAKE SOME MUSIC
@@ -33,6 +33,9 @@ Listening examples / Dream soundscapes contains WAV demos and matching sounds.
 Under Journey / Hold..., play a chord, let it bloom, then Hold this space.
 The Hearth Lantern keeps a soft bed while you play above it. Bed level
 balances it; Let it go fades it out; STOP clears it.
+Learn pedal assigns a MIDI button or pedal: press to capture, release to fade.
+The first learning press only assigns it. Ordinary sustain stays sustain.
+See WHAT IS NEW.md for setup and mapping recovery.
 Save my sound remembers settings without frozen audio. KEEP THAT! records
 the held layer and the rest of your actual performance.
 

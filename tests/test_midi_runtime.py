@@ -220,7 +220,7 @@ class MappingTests(unittest.TestCase):
 
     def test_reject_bad_mapping_documents(self):
         runtime, _ = create()
-        for data in (None, {}, {'schema_version': 2, 'mappings': []},
+        for data in (None, {}, {'schema_version': 3, 'mappings': []},
                      {'schema_version': 1, 'mappings': [dict(parameter='room', channel=0, cc=64)]},
                      {'schema_version': 1, 'mappings': [dict(parameter='room', channel=True, cc=71)]}):
             with self.assertRaises(ValueError):

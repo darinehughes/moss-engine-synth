@@ -15,6 +15,8 @@ from .presets import BOUNDS, Preset, factory
 DIVISIONS = {'1/4': 1.0, '1/8': .5, '1/16': .25}
 DIRECTIONS = ('Up', 'Down', 'Up & down', 'As played')
 PARAMETERS = tuple(BOUNDS)
+HOLD_TARGET = 'hold_space'
+MAPPING_TARGETS = (*PARAMETERS, HOLD_TARGET)
 CONFIG_COMMANDS = frozenset(('preset', 'arp', 'prediction', 'duet', 'audition', 'channel', 'mappings', 'clear_mapping'))
 MAX_BLOCK_FRAMES = 16384
 
@@ -120,17 +122,18 @@ def make_arp_events(notes, settings, bars=2, velocity=72, prediction=None):
 def _validated_mappings(data):
     if not isinstance(data, dict) or set(data) != {'schema_version', 'mappings'}:
         raise ValueError('Expected a MES MIDI mapping document.')
-    if type(data['schema_version']) is not int or data['schema_version'] != 1:
+    if type(data['schema_version']) is not int or data['schema_version'] not in (1, 2):
         raise ValueError('Unsupported MIDI mapping version.')
+    targets = PARAMETERS if data['schema_version'] == 1 else MAPPING_TARGETS
     entries = data['mappings']
-    if not isinstance(entries, list) or len(entries) > len(PARAMETERS):
+    if not isinstance(entries, list) or len(entries) > len(targets):
         raise ValueError('Invalid MIDI mapping list.')
     result = {}
     for entry in entries:
         if not isinstance(entry, dict) or set(entry) != {'parameter', 'channel', 'cc'}:
             raise ValueError('Invalid MIDI mapping entry.')
         parameter, channel, cc = entry['parameter'], entry['channel'], entry['cc']
-        if parameter not in PARAMETERS or type(channel) is not int or not 0 <= channel < 16:
+        if parameter not in targets or type(channel) is not int or not 0 <= channel < 16:
             raise ValueError('Invalid MIDI mapping target or channel.')
         if type(cc) is not int or not 0 <= cc < 120 or cc == 64:
             raise ValueError('Sustain and channel-mode controls cannot be learned.')
@@ -141,7 +144,7 @@ def _validated_mappings(data):
 
 
 class MidiRuntime:
-    def __init__(self, preset=None, synth=None, queue_limit=256, *, on_note=None, on_advance=None):
+    def __init__(self, preset=None, synth=None, queue_limit=256, *, on_note=None, on_advance=None, on_control=None):
         self.preset = preset or factory()
         if not isinstance(self.preset, Preset):
             raise ValueError('Expected a MES preset.')
@@ -152,9 +155,14 @@ class MidiRuntime:
             raise ValueError('MIDI queue capacity must be 8–4096.')
         self.synth = synth
         self.duet = Duet()
-        if any(hook is not None and not callable(hook) for hook in (on_note, on_advance)):
+        if any(hook is not None and not callable(hook) for hook in (on_note, on_advance, on_control)):
             raise ValueError('Observation hooks must be callable or None.')
         self._on_note, self._on_advance = on_note, on_advance
+        # Performance actions run on the render owner, never the native MIDI
+        # callback or UI poll. The caller supplies only owner-safe DSP work.
+        self._on_control = on_control
+        self._hold_down = False
+        self._hold_armed = True
         self._queue_limit = queue_limit
         self._commands = deque()
         self._queue_lock = threading.Lock()
@@ -286,7 +294,7 @@ class MidiRuntime:
         return self._enqueue('channel', channel)
 
     def begin_learn(self, parameter):
-        if parameter not in PARAMETERS:
+        if parameter not in MAPPING_TARGETS:
             raise ValueError('Unknown MIDI Learn parameter.')
         return self._enqueue('learn', parameter)
 
@@ -294,7 +302,7 @@ class MidiRuntime:
         return self._enqueue('learn', None)
 
     def clear_mapping(self, parameter):
-        if parameter not in PARAMETERS:
+        if parameter not in MAPPING_TARGETS:
             raise ValueError('Unknown MIDI mapping parameter.')
         return self._enqueue('clear_mapping', parameter)
 
@@ -303,8 +311,38 @@ class MidiRuntime:
 
     def export_mappings(self):
         with self._mapping_lock:
-            return {'schema_version': 1, 'mappings': [dict(parameter=parameter, channel=channel, cc=cc)
+            return {'schema_version': 2 if HOLD_TARGET in self._mappings else 1,
+                    'mappings': [dict(parameter=parameter, channel=channel, cc=cc)
                     for parameter, (channel, cc) in sorted(self._mappings.items())]}
+
+    @property
+    def learning_target(self):
+        with self._mapping_lock:
+            return self._learning
+
+    def mapping_for(self, target):
+        if target not in MAPPING_TARGETS:
+            raise ValueError('Unknown MIDI mapping parameter.')
+        with self._mapping_lock:
+            return self._mappings.get(target)
+
+    def _reset_hold(self, *, require_release=True):
+        self._hold_down = False
+        self._hold_armed = not require_release
+        self._observe(self._on_control, HOLD_TARGET, 'reset')
+
+    def _hold_cc(self, value):
+        down = value >= 64
+        if not down:
+            release = self._hold_down and self._hold_armed
+            self._hold_down = False
+            self._hold_armed = True
+            if release:self._observe(self._on_control, HOLD_TARGET, 'release')
+        elif not self._hold_down:
+            self._hold_down = True
+            # Failed capture still consumes this edge: never arm a later
+            # automatic capture as more playing arrives under a held pedal.
+            if self._hold_armed:self._observe(self._on_control, HOLD_TARGET, 'capture')
 
     def panic(self):
         # Stop sound, not edits: settings queued while audio was idle still apply.
@@ -325,6 +363,7 @@ class MidiRuntime:
         self._arp_step = self._arp_index = 0
         with self._mapping_lock:
             self._learning = None
+        self._reset_hold()
         self._notify('learn_cancelled')
         self._notify('panic')
 
@@ -406,6 +445,11 @@ class MidiRuntime:
             self._reset_arp()
 
     def _cc(self, channel, cc, value):
+        if cc == 64 or cc >= 120:
+            with self._mapping_lock:
+                learning_hold = self._learning == HOLD_TARGET
+            if learning_hold:
+                self._notify('hold_learning_reserved', parameter=HOLD_TARGET, channel=channel, cc=cc)
         if cc == 64:
             if value >= 64:
                 self._pedals.add(channel)
@@ -425,16 +469,50 @@ class MidiRuntime:
                 self._cc(channel, 64, 0)
             elif cc == 120 or cc >= 123:
                 self._release_channel(channel, immediate=cc == 120)
+            if cc != 122:
+                with self._mapping_lock:
+                    held_mapping = self._mappings.get(HOLD_TARGET)
+                if held_mapping is not None and held_mapping[0] == channel:
+                    self._reset_hold()
             return
+        learned_hold = reset_hold = learning_conflict = False
         with self._mapping_lock:
+            target = next((p for p, control in self._mappings.items() if control == (channel, cc)), None)
             if self._learning is not None:
                 parameter = self._learning
-                self._mappings = {p: control for p, control in self._mappings.items() if control != (channel, cc)}
-                self._mappings[parameter] = (channel, cc)
-                self._learning = None
-                self._notify('learned', parameter=parameter, channel=channel, cc=cc)
-            target = next((p for p, control in self._mappings.items() if control == (channel, cc)), None)
-        if target is not None:
+                if target is not None and target != parameter and HOLD_TARGET in (target, parameter):
+                    # Protect a musician's established knob/pedal assignment.
+                    # Ordinary knob-to-knob reassignment keeps its old behavior.
+                    self._notify('hold_learning_conflict', parameter=parameter,
+                                 existing_parameter=target, channel=channel, cc=cc)
+                    learning_conflict = True
+                else:
+                    learned_hold = parameter == HOLD_TARGET
+                    reset_hold = learned_hold and HOLD_TARGET in self._mappings
+                    self._mappings = {p: control for p, control in self._mappings.items() if control != (channel, cc)}
+                    self._mappings[parameter] = (channel, cc)
+                    self._learning = None
+                    self._notify('learned', parameter=parameter, channel=channel, cc=cc)
+                    target = parameter
+        if learning_conflict:
+            # Learning must not strand an existing bed when its pedal comes up.
+            # New presses stay consumed, and owner callbacks run outside the lock.
+            if target == HOLD_TARGET:
+                if value < 64:self._hold_cc(value)
+                elif not self._hold_down:
+                    self._hold_down = True
+                    self._hold_armed = False
+            return
+        if learned_hold:
+            if reset_hold:self._reset_hold()
+            # Learning identifies the control; that gesture must not capture.
+            # A learning press must be released before a fresh press can act.
+            self._hold_down = value >= 64
+            self._hold_armed = not self._hold_down
+            return
+        if target == HOLD_TARGET:
+            self._hold_cc(value)
+        elif target is not None:
             low, high = BOUNDS[target]
             if target == 'attack_ms' and self.preset.instrument != 'pad':
                 high = 120
@@ -518,6 +596,7 @@ class MidiRuntime:
                         for (channel, note), (velocity, _) in self._effective().items():
                             self.synth.note_on(note, velocity, 0 if channel == 16 else channel)
             elif kind in ('learn', 'clear_mapping', 'mappings'):
+                reset_hold = False
                 with self._mapping_lock:
                     if kind == 'learn':
                         self._learning = values[0]
@@ -525,11 +604,22 @@ class MidiRuntime:
                             self._notify('learn_cancelled')
                     elif kind == 'clear_mapping':
                         self._mappings.pop(values[0], None)
+                        reset_hold = values[0] == HOLD_TARGET
+                        if reset_hold and self._learning == HOLD_TARGET:
+                            self._learning = None
+                            self._notify('learn_cancelled')
                         self._notify('mapping_cleared', parameter=values[0])
                     else:
+                        reset_hold = HOLD_TARGET in self._mappings or HOLD_TARGET in values[0]
                         self._mappings = dict(values[0])
                         self._learning = None
                         self._notify('mappings_loaded')
+                if reset_hold:
+                    # Reloading mappings never restores a pressed pedal. An
+                    # earlier Stop still requires release, even when it kept
+                    # this configuration command in the queue.
+                    require_release = self._hold_down or not self._hold_armed or kind == 'clear_mapping'
+                    self._reset_hold(require_release=require_release)
 
     def _pattern(self):
         held = self._effective()

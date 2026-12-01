@@ -11,7 +11,7 @@ melodies, build drum grooves and improvise with a generative partner, all on one
 scrolling stomp-pedal board. MESI runs independently of Pantheon and never edits
 the game's worlds, saves or assets.
 
-**[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.29.0](HEARTH-LANTERN-0.29.0.md)**
+**[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.30.0](MIDI-LANTERN-0.30.0.md)**
 
 ## Start making music
 
@@ -39,7 +39,9 @@ effects back. Open **Journey...** to blend toward another texture by hand or
 let it drift over 8, 16 or 32 seconds. Pause at a favorite point; **KEEP THAT!**
 captures the movement. Echo rhythm stays steady. Under **Journey / Hold...**,
 **Hold this space** keeps a soft captured bed beneath your fresh notes;
-**Let it go** fades it away.
+**Let it go** fades it away. **Learn pedal** lets an assignable MIDI button or
+pedal capture and release that bed while both hands stay on your instrument.
+Your ordinary sustain pedal keeps its normal job.
 
 Open **Songs & moments** (or **Ctrl+M**) and choose **Add to song**. Trim the best
 bit on its waveform, press **Repeat**, and drag parts into order on the timeline.

@@ -404,6 +404,9 @@ class StereoEffects:
     def release_space(self):
         self._hold.release()
 
+    def reset_space(self):
+        self._hold.reset()
+
     def set_held_space_level(self, value):
         self._hold.set_level(value)
 

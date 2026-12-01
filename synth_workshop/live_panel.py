@@ -47,7 +47,9 @@ class LivePanel:
         from .moment_replay import MomentReplay
         self.moment_replay = MomentReplay()
         self._input_serial = 0
-        self.runtime = MidiRuntime(preset, on_note=self._observe_input, on_advance=self.generative.advance)
+        self._midi_hold_blocked = False
+        self.runtime = MidiRuntime(preset, on_note=self._observe_input, on_advance=self.generative.advance,
+                                   on_control=self._midi_hold_control)
         self.sequencer = Sequencer(preset)
         self.drums=DrumMachine();self._rhythm_start=None;self._together=False;self._rhythm_bpm=96.
         from .keep_that import RollingCapture, CapturedVoice
@@ -105,6 +107,8 @@ class LivePanel:
         self.midi_status = tk.StringVar(root, 'Preparing MIDI. Auto connect uses your remembered device or the first available input.')
         self.learn_parameter = tk.StringVar(root, 'Brightness')
         self.learn_status = tk.StringVar(root, 'Choose a control, click Learn, then move a MIDI knob.')
+        self.hold_pedal_status = tk.StringVar(root, 'No Lantern pedal assigned. Use an assignable button or pedal; ordinary sustain stays sustain.')
+        self._hold_learn_feedback = 'Press and release an assignable button or pedal. This first press only learns; sustain stays sustain.'
         self.arp_enabled = tk.StringVar(root, 'Off')
         self._arp_was_enabled = False
         self.division = tk.StringVar(root, '1/8')
@@ -573,6 +577,15 @@ class LivePanel:
             self.held_space_level = float(value)
             self._hold_level_pending = float(value)
 
+    def _midi_hold_control(self, target, action):
+        """Runtime render-owner hook: no UI, file, device or model operations."""
+        if target != 'hold_space':return
+        if action == 'reset':self._effects.reset_space()
+        elif action == 'release':self._effects.release_space()
+        elif (action == 'capture' and not self._midi_hold_blocked and self.output is not None
+              and self._effects.settings.enabled):
+            self._effects.capture_space()
+
     def set_duet(self, settings):
         if not isinstance(settings, DuetSettings):
             raise ValueError('Expected duet settings.')
@@ -659,7 +672,9 @@ class LivePanel:
         if not reset and self._effects.settings.enabled:
             if hold == 'capture':self._effects.capture_space()
             elif hold == 'release':self._effects.release_space()
-        audio = self.runtime.render(frames,sequencer=self.sequencer)
+        self._midi_hold_blocked = reset
+        try:audio = self.runtime.render(frames,sequencer=self.sequencer)
+        finally:self._midi_hold_blocked = False
         audio+=self.drums.render(frames)
         audio = self._effects.process(audio)
         replay = self.moment_replay.render(frames, self._input_serial)
@@ -675,6 +690,35 @@ class LivePanel:
         parameter = PARAMETERS[self.learn_parameter.get()]
         self.runtime.begin_learn(parameter)
         self.learn_status.set(f'Move a knob for {self.learn_parameter.get()}. Sustain and channel-mode messages are reserved.')
+
+    def learn_hold_pedal(self):
+        if self.input is None:
+            self.on_status('Connect your MIDI controller first, then press Learn pedal. No audio was started.')
+            return False
+        if not self.runtime.begin_learn('hold_space'):return False
+        self._hold_learn_feedback = 'Press and release an assignable button or pedal. This first press only learns; sustain stays sustain.'
+        self.hold_pedal_status.set(self._hold_learn_feedback)
+        return True
+
+    def cancel_hold_learn(self):
+        # Cancel also covers a Learn command still waiting for the audio owner.
+        self.runtime.cancel_learn()
+
+    def clear_hold_pedal(self):
+        self.runtime.clear_mapping('hold_space')
+        if not self.active:self.runtime.render(1)
+        self.hold_pedal_status.set('Lantern pedal cleared. Existing instrument knob mappings stay as set.')
+
+    def _update_hold_pedal_status(self):
+        if self.runtime.learning_target == 'hold_space':
+            # The audio owner may accept Learn after the preceding UI poll.
+            # Restore its prompt instead of leaving the earlier idle label.
+            text = self._hold_learn_feedback
+        else:
+            mapping = self.runtime.mapping_for('hold_space')
+            text = (f'Lantern pedal: channel {mapping[0]+1}, CC {mapping[1]}. Press to hold; release to let it go.'
+                    if mapping is not None else 'No Lantern pedal assigned. Use an assignable button or pedal; ordinary sustain stays sustain.')
+        if self.hold_pedal_status.get() != text:self.hold_pedal_status.set(text)
 
     def cancel_learn(self):
         self.runtime.cancel_learn()
@@ -703,6 +747,7 @@ class LivePanel:
             self.runtime.load_mappings(json.loads(self.mapping_path.read_text(encoding='utf-8')))
             self.runtime.render(1)
             self.learn_status.set('Saved MIDI mappings loaded. Device connections remain off.')
+            self._update_hold_pedal_status()
         except (OSError, ValueError) as error:
             self.learn_status.set(f'MIDI mappings were not loaded: {error}')
 
@@ -804,8 +849,22 @@ class LivePanel:
                     self.preset = self.preset.changed(**{event['parameter']: event['value']})
                     self.on_parameter(event['parameter'], event['value'])
             elif kind == 'learned':
-                self.learn_status.set(f"{event['parameter']} learned: channel {event['channel']+1}, CC {event['cc']}. Mapping saved locally.")
+                label = 'Hearth Lantern pedal' if event['parameter']=='hold_space' else event['parameter']
+                self.learn_status.set(f"{label} learned: channel {event['channel']+1}, CC {event['cc']}. Mapping saved locally.")
                 self._save_mappings()
+            elif kind == 'hold_learning_conflict':
+                if self.runtime.learning_target != event['parameter']:continue
+                label = ('Hearth Lantern' if event['existing_parameter']=='hold_space' else
+                         next((name for name,target in PARAMETERS.items() if target==event['existing_parameter']), 'an instrument control'))
+                text = f'That button already controls {label}. Try another button or Cancel learn; your existing mapping was kept.'
+                self._hold_learn_feedback = text
+                self.hold_pedal_status.set(text);self.learn_status.set(text)
+            elif kind == 'hold_learning_reserved':
+                if self.runtime.learning_target != 'hold_space':continue
+                control = 'sustain pedal' if event['cc']==64 else 'controller reset or mode button'
+                text = f'That is a {control}; its usual job is preserved. Try an assignable button or pedal, or Cancel learn.'
+                self._hold_learn_feedback = text
+                self.hold_pedal_status.set(text);self.learn_status.set(text)
             elif kind == 'mapping_cleared':
                 self._save_mappings()
             elif kind == 'panic':
@@ -820,6 +879,7 @@ class LivePanel:
             elif kind == 'overflow':
                 self.stop()
                 self.on_status('MIDI traffic exceeded the queue limit. Notes were cleared; reconnect to resume.')
+        self._update_hold_pedal_status()
         return changed
 
     def silence(self):

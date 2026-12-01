@@ -157,6 +157,14 @@ class SoundscapePanel:
         ttk.Label(frame, textvariable=self.hold_hint, style='Hint.TLabel', wraplength=740).grid(row=2, column=0, sticky='w')
         ttk.Label(frame, text='Keep That! records the held bed. Save my sound stores settings, without frozen audio.',
                   style='Hint.TLabel', wraplength=740).grid(row=3, column=0, sticky='w', pady=(4, 0))
+        pedals = ttk.Frame(frame, style='Card.TFrame');pedals.grid(row=4, column=0, sticky='w', pady=(8, 4))
+        ttk.Label(pedals, text='Use a MIDI pedal', style='Card.TLabel').pack(side='left', padx=(0, 8))
+        self.learn_pedal_button = ttk.Button(pedals, text='Learn pedal', command=self.app.live.learn_hold_pedal)
+        self.learn_pedal_button.pack(side='left', padx=(0, 6))
+        ttk.Button(pedals, text='Cancel learn', command=self.app.live.cancel_hold_learn).pack(side='left', padx=(0, 6))
+        self.clear_pedal_button = ttk.Button(pedals, text='Clear pedal', command=self.app.live.clear_hold_pedal)
+        self.clear_pedal_button.pack(side='left')
+        ttk.Label(frame, textvariable=self.app.live.hold_pedal_status, style='Hint.TLabel', wraplength=740).grid(row=5, column=0, sticky='w')
 
     def hold(self):
         if self.app.live.capture_space():
