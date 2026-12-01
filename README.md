@@ -11,9 +11,14 @@ melodies, build drum grooves and improvise with a generative partner, all on one
 scrolling stomp-pedal board. MESI runs independently of Pantheon and never edits
 the game's worlds, saves or assets.
 
-**[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.25.0](SONG-TIMELINE-0.25.0.md)**
+**[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.26.0](FIRST-SONG-0.26.0.md)**
 
 ## Start making music
+
+New here? Press **Make my first song** at the top. The five-step guide helps you
+choose a sound, play an idea, Keep it, arrange it, and hear or export your song.
+**Show me where** finds the next controls; **Hide guide** lets you resume later
+in the same session. Existing sounds and song parts stay safe.
 
 Start on **Play**. Under **Find your sound**, choose one of twelve musical
 starting points, play a key, and shape it with **Tone, Space, Motion and Companion**.

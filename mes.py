@@ -58,7 +58,7 @@ def main():
                           'windows_playback_available': importlib.util.find_spec('winsound') is not None,
                           'factory_presets': 7, 'factory_sounds': len(factory_sounds()),
                           'sequence_patterns':len(factory_patterns()),'sequence_meters':list(METERS),'scrolling_pedalboard':True,'compressor':True,'drum_machine':True,'drum_voices':7,'drum_patterns':6,
-                          'art_files_verified': 6, 'guided_start': True, 'playroom': True, 'graphical_song_timeline': True, 'non_destructive_trims': True, 'clip_repeats': True,
+                          'art_files_verified': 6, 'guided_start': True, 'first_song_walkthrough': True, 'playroom': True, 'graphical_song_timeline': True, 'non_destructive_trims': True, 'clip_repeats': True,
                            'song_timeline_format': 2, 'moments_browser': True, 'song_sketch': True, 'song_sketch_max_seconds': 600,
                            'retrospective_capture_seconds': 60, 'capture_audio_midi_sound': True, 'awesome_full_pedal_treatments': 4,
                            'performance_scenes': 12, 'musical_macros': 4, 'companion_roles': True, 'duet_continuation': True, 'code_license': 'MIT', 'asset_license': 'Separate Pantheon terms', 'text_parameter_editor': True, 'custom_app_icon': True,

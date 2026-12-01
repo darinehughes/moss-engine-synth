@@ -162,6 +162,8 @@ class Workshop:
         self.access_panel=AccessPanel(root,self)
         self.playroom=PlayRoom(root,self)
         self.moments=MomentsPanel(root,self)
+        from .first_song import FirstSongGuide
+        self.first_song=FirstSongGuide(root,self)
         self._build()
         self.apply_theme()
         self._install_access_keys()
@@ -194,6 +196,8 @@ class Workshop:
             button=ttk.Button(modes,text=label,command=lambda key=key:self.set_workspace(key))
             button.pack(side='left',padx=(0,8));self.workspace_buttons[key]=button
         ttk.Button(modes,text='Songs & moments',command=lambda:self.show_page('moments')).pack(side='left',padx=(0,8))
+        ttk.Button(modes,text='Make my first song',command=self.first_song.start).pack(side='left')
+        self.first_song.build(navigation)
         shortcuts=ttk.Frame(navigation);shortcuts.pack(side='top',fill='x')
         self.workshop_shortcuts=shortcuts
         ttk.Label(header, text='MOSS ENGINE  /  POWERED BY MOSS', style='Eyebrow.TLabel').pack(side='left')
@@ -1030,7 +1034,7 @@ class Workshop:
 
     def keep_that(self):
         if self.take_writer.future is not None:
-            return
+            return False
         try:
             if self.take_writer.pending is not None:
                 self.take_writer.submit(*self.take_writer.pending)
@@ -1039,8 +1043,11 @@ class Workshop:
                 self.take_writer.submit(self.store.directory/'takes',capture,self.pipeline_snapshot())
             self.keep_button.state(['disabled'])
             self.keep_status.set('Saving your moment... you can keep playing.')
+            if getattr(self,'first_song',None) is not None:self.first_song.keep_started()
+            return True
         except (ValueError, OSError, RuntimeError) as error:
             self.keep_status.set(str(error))
+            return False
 
     def _poll_keep(self):
         result=self.take_writer.poll()
@@ -1053,8 +1060,9 @@ class Workshop:
         else:
             self.keep_button.configure(text='KEEP THAT! / Ctrl+K')
             self.keep_status.set('Saved '+path.name+' - WAV + MIDI + sound')
-            self.status.set('Moment saved to '+str(path)+'. Browse it in My moments.')
+            self.status.set('Moment saved to '+str(path)+'. Browse it in Songs & moments.')
             if getattr(self,'moments',None) is not None:self.moments.refresh(path.name)
+        if getattr(self,'first_song',None) is not None:self.first_song.keep_finished(path,error)
 
     def pipeline_snapshot(self):
         self.live.generative.process_pending()
@@ -1472,6 +1480,7 @@ class Workshop:
     def _poll_once(self):
         self._poll_keep()
         self.moments.poll()
+        self.first_song.refresh()
         if self.live.poll():
             self.draw_keyboard()
         self.drum_panel.update_status(self.live.drums.snapshot,self.live.drums.clock.playing_steps,self.live._together)

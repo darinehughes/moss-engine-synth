@@ -1,7 +1,12 @@
-MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.25.0
+MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.26.0
 Powered by MOSS!
 
 MAKE SOME MUSIC
+
+New here? Press Make my first song at the top. The guide walks you through
+choosing a sound, playing, KEEP THAT!, arranging and exporting. Show me where
+finds the next controls. Hide guide makes room; press the same top button to
+resume in this session. Your music stays safe. See WHAT IS NEW.md.
 
 1. Extract the whole ZIP into a writable folder. Keep app and runtime beside
    Moss Engine Synth.exe, then double-click that EXE. Python is included.

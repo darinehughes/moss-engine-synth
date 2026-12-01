@@ -37,6 +37,7 @@ class MomentsPanel:
         self._preferred = None
         self._loaded = None
         self._opened = False
+        self._song_loaded = False
         self._closing = False
         self._replay_data = ()  # Keep large buffers owned by the UI, not freed by audio.
         self.rows = {}
@@ -323,8 +324,9 @@ class MomentsPanel:
             result=future.result()
             if kind in ('scan','rename'):
                 rows,warnings=result[:2];self.rows={r.identifier:r for r in rows}
-                if kind=='scan' and not self._opened:
-                    if result[2] is not None:self.sketch=result[2];self.song_name.set(self.sketch.name)
+                if kind=='scan' and not self._song_loaded:
+                    if result[2] is not None:
+                        self.sketch=result[2];self.song_name.set(self.sketch.name);self._song_loaded=True
                     self._opened=True
                 if kind=='rename':self._loaded=None
                 self.filter();self._draw_song()
@@ -333,7 +335,8 @@ class MomentsPanel:
                 if self._history_action=='undo':self._undo_song.pop();self._redo_song.append(self.sketch)
                 elif self._history_action=='redo':self._redo_song.pop();self._undo_song.append(self.sketch)
                 else:self._undo_song.append(self.sketch);self._undo_song=self._undo_song[-32:];self._redo_song.clear()
-                self.sketch=result;self.song_name.set(result.name);self._draw_song();self.status.set('Song saved. Undo restores your previous edit.')
+                self.sketch=result;self._song_loaded=True;self.song_name.set(result.name);self._draw_song();self.status.set('Song saved. Undo restores your previous edit.')
+                if getattr(self.app,'first_song',None) is not None:self.app.first_song.song_finished()
             elif kind=='wave':
                 identifier,frames,peaks=result;self.timeline.waveforms[identifier]=(frames,peaks)
                 while len(self.timeline.waveforms)>64:
@@ -354,6 +357,8 @@ class MomentsPanel:
             elif kind=='export':self.status.set('Song WAV saved: '+str(result))
         except (OSError, ValueError, RuntimeError) as error:
             self.status.set('Could not complete that action: '+str(error))
+            if kind=='sketch' and getattr(self.app,'first_song',None) is not None:self.app.first_song.song_finished(error)
+        if getattr(self.app,'first_song',None) is not None:self.app.first_song.browser_finished(kind)
         if hasattr(self,'timeline'):self.timeline.update()
         self.controls()
         if self._refresh_pending:
