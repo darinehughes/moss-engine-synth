@@ -1,8 +1,8 @@
-MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.36.0
+MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.37.0
 Powered by MOSS!
 
 Return your audio system to its NORMAL listening level before playing.
-The 21 performance presets now have 12 dB more final listening gain.
+Listening level is unchanged from 0.36 (+12 dB compared with older presets).
 
 MAKE SOME MUSIC
 
@@ -23,6 +23,12 @@ resume in this session. Your music stays safe. See WHAT IS NEW.md.
 
 Nothing plays until you play a note or press a Play button. STOP / Esc stops
 all parts and effects; your MIDI keyboard stays ready for the next idea.
+
+A BAND THAT LEANS IN
+
+A steady riff now keeps the band confident. Faster or stronger playing builds
+its accents; short gaps leave the beat in place. Prediction looks for openings
+for optional replies. Set BPM as usual; the engine does not auto-follow tempo.
 
 ONE NOTE, A GROWING SONG
 

@@ -47,11 +47,13 @@ class Backing:
         self._song_notes={};self.song_stage=''
 
     def observe(self,note,velocity,frame):
+        if self._next is None:self.rhythm.performance.reset()
+        self.rhythm.performance.observe(frame,velocity)
         self._source_revision+=1
         self.phrase.append((note,velocity,frame));self._melody=note;self._velocity=velocity;self._last_input=frame
         if self._next is None:
             self._started=frame
-            self._index=0;self._next=frame+round(SR*60/self._bpm*.25)
+            self._index=0;self._next=frame+(0 if self.settings.behavior=='Grow a song' else round(SR*60/self._bpm*.25))
 
     def _rand(self):
         self._random=(1664525*self._random+1013904223)&0xffffffff
@@ -163,7 +165,8 @@ class Backing:
             self._plan=plan
         if bpm!=self._bpm:
             self.rhythm.tempo(clock,self._bpm,bpm)
-            if self._next is not None:self._next=clock+max(1,round((self._next-clock)*self._bpm/bpm))
+            if self._next is not None:
+                self._next=clock if self.settings.behavior=='Grow a song' and self._next<=clock else clock+max(1,round((self._next-clock)*self._bpm/bpm))
             self._bpm=bpm
         beat=SR*60/bpm;result=np.empty((frames,2),np.float32);offset=0
         if deadline is ...:

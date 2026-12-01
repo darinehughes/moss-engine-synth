@@ -13,7 +13,7 @@ the game's worlds, saves or assets.
 
 **[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.30.0](MIDI-LANTERN-0.30.0.md)**
 
-Current development: [Growing drums and listening level, 0.36.0](GROWING-DRUMS-0.36.0.md).
+Current development: [A more confident improv band, 0.37.0](CONFIDENT-BAND-0.37.0.md).
 Play one note and let an arrangement grow: open chords, a bassline, melodic
 figures and deep effects. Three new complete presets lead the Play page, with
 a visible growth stage, developing drums and a final listening Volume beside the keyboard. The Pantheon artwork,
@@ -22,6 +22,9 @@ raised pedals and safe scrolling remain. The latest published release remains 0.
 The 21 performance presets now include +12 dB of final listening gain. Return
 your audio system to its normal listening level before trying the new build.
 Volume works after the effects, with a stereo-linked peak guard.
+
+A steady riff now brings the band in: it keeps the beat under busy playing,
+increases its accents with your energy, and predicts openings for optional replies.
 
 ## Start making music
 

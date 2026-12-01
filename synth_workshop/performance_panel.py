@@ -159,6 +159,8 @@ class PerformancePanel:
         source=' / following the scene example' if duet.follow=='Sequencer' else ' / following your keys'
         activity='Ready for your phrase' if runtime.activity=='Companion off' else runtime.activity
         text=activity+source+' / '+duet.meter if duet.enabled else 'Solo. Turn Companion up to invite a partner.'
+        if duet.enabled and duet.behavior=='Grow a song' and runtime.snapshot[0]:
+            text=activity+' / '+duet.meter+' / '+runtime.backing.rhythm.performance.label
         if self.status.get()!=text:self.status.set(text)
         if hasattr(self,'growth'):
             growing=duet.enabled and duet.behavior=='Grow a song'

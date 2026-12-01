@@ -69,6 +69,8 @@ def tick(b,beat,held,plan):
     ticks=sum(groups);position=b._index%ticks;bar=b._index//ticks
     stage=stage_for(bar);b.song_stage=STAGES[stage]
     b.rhythm.tick(b,beat)
+    performance=b.rhythm.performance;energy=performance.energy
+    touch=performance.velocity if performance.supporting else b._velocity
     new_input=b._source_revision!=b._voiced_revision
     refresh=b._refresh or (position%2==0 and new_input)
     if position==0 or refresh:
@@ -81,11 +83,13 @@ def tick(b,beat,held,plan):
             b._voicing=b._previous=notes
             duration=max(1,round((ticks-position)*.5*beat*.92))
             b._chord_off=b._clock+duration
-            velocity=max(32,min(76,round(b._velocity*(.58,.66,.76,.48)[stage])))
+            strength=max((.58,.66,.76,.48)[stage],.66 if performance.supporting else 0.)
+            velocity=max(32,min(88,round(touch*strength*(1+.18*energy))))
             for note in notes:b._emit(b.synth,note,velocity,duration)
     starts=tuple(sum(groups[:i]) for i in range(len(groups)))
-    busy=sum(frame>b._clock-round(beat) for _,_,frame in b.phrase)>=3
-    bass_due=stage>0 and (position in starts or (stage==2 and position%2 and not busy and b._rand()<b.settings.density*.45))
+    busy=sum(frame>b._clock-round(beat) for frame,_ in performance.onsets)>=3
+    driving=performance.supporting
+    bass_due=(stage>0 or driving) and (position in starts or (stage==2 and position%2 and (not busy or driving) and b._rand()<b.settings.density*(.45+.2*energy)))
     if bass_due:
         b._release_bass()
         pc=b._root if position==0 or stage==3 else b._pcs[2 if position in starts else 1]
@@ -94,12 +98,13 @@ def tick(b,beat,held,plan):
         note=min(pool,key=lambda n:(abs(n-target),n))
         duration=max(1,round(beat*(1.6 if stage==3 else .72)))
         b._bass_note=b._previous_bass=note;b._bass_off=b._clock+duration
-        b._emit(b.bass,note,max(35,min(88,round(b._velocity*.82))),duration)
+        b._emit(b.bass,note,max(35,min(96,round(touch*.82*(1+.18*energy)))),duration)
     slots=((ticks-2,),tuple(range(1,ticks,4)),tuple(range(1,ticks,2)),(ticks-1,))[stage]
-    if position in slots and (not busy or position==ticks-1) and b._rand()<b.settings.density:
+    space=performance.space_at(b._clock,beat) if b.rhythm.predictive and driving else not busy
+    if position in slots and (space or position==ticks-1 and not driving) and b._rand()<b.settings.density:
         # One upper figure voice, with at most one overlapping release. It
         # never steals the sustained chord's key or trains the input predictor.
-        pool=[n for n in range(max(60,b._melody-2),91) if n%12 in b._pcs and n not in b._voicing]
+        pool=[n for n in range(max(60,b._melody-2),91) if n%12 in b._pcs and n not in b._voicing and n not in held]
         if pool:
             shape=(0,2,1,3,2,0,4,1)[b._index%8]
             target=b._melody+7+shape*2

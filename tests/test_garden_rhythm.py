@@ -37,7 +37,7 @@ class GardenRhythmTests(TestCase):
             r.submit_message(message(0x90,60,85));blocks(r,12000)
             r.submit_message(message(0x80,60))
             beat=SR*60/p.arp.bpm;eighth=round(.5*beat);ticks=sum(checked_meter(p.duet.meter).bass_groups)
-            origin=480+round(.25*beat)
+            origin=480  # The player's first key is the band's downbeat.
             blocks(r,8*ticks*eighth)
             counts=[sum(origin+bar*ticks*eighth<=e[0]<origin+(bar+1)*ticks*eighth for e in hits.events) for bar in range(8)]
             self.assertLess(counts[0],min(counts[1:3]));self.assertGreater(min(counts[3:6]),max(counts[1:3]))
