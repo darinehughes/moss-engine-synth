@@ -1,4 +1,4 @@
-MOSS ENGINE SYNTH (MES) - 0.15.0
+MOSS ENGINE SYNTH (MES) - 0.16.0
 Powered by MOSS!
 Make a little musical mess.
 
@@ -7,7 +7,14 @@ entirely in its own folder; it does not load or edit Pantheon worlds, saves,
 assets, or the tutorial. No account, network connection, music service, or
 credentials are used.
 
-NEW: SCROLLING PEDALBOARD AND PATTERNS
+NEW: MAMAJULOOSA'S PRESSURE COOKER
+
+FX now includes a compressor with Threshold, Ratio, attack/release, knee, makeup,
+parallel mix, bypass and a live reduction readout. Try Hearth Simmer, Mamalosa's
+Dream or Bloodclaatt Comp. Save Sound and Save FX keep it. Old files load bypassed.
+See PRESSURE-COOKER-0.16.0.md for details and the names' Pantheon connections.
+
+SCROLLING PEDALBOARD AND PATTERNS
 
 Scroll down from the main pedal to every control, or use the top buttons as
 section shortcuts. The keyboard and Stop stay fixed below. Moss Fuzz (including

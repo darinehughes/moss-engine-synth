@@ -1,3 +1,4 @@
+from synth_workshop.compressor import DEFAULTS as COMP_DEFAULTS
 """Chord/bass behavior, sample timing, control isolation and project migration."""
 from dataclasses import replace
 from types import SimpleNamespace
@@ -105,10 +106,11 @@ class BackingTests(unittest.TestCase):
 
     def test_pipeline_v6_upgrade_strictness_and_new_ui_recall(self):
         old=duet_sounds()[0].pipeline.to_dict();old['schema_version']=6
+        for field in COMP_DEFAULTS:old['effects'].pop(field)
         old['duet'].pop('mode');old['duet'].pop('bass_db');old['duet'].pop('follow')
         migrated=Pipeline.from_dict(old)
         self.assertEqual(migrated.duet.mode,'Countermelody');self.assertEqual(migrated.duet.bass_db,-29)
-        self.assertEqual(migrated.to_dict()['schema_version'],9)
+        self.assertEqual(migrated.to_dict()['schema_version'],10)
         old['duet']['mode']='Chords & bass'
         with self.assertRaises(ValueError):Pipeline.from_dict(old)
         for change in ({'mode':[]},{'mode':'other'},{'bass_db':float('nan')},{'bass_db':0}):

@@ -1,0 +1,187 @@
+{
+  "version": "0.16.0",
+  "native_launcher_check": {
+    "application": "Moss Engine Synth",
+    "version": "0.16.0",
+    "python": "3.12.10",
+    "numpy": "2.4.3",
+    "distribution_mode": "portable",
+    "python_isolated": true,
+    "soundfile": "0.13.1",
+    "tk": 8.6,
+    "windows_playback_available": true,
+    "factory_presets": 7,
+    "factory_sounds": 27,
+    "sequence_patterns": 13,
+    "sequence_meters": [
+      "4/4",
+      "3/4",
+      "6/8",
+      "5/4",
+      "7/8"
+    ],
+    "scrolling_pedalboard": true,
+    "compressor": true,
+    "art_files_verified": 5,
+    "custom_app_icon": true,
+    "live_midi_backend": "Windows WinMM; devices not opened",
+    "live_audio_backends": [
+      "Windows WASAPI shared (default)",
+      "Windows WinMM compatibility"
+    ],
+    "arpeggiator": true,
+    "sequencer": true,
+    "duet": true,
+    "deep_sea_effects": true,
+    "generative_panel": true,
+    "adaptive_effects": true,
+    "predictive_arp": true,
+    "pipeline_presets": true,
+    "gui_opened": false,
+    "audio_played": false
+  },
+  "runtime_isolation": {
+    "isolated": true,
+    "user_site_disabled": true,
+    "external_paths_rejected": true,
+    "all_dependency_modules_bundled": true,
+    "private_tcl_loaded_without_tk": true,
+    "presets_outside_app": true,
+    "no_bytecode_writes": true
+  },
+  "offline_export": {
+    "rate": 48000,
+    "channels": 2,
+    "frames": 239448,
+    "subtype": "PCM_24",
+    "peak_dbfs": -23.46750259399414,
+    "midi_header_valid": true
+  },
+  "bundled_runtime_tests": {
+    "run": 429,
+    "passed": 427,
+    "skipped": 2,
+    "seconds": 33.048,
+    "failures": 0
+  },
+  "personal_data_excluded": true,
+  "owner_profile_paths_excluded": true,
+  "unchanged_manifest_files": 2174,
+  "gui_opened": false,
+  "devices_accessed": false,
+  "audio_played": false,
+  "limits": "Same workstation, isolated private runtime and poisoned Python environment; not a clean-machine or native GUI/listening test.",
+  "compressor_dsp_and_compatibility": {
+    "all_27_factory_settings_and_fx_output_unchanged": true,
+    "compressor_presets": [
+      {
+        "preset": "Hearth Simmer",
+        "maximum_reduction_db": 1.35,
+        "output_peak_dbfs": -27.75,
+        "block_budget_ms": 10.0,
+        "median_ms": 0.296,
+        "p95_ms": 0.484,
+        "maximum_ms": 1.093
+      },
+      {
+        "preset": "Mamalosa's Dream",
+        "maximum_reduction_db": 5.22,
+        "output_peak_dbfs": -28.78,
+        "block_budget_ms": 10.0,
+        "median_ms": 0.289,
+        "p95_ms": 0.364,
+        "maximum_ms": 0.91
+      },
+      {
+        "preset": "Bloodclaatt Comp",
+        "maximum_reduction_db": 11.3,
+        "output_peak_dbfs": -32.37,
+        "block_budget_ms": 10.0,
+        "median_ms": 0.29,
+        "p95_ms": 0.552,
+        "maximum_ms": 1.43
+      }
+    ],
+    "devices_accessed": false,
+    "audio_played": false,
+    "limits": "Bounded offline timing on this workstation; not a hardware latency or hard real-time guarantee."
+  },
+  "hidden_gui_checks": {
+    "minimum": [
+      1070,
+      620
+    ],
+    "sections": {
+      "Effects": {
+        "y": 535,
+        "height": 1950,
+        "width": 1028,
+        "requested_width": 968
+      },
+      "Sound": {
+        "y": 2497,
+        "height": 453,
+        "width": 1028,
+        "requested_width": 481
+      },
+      "Sequencer": {
+        "y": 2962,
+        "height": 699,
+        "width": 1028,
+        "requested_width": 851
+      },
+      "Duet": {
+        "y": 3673,
+        "height": 583,
+        "width": 1028,
+        "requested_width": 846
+      },
+      "Generative": {
+        "y": 4268,
+        "height": 448,
+        "width": 1028,
+        "requested_width": 809
+      },
+      "MIDI": {
+        "y": 4728,
+        "height": 285,
+        "width": 1028,
+        "requested_width": 829
+      }
+    },
+    "pedals": [
+      {
+        "width": 488,
+        "requested": 380,
+        "height": 446
+      },
+      {
+        "width": 488,
+        "requested": 380,
+        "height": 446
+      },
+      {
+        "width": 488,
+        "requested": 458,
+        "height": 655
+      },
+      {
+        "width": 488,
+        "requested": 380,
+        "height": 655
+      },
+      {
+        "width": 988,
+        "requested": 539,
+        "height": 631
+      }
+    ],
+    "one_board_all_sections_and_navigation_passed": true,
+    "pattern_library_silent_load_undo_and_sound_roundtrip_passed": true,
+    "fixed_keyboard_stop_prediction_awesome_and_theme_passed": true,
+    "compressor_real_buttons_bypass_and_readout_passed": true
+  },
+  "subjective_listening_done": false,
+  "verification_stage": "Clean portable payload, before restoring personal files to the local extracted copy.",
+  "local_only_preset_files_to_carry_forward": 5
+}

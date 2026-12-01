@@ -9,6 +9,7 @@ from .fx_recipes import RECIPES
 from .fx_format import FX_FORMAT_VERSION, decode_effects
 from .presets import atomic_write
 from .fx_pedal import build_box, format_value, WET_FIELDS, WET_DEFAULTS
+from .compressor import RECIPES as COMP_RECIPES
 
 GROUPS = (
     ('FUZZ', (('fuzz_mix', 'Fuzz mix', 0, 1), ('fuzz_drive', 'Fuzz drive', 0, 1),
@@ -22,6 +23,9 @@ GROUPS = (
     ('REVERB & ATMOSPHERE', (('reverb', 'Reverb depth', 0, .65), ('decay_seconds', 'Reverb decay', .5, 8),
                             ('bloom', 'Bloom wash', 0, 1), ('drift', 'Slow drift', 0, 1),
                             ('mist', 'Mist breath', 0, 1), ('noise_cut_db', 'Noise cut', -90, -35))),
+    ('COMPRESSOR', (('comp_threshold_db','Threshold',-60,0),('comp_ratio','Ratio',1,20),
+                    ('comp_attack_ms','Attack',.2,100),('comp_release_ms','Release',20,2000),
+                    ('comp_knee_db','Knee',0,24),('comp_makeup_db','Makeup',-12,12),('comp_mix','Parallel mix',0,1))),
 )
 ROWS = tuple(row for _, rows in GROUPS for row in rows)
 
@@ -35,6 +39,7 @@ class EffectsPanel:
         defaults = FXSettings()
         self.echo_pattern = tk.StringVar(root, defaults.echo_pattern)
         self.values = {name: tk.DoubleVar(root, getattr(defaults, name)) for name, *_ in ROWS}
+        self.meter_text=tk.StringVar(root,'Live gain reduction: 0.0 dB')
         self.labels = {};self.dials={};self.switches={};self.boxes=[]
         self._wet_memory=[dict(values) for values in WET_DEFAULTS]
 
@@ -60,9 +65,19 @@ class EffectsPanel:
             ttk.Button(recipes, text=name, command=lambda settings=settings: self.apply(settings)).pack(side='left', padx=4)
         for index,(_,rows) in enumerate(GROUPS):
             self.boxes.append(build_box(self,frame,index,rows))
-        ttk.Label(frame,text="Signal order: Moss Fuzz > Bram's Breakfast > Space / Delay / Atmosphere. Each footswitch bypasses its wet amount. The rack switch bypasses all FX. Save Sound keeps the entire setup.",style='Hint.TLabel',wraplength=860).grid(row=4,column=0,columnspan=2,sticky='w',pady=(8,0))
+        ttk.Label(frame,text="Signal order: Pressure Cooker > Moss Fuzz > Bram's Breakfast > Space / Delay / Atmosphere. Each footswitch bypasses its wet amount. The rack switch bypasses all FX. Save Sound keeps the entire setup.",style='Hint.TLabel',wraplength=860).grid(row=5,column=0,columnspan=2,sticky='w',pady=(8,0))
         self.loading = False
         self.update_labels()
+
+    def compressor_recipe(self,name):
+        self.apply(replace(self.current(),enabled=True,**COMP_RECIPES[name]))
+        self.on_status(name+': Pressure Cooker engaged. Lower Threshold for more compression; Parallel mix blends your original attack back in.')
+
+    def update_meter(self,reduction_db):
+        active=self.enabled.get()=='Enabled' and self.values['comp_mix'].get()>0
+        value=max(0.,min(60.,float(reduction_db))) if active else 0.
+        text=f'Live gain reduction: {value:.1f} dB'
+        if text!=self.meter_text.get():self.meter_text.set(text)
 
     def set_delay_beats(self, beats):
         try:

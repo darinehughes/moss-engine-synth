@@ -1,3 +1,4 @@
+from synth_workshop.compressor import DEFAULTS as COMP_DEFAULTS
 """Direct melody, independent partner, safety and persistence without devices."""
 from dataclasses import replace
 from pathlib import Path
@@ -135,6 +136,7 @@ class DuetTests(unittest.TestCase):
             path=Path(folder)/'duet.json';save_pipeline(path,sound)
             self.assertEqual(load_pipeline(path),sound)
         legacy=sound.to_dict();legacy['schema_version']=5;legacy.pop('duet')
+        for field in COMP_DEFAULTS:legacy['effects'].pop(field)
         self.assertFalse(Pipeline.from_dict(legacy).duet.enabled)
         for change in ({'key':True},{'scale':[]},{'density':float('nan')},{'output_db':0},
                        {'enabled':1},{'instrument':'unknown'},{'seed':-1}):

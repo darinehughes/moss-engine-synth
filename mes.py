@@ -57,7 +57,7 @@ def main():
                           'soundfile': soundfile.__version__, 'tk': tkinter.TkVersion,
                           'windows_playback_available': importlib.util.find_spec('winsound') is not None,
                           'factory_presets': 7, 'factory_sounds': len(factory_sounds()),
-                          'sequence_patterns':len(factory_patterns()),'sequence_meters':list(METERS),'scrolling_pedalboard':True,
+                          'sequence_patterns':len(factory_patterns()),'sequence_meters':list(METERS),'scrolling_pedalboard':True,'compressor':True,
                           'art_files_verified': 5, 'custom_app_icon': True,
                           'live_midi_backend': 'Windows WinMM; devices not opened',
                           'live_audio_backends': ['Windows WASAPI shared (default)', 'Windows WinMM compatibility'],

@@ -19,6 +19,7 @@ import numpy as np
 from .engine import SR, PEAK_CEILING
 from .atmosphere import Atmosphere
 from .pedal_effects import PedalEffects
+from .compressor import Compressor, BOUNDS as COMP_BOUNDS
 
 
 @dataclass(frozen=True)
@@ -48,6 +49,14 @@ class FXSettings:
     delay_crossfeed: float = 0.0
     delay_duck: float = 0.0
 
+    comp_mix: float = 0.0
+    comp_threshold_db: float = -36.0
+    comp_ratio: float = 3.0
+    comp_attack_ms: float = 5.0
+    comp_release_ms: float = 160.0
+    comp_knee_db: float = 6.0
+    comp_makeup_db: float = 0.0
+
     def __post_init__(self):
         if type(self.enabled) is not bool:
             raise ValueError('Effects enabled must be a boolean.')
@@ -60,6 +69,7 @@ class FXSettings:
                   'fuzz_level_db': (-24, 0), 'tremolo_depth': (0, 1), 'tremolo_hz': (.1, 20),
                   'tremolo_stereo': (0, 1), 'delay_right_ratio': (.25, 2),
                   'delay_crossfeed': (0, 1), 'delay_duck': (0, 1)}
+        bounds.update(COMP_BOUNDS)
         for field, (low, high) in bounds.items():
             value = getattr(self, field)
             if isinstance(value, bool) or not isinstance(value, (int, float)):
@@ -222,6 +232,7 @@ class StereoEffects:
         self._filter_history.fill(0)
         self._atmosphere.set_amounts(self.settings.bloom, self.settings.drift, self.settings.mist)
         self._atmosphere.reset()
+        self._compressor = Compressor(self.settings, _Ramp)
         self._pedals = PedalEffects(self.settings, _Ramp)
         self._right_taps = _DelayTaps(round(self.settings.delay_ms*SR/1000*self.settings.delay_right_ratio))
         self._crossfeed = _Ramp(self.settings.delay_crossfeed)
@@ -259,6 +270,7 @@ class StereoEffects:
         self._reverb_mix.set(settings.reverb if settings.enabled else 0)
         self._delay_mix.set(settings.delay if settings.enabled else 0)
         self._feedback.set(settings.feedback)
+        self._compressor.set_settings(settings)
         self._pedals.set_settings(settings)
         self._right_taps.set(round(settings.delay_ms*SR/1000*settings.delay_right_ratio))
         self._crossfeed.set(settings.delay_crossfeed)
@@ -367,6 +379,10 @@ class StereoEffects:
         self._filter_history[:] = joined[-(_FIR_TAPS-1):]
         return current
 
+    @property
+    def gain_reduction_db(self):
+        return self._compressor.gain_reduction_db if self.settings.enabled else 0.
+
     def process(self, audio):
         values = np.asarray(audio)
         if values.ndim != 2 or values.shape[1] != 2 or values.dtype.kind != 'f':
@@ -380,6 +396,7 @@ class StereoEffects:
         for start in range(0, len(values), _CHUNK):
             count = min(_CHUNK, len(values)-start)
             source = np.clip(values[start:start+count], -_LIMIT, _LIMIT).astype(np.float64)
+            source = self._compressor.process(source)
             source = self._pedals.process(source)
             wet = np.empty((count, 2), dtype=np.float64)
             for offset in range(0, count, _NETWORK_CHUNK):

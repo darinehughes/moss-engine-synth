@@ -1143,6 +1143,7 @@ class Workshop:
     def _poll_once(self):
         if self.live.poll():
             self.draw_keyboard()
+        self.effects.update_meter(self.live._effects.gain_reduction_db)
         self.generative_panel.update_status(self.live.generative.snapshot())
         self.sequence_panel.update_status(self.live.sequencer.snapshot,self.live.sequencer.playing_steps)
         self.duet_panel.update_status(self.live.runtime.duet.snapshot,self.live.runtime.duet.backing.harmony_label,

@@ -6,6 +6,12 @@ Powered by MOSS!
 3. Play MIDI notes or click the keyboard. Stop / Escape clears notes and effects.
 4. Press Make Awesome, compare with your original, then Save Sound to keep everything.
 
+Mamajuloosa's Pressure Cooker is the new compressor at the top of FX. Start with
+Hearth Simmer, then lower Threshold for more reduction. Ratio sets the squeeze;
+Parallel mix restores the original attack. The live readout shows reduction
+before makeup and mix; offline key previews do not drive that meter. It starts
+bypassed in existing sounds. See WHAT IS NEW.md for lore links and controls.
+
 The main view is one scrolling pedalboard. Tone, Space, Motion and Level are your
 everyday controls. Scroll down to all details, including the branded FX pedals:
 Moss Fuzz, Bram's Breakfast (tremolo), Angler's Delay and Deep Sea Space. PitGoat
@@ -51,8 +57,8 @@ Ensemble. Chords follow your recent melody, with smooth
 voicings and an independent bass. Follow: Sequencer uses its meter; My playing
 uses four quarter-note beats per bar. Higher How busy adds bass pickups; Adventure
 lets learned interval forecasts influence harmony. Choose the key yourself.
-Save Sound includes all duet settings. New sounds use format 9; older MES versions
-cannot read them. Formats 1-8 still load; old sequences become 4/4.
+Save Sound includes all duet settings. New sounds use format 10; older MES versions
+cannot read them. Formats 1-9 still load; old sequences become 4/4.
 
 Try the three examples in Duet. Play this example loads and loops its pattern.
 Compare Lead only / Partner only / Together, then change controls as it plays.

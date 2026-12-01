@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 from synth_workshop.effects import FXSettings, StereoEffects
 from synth_workshop.engine import SR
-from synth_workshop.fx_format import decode_effects, _PEDAL_DEFAULTS
+from synth_workshop.fx_format import decode_effects, _PEDAL_DEFAULTS, _COMP_DEFAULTS
 from synth_workshop.awesome_blend import scale_awesome
 from synth_workshop.generative import GenerativeSettings
 
@@ -101,11 +101,11 @@ class ExpandedFXTests(unittest.TestCase):
             self.assertLessEqual(abs(result).max(),10**(-6/20))
 
     def test_v3_migration_v4_recall_and_awesome_amount(self):
-        old={k:v for k,v in asdict(FXSettings(enabled=True)).items() if k not in _PEDAL_DEFAULTS}
+        old={k:v for k,v in asdict(FXSettings(enabled=True)).items() if k not in (_PEDAL_DEFAULTS | _COMP_DEFAULTS)}
         self.assertEqual(decode_effects(old,3),FXSettings(enabled=True))
         settings=FXSettings(enabled=True,fuzz_mix=.8,tremolo_depth=.7,delay_ms=2000,
                             feedback=.85,echo_pattern='dub',delay_duck=.6,delay_right_ratio=1.5)
-        self.assertEqual(decode_effects(asdict(settings),4),settings)
+        self.assertEqual(decode_effects(asdict(settings),5),settings)
         scaled,_=scale_awesome((settings,GenerativeSettings()),.5)
         self.assertEqual(scaled.fuzz_mix,.4)
         self.assertEqual(scaled.tremolo_depth,.35)
@@ -113,4 +113,4 @@ class ExpandedFXTests(unittest.TestCase):
         for field in _PEDAL_DEFAULTS:
             for invalid in (float('nan'),float('inf'),True):
                 with self.subTest(field=field), self.assertRaises(ValueError):
-                    decode_effects(dict(asdict(settings),**{field:invalid}),4)
+                    decode_effects(dict(asdict(settings),**{field:invalid}),5)

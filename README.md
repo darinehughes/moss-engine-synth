@@ -6,6 +6,15 @@ A standalone synth with a single floor-pedal interface and the original sounds
 created for Pantheon. Choose a voice, play, press Make Awesome, and save the
 whole sound. It runs independently of the game.
 
+## New in 0.16.0
+
+**Mamajuloosa's Pressure Cooker** adds stereo compression before the other FX.
+Use **FX** to reach its large Threshold and Ratio knobs, attack/release, knee,
+makeup gain, parallel mix and bypass footswitch. Try **Hearth Simmer**, **Mamalosa's
+Dream** or **Bloodclaatt Comp**. A live reduction readout shows the squeeze.
+Old sounds retain compressor bypass. Save Sound and Save FX include its settings.
+See [the compressor guide](PRESSURE-COOKER-0.16.0.md) for use and lore connections.
+
 ## New in 0.15.0
 
 One scrolling pedalboard now holds every control. The top buttons jump to a
@@ -91,7 +100,7 @@ tested notes. The workshop adds a conservative master level.
 
 ## Run
 
-Version 0.15.0 has a **Windows x64 portable preview** with a native MES EXE
+Version 0.16.0 has a **Windows x64 portable preview** with a native MES EXE
 and its own Python dependencies. Extract the entire portable ZIP and launch
 `Moss Engine Synth.exe`; keep `app/` and `runtime/` beside it. The recipient's
 presets live in `user_presets/` beside the EXE, and no owner presets/device

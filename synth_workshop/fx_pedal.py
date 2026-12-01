@@ -8,12 +8,16 @@ BRANDS=(
     ("Bram's Breakfast",'TREMOLO / CHOP & PULSE','#654125','#ffd59b',('tremolo_hz','tremolo_depth'),('Rate','Depth')),
     ("Angler's Delay",'STEREO DELAY / CAST AN ECHO','#174451','#83e5dd',('delay_ms','delay'),('Time','Mix')),
     ('Deep Sea Space','REVERB / DRIFT INTO THE DEEP','#35324e','#c5baf3',('decay_seconds','reverb'),('Decay','Depth')),
+    ("Mamajuloosa's Pressure Cooker",'STEREO COMPRESSOR / THE DREAM BEFORE NAMES','#59302f','#f1ca89',('comp_threshold_db','comp_ratio'),('Threshold','Ratio')),
 )
-WET_FIELDS=(('fuzz_mix',),('tremolo_depth',),('delay',),('reverb','bloom','drift','mist'))
-WET_DEFAULTS=({'fuzz_mix':.45},{'tremolo_depth':.55},{'delay':.2},{'reverb':.3,'bloom':0.,'drift':0.,'mist':0.})
+WET_FIELDS=(('fuzz_mix',),('tremolo_depth',),('delay',),('reverb','bloom','drift','mist'),('comp_mix',))
+WET_DEFAULTS=({'fuzz_mix':.45},{'tremolo_depth':.55},{'delay':.2},{'reverb':.3,'bloom':0.,'drift':0.,'mist':0.},{'comp_mix':1.})
 
 
 def format_value(name,value):
+    if name=='comp_ratio':return f'{value:.1f}:1'
+    if name in ('comp_attack_ms','comp_release_ms'):return f'{value:.1f} ms'
+    if name in ('comp_threshold_db','comp_knee_db','comp_makeup_db'):return f'{value:.1f} dB'
     if name=='decay_seconds':return f'{value:.1f} s'
     if name=='delay_ms':return f'{value:.0f} ms'
     if name in ('tone_hz','fuzz_tone_hz'):return f'{value:.0f} Hz'
@@ -28,7 +32,8 @@ def build_box(panel,parent,index,rows):
     colors=dict(bg=finish,panel=finish,inset='#101b1b',hover='#46544e',border='#82928a',
                 accent=accent,text='#fff5de',muted='#d2d7c8')
     box=tk.Frame(parent,bg=finish,relief='ridge',borderwidth=3,padx=12,pady=10)
-    box.grid(row=2+index//2,column=index%2,sticky='nsew',padx=6,pady=8)
+    box.grid(row=2 if index==4 else 3+index//2,column=0 if index==4 else index%2,
+             columnspan=2 if index==4 else 1,sticky='nsew',padx=6,pady=8)
     box.columnconfigure(0,weight=1)
     heading=tk.Canvas(box,height=65,width=350,bg=finish,highlightthickness=0)
     heading.grid(row=0,column=0,sticky='ew')
@@ -72,6 +77,14 @@ def build_box(panel,parent,index,rows):
         combo=ttk.Combobox(pattern,textvariable=panel.echo_pattern,values=('pingpong','cascade','orbit','scatter','dub'),state='readonly',width=12)
         combo.pack(side='left');combo.bind('<<ComboboxSelected>>',lambda event:panel.changed())
         tk.Label(extras,text='Pattern mix at zero uses the direct stereo delay.',bg=finish,fg=colors['muted'],wraplength=370,justify='left').pack(anchor='w')
+    elif index==4:
+        from .compressor import RECIPES
+        for name in RECIPES:
+            ttk.Button(extras,text=name,command=lambda name=name:panel.compressor_recipe(name)).pack(side='left',padx=4)
+        meter=tk.Label(box,textvariable=panel.meter_text,bg=finish,fg=accent,font=('Consolas',14,'bold'))
+        meter.grid(row=4,column=0,pady=8)
+        tk.Label(box,text='Lower Threshold catches more notes. Ratio sets the squeeze. Makeup restores level.\nThe live meter shows reduction before makeup and parallel mix; offline previews do not drive it.',
+                 bg=finish,fg=colors['muted'],font=('Segoe UI',9),wraplength=780,justify='center').grid(row=6,column=0,pady=6)
     box.rowconfigure(4,weight=1)
     switch=PedalSwitch(box,'Engage',lambda:panel.toggle_box(index),colors,width=210)
     switch.grid(row=5,column=0,pady=(8,0));panel.switches[index]=switch
