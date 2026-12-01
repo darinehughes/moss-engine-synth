@@ -61,7 +61,7 @@ class DuetPanel:
                             command=lambda:self.on_audition(self.audition.get())).pack(side='left',padx=(0,12))
         pred=self.choice(monitor,'Prediction',self.prediction,('Off','On'),4)
         pred.bind('<<ComboboxSelected>>',lambda event:self.on_prediction(self.prediction.get()=='On'))
-        ttk.Button(monitor,text='Stop / Esc',command=self.on_stop).pack(side='left')
+        ttk.Button(monitor,text='Stop / fade',command=self.on_stop).pack(side='left')
         lesson=ttk.Frame(frame,style='Card.TFrame',padding=(0,8));lesson.grid(row=5,column=0,sticky='ew')
         lesson.columnconfigure(0,weight=1)
         actions=ttk.Frame(lesson,style='Card.TFrame');actions.grid(row=0,column=0,sticky='w')

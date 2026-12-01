@@ -25,6 +25,7 @@ from .effects import FXSettings, StereoEffects
 from .drums import DrumMachine,DrumPattern
 from .generative import GenerativeController, GenerativeSettings
 from .listening_output import ListeningOutput,checked_gain
+from .stop_fade import StopFade
 
 PARAMETERS = {'Attack': 'attack_ms', 'Decay': 'decay', 'Brightness': 'brightness',
               'Mallet body': 'mallet', 'Room': 'room', 'Output': 'output_db'}
@@ -75,6 +76,7 @@ class LivePanel:
         self._effects_pending = None
         self._effects_reset = False
         self._listening_output=ListeningOutput()
+        self._stop_fade=StopFade();self._stop_fade_request=None
         self._output_gain_pending=None
         self._hold_pending = None
         self._hold_level_pending = None
@@ -369,6 +371,7 @@ class LivePanel:
             raise RuntimeError('Silent mode cannot open MIDI/audio devices. Use offline arp previews and exports.')
         if self._cleanup_failed:
             raise RuntimeError('The previous device session is still closing. Press Stop again before reconnecting.')
+        with self._effects_lock:self._stop_fade_request='resume'
         if self.output is not None:
             return
         # An early mouse preview must resolve the remembered sound output before
@@ -668,6 +671,7 @@ class LivePanel:
         return self._prediction_plan
 
     def _observe_input(self, note, velocity, frame):
+        self._stop_fade.resume()
         self._input_serial += 1
         self.generative.observe(note, velocity, frame)
 
@@ -686,7 +690,11 @@ class LivePanel:
             self._effects_pending, self._effects_reset = None, False
             hold, level = self._hold_pending, self._hold_level_pending
             self._hold_pending, self._hold_level_pending = None, None
+            fade,self._stop_fade_request=self._stop_fade_request,None
+        if fade=='begin':self._stop_fade.begin()
+        elif fade=='resume':self._stop_fade.resume()
         if reset:
+            self._stop_fade.reset()
             self._effects.reset()
         if settings is not None:
             self._effects.set_settings(settings)
@@ -702,10 +710,21 @@ class LivePanel:
         audio+=self.drums.render(frames)
         audio = self._effects.process(audio)
         replay = self.moment_replay.render(frames, self._input_serial)
-        if replay is not None:
-            return replay  # Already post-FX; do not process twice or recapture it.
-        audio=self._listening_output.process(audio)
-        self.capture.finish(audio)
+        # Replay is already post-FX; the stop envelope covers both paths.
+        audio,finished=self._stop_fade.process(replay if replay is not None else self._listening_output.process(audio))
+        if replay is None:self.capture.finish(audio)
+        if finished:
+            # Render-owner reset: preserve any incoming MIDI still in the queue.
+            # A fresh note processed during the fade resumes instead of being lost.
+            with self._effects_lock:
+                if self._stop_fade_request=='resume':
+                    self._stop_fade_request=None;self._stop_fade.resume()
+                else:
+                    self.runtime._panic_now()
+                    self._rhythm_start=None;self._together=False
+                    self.sequencer.stop();self.drums.stop()
+                    self.moment_replay.stop();self._effects.reset()
+                    self.generative.reset_activity()
         return audio
 
     def set_output_gain(self,db):
@@ -910,6 +929,17 @@ class LivePanel:
                 self.on_status('MIDI traffic exceeded the queue limit. Notes were cleared; reconnect to resume.')
         self._update_hold_pedal_status()
         return changed
+
+    def fade_out(self):
+        """UI request only; the worker fades the entire mix without disconnecting."""
+        if self.output is None or self._cleanup_failed:return self.silence()
+        self._cancel_auto_connect();self._auto_suppressed=True
+        for timer in self.preview_timers:self.root.after_cancel(timer)
+        self.preview_timers.clear();self.preview_counts.clear()
+        self.runtime.cancel_learn()
+        with self._effects_lock:self._stop_fade_request='begin'
+        self.midi_status.set('Fading out. Play a new note to continue; Esc silences immediately.')
+        return True
 
     def silence(self):
         """Stop this performance while keeping connected MIDI ready for fresh notes.

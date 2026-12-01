@@ -20,7 +20,9 @@ class Backing:
     def __init__(self,synth,settings,on_generated=None,bass=None):
         from .song_garden import tick,release_figures
         from .garden_rhythm import GardenRhythm
+        from .garden_invitation import GardenInvitation
         self.rhythm=GardenRhythm()
+        self.invitation=GardenInvitation()
         self._song_tick,self._release_figures=tick,release_figures
         self.synth=synth;self.settings=settings;self.on_generated=on_generated
         self.bass=bass if bass is not None else RealtimeSynth(self._bass_preset(),max_voices=4)
@@ -36,6 +38,7 @@ class Backing:
 
     def panic(self,release=False):
         self.rhythm.panic()
+        self.invitation.reset()
         if release:self.bass.all_notes_off()
         else:self.bass.panic()
         self.phrase.clear();self._refresh=False;self.forecast=None
@@ -45,8 +48,11 @@ class Backing:
         self._random=self.settings.seed;self.harmony_label='';self.snapshot=(False,None)
         self._plan=None;self._source_revision=0;self._voiced_revision=-1;self._started=None
         self._song_notes={};self.song_stage=''
+        self._band_joined=False;self._band_join_until=0
 
     def observe(self,note,velocity,frame):
+        if self.invitation.start is not None:self._release_figures(self)
+        self.invitation.interrupt()
         if self._next is None:self.rhythm.performance.reset()
         self.rhythm.performance.observe(frame,velocity)
         self._source_revision+=1
@@ -154,6 +160,7 @@ class Backing:
         checked_meter(meter)
         if meter!=self._meter:
             self.rhythm.finish()
+            self.invitation.interrupt()
             self._meter=meter;self._index=0
             if self._next is not None:self._next=clock
         if plan is not self._plan:
@@ -178,6 +185,7 @@ class Backing:
             if self._bass_off is not None and self._clock>=self._bass_off:self._release_bass()
             if (deadline is not None and self._clock>=deadline) or self.settings.density==0:
                 self.rhythm.finish()
+                self.invitation.interrupt()
                 self._next=None;self._release_chord();self._release_bass()
                 if self._song_notes:
                     self._release_figures(self)

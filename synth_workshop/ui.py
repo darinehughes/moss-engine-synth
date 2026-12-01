@@ -153,13 +153,13 @@ class Workshop:
             on_save_pipeline=self.save_pipeline, on_load_pipeline=self.load_pipeline,
             on_compare=self.compare_awesome)
         self.sequence_panel = SequencePanel(root,self.bpm,self.sequence_changed,self.status.set,
-                                            self.play_sequence,self.stop,self.export_sequence)
-        self.drum_panel=DrumPanel(root,self.drums_changed,self.play_drums,self.hit_drum,self.stop,self.export_drums,self.status.set)
+                                            self.play_sequence,self.fade_stop,self.export_sequence)
+        self.drum_panel=DrumPanel(root,self.drums_changed,self.play_drums,self.hit_drum,self.fade_stop,self.export_drums,self.status.set)
         self.live.on_drums_state=self._manual_drum_state
         self._duet_example_undo=None
         self.duet_panel = DuetPanel(root,self.duet_changed,self.status.set,
             on_example=self.play_duet_example,on_restore=self.restore_duet_example,
-            on_audition=self.duet_audition,on_prediction=self.duet_prediction,on_stop=self.stop)
+            on_audition=self.duet_audition,on_prediction=self.duet_prediction,on_stop=self.fade_stop)
         self.live.on_duet_state = self.duet_panel.apply
         self.access_panel=AccessPanel(root,self)
         self.playroom=PlayRoom(root,self)
@@ -383,7 +383,7 @@ class Workshop:
         ttk.Scale(self.simple_transport,from_=-48,to=18,variable=self.listening_level,length=160,
                   command=lambda value:self.listening_changed()).pack(side='left')
         ttk.Label(self.simple_transport,textvariable=self.playroom.level_text,style='Card.TLabel',width=6).pack(side='left',padx=8)
-        ttk.Button(self.simple_transport,text='STOP / Esc',style='Stop.TButton',command=self.stop).pack(side='right')
+        ttk.Button(self.simple_transport,text='STOP / fade',style='Stop.TButton',command=self.fade_stop).pack(side='right')
         ttk.Button(self.simple_transport,text='Play note',command=self.play).pack(side='right',padx=8)
         self.note_text.set('C4')
         octave = ttk.Combobox(strip, textvariable=self.octave, values=tuple(KEYBOARD_OCTAVES), state='readonly', width=7)
@@ -400,7 +400,7 @@ class Workshop:
         tempo = ttk.Spinbox(strip, from_=60, to=160, textvariable=self.bpm, width=4, command=self.preview_changed)
         tempo.pack(side='left')
         tempo.bind('<KeyRelease>', lambda event: self.preview_changed())
-        ttk.Button(strip, text='STOP / Esc', style='Stop.TButton', command=self.stop).pack(side='right')
+        ttk.Button(strip, text='STOP / fade', style='Stop.TButton', command=self.fade_stop).pack(side='right')
         ttk.Button(strip, text='Play' if not self.silent else 'Render', style='Play.TButton', command=self.play).pack(side='right', padx=6)
         ttk.Button(strip, text='Export', command=self.show_exports).pack(side='right', padx=4)
         self.keyboard = tk.Canvas(transport, height=55, highlightthickness=0, takefocus=True)
@@ -1570,7 +1570,9 @@ class Workshop:
                 elif self.silent:
                     self.status.set('Silent render complete · ' + details)
                 else:
-                    self.player.play(result.audio)
+                    from types import SimpleNamespace
+                    self.live.ensure_output()
+                    self.live.moment_replay.start((SimpleNamespace(name='Sound preview',audio=result.audio),),self.live._input_serial)
                     self.status.set('Playing · ' + details + ' · Stop / Esc to silence')
                     self.finish_after = self.root.after(round(result.seconds*1000)+150, self.finished)
             except (OSError, ValueError, RuntimeError, ImportError) as error:
@@ -1581,14 +1583,20 @@ class Workshop:
         self.player.stop()
         self.status.set('Preview finished. Make a change, or save this sound.')
 
-    def _stop_preview(self):
+    def _stop_preview(self, *, keep_replay=False):
         if getattr(self,'moments',None) is not None:self.moments.cancel_replay()
-        self.live.moment_replay.stop()
+        if not keep_replay:self.live.moment_replay.stop()
         self.controller.stop()
         self.player.stop()
         if self.finish_after is not None:
             self.root.after_cancel(self.finish_after)
             self.finish_after = None
+
+    def fade_stop(self):
+        if getattr(self,'playroom',None) is not None:self.playroom.soundscapes.pause_travel()
+        self._stop_preview(keep_replay=True)
+        self.live.fade_out()
+        self.status.set('Fading out. Play to continue; Esc silences immediately.')
 
     def stop(self, announce=True, *, disconnect=False):
         if getattr(self,'playroom',None) is not None:self.playroom.soundscapes.pause_travel()

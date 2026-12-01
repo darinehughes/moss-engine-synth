@@ -36,7 +36,7 @@ class AccessPanel:
             ttk.Button(paths,text=title,command=lambda key=key:self.app.prepare_path(key)).pack(anchor='w',fill='x',pady=3)
         ttk.Label(frame,textvariable=self.guide,style='CardAccent.TLabel',wraplength=820).grid(row=2,column=0,columnspan=2,sticky='w',pady=8)
         actions=ttk.Frame(frame,style='Card.TFrame');actions.grid(row=3,column=0,columnspan=2,sticky='w',pady=4)
-        for title,command in (('Play selected note',self.app.play),('Play Together',lambda:self.app.play_drums(True)),('Open Duet',lambda:self.app.show_page('duet')),('STOP / Esc',self.app.stop)):
+        for title,command in (('Play selected note',self.app.play),('Play Together',lambda:self.app.play_drums(True)),('Open Duet',lambda:self.app.show_page('duet')),('STOP / fade',self.app.fade_stop)):
             ttk.Button(actions,text=title,command=command).pack(side='left',padx=(0,8))
         ttk.Label(frame,text='WHAT IS HAPPENING',style='CardHeading.TLabel').grid(row=4,column=0,columnspan=2,sticky='w',pady=(15,5))
         ttk.Label(frame,textvariable=self.now,style='Card.TLabel',wraplength=820).grid(row=5,column=0,columnspan=2,sticky='w')

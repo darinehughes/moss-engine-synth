@@ -65,6 +65,35 @@ class GrooveMemoryTests(TestCase):
             clock+=round(interval*beat);m.observe(clock,127);m.update(clock,beat,4)
         self.assertFalse(m.supporting)
 
+    def test_loose_playing_still_engages_band_without_claiming_timing_confidence(self):
+        m=GrooveMemory();clock=0;beat=24000
+        for interval in (.13,.91,.38,1.7,.21,.64,1.1,.47,.18,1.9,.72,.27):
+            clock+=round(interval*beat);m.observe(clock,110);m.update(clock,beat,4)
+        self.assertFalse(m.supporting);self.assertTrue(m.engaged);self.assertGreater(m.energy,.3)
+        m.update(clock+12*beat,beat,4,held=(67,));self.assertTrue(m.engaged)
+        m.update(clock+12*beat,beat,4);self.assertFalse(m.engaged)
+
+    def test_loose_riff_does_not_lose_drum_hits_or_level_at_breathe(self):
+        scene=song_garden_presets()[0];p=scene.pipeline;beat=SR*60/p.arp.bpm
+        d=Duet(synth=SilentSynth());d.backing.bass=SilentSynth();d.configure(p.duet)
+        d.backing.rhythm.configure(p.drums);hits=Hits();d.backing.rhythm.bank.capture=hits
+        intervals=(.13,.91,.38,1.7,.21,.64,1.1,.47,.18,1.9,.72,.27)
+        clock=next_note=index=0;end=round(9*4*beat)
+        while clock<end:
+            if clock==next_note:
+                d.observe((60,64,67)[index%3],110,clock)
+                next_note+=round(intervals[index%len(intervals)]*beat);index+=1
+            count=min(480,end-clock,next_note-clock);d.render(count,bpm=p.arp.bpm);clock+=count
+        eighth=round(beat*.5);bar=8*eighth
+        for number in (6,7,8):
+            for lane,midi in ((0,36),(1,38),(3,42)):
+                for step,value in enumerate(p.drums.tracks[lane]):
+                    if not value:continue
+                    frame=number*bar+(step//2)*eighth+round((step%2)*.25*beat*(1+p.drums.swing))
+                    found=[event for event in hits.events if event[4]==midi and abs(event[0]-frame)<=1]
+                    self.assertTrue(found,(number,lane,step))
+                    self.assertGreaterEqual(found[0][5],round(value*.95*(.65+.35*110/127)*(.65+.35*p.duet.density)))
+
     def test_busy_riff_keeps_the_whole_backbeat_and_hats_even_in_six_eight(self):
         for scene in song_garden_presets():
             d,events=perform(scene)
@@ -101,6 +130,21 @@ class GrooveMemoryTests(TestCase):
             d.backing.bass=SilentSynth();d.configure(scene.pipeline.duet);d.observe(60,85,0)
             d.render(480,bpm=scene.pipeline.arp.bpm)
             self.assertEqual(events[0][1],0)
+
+    def test_band_entrance_adds_chords_and_bass_before_next_authored_stage(self):
+        scene=song_garden_presets()[0];p=scene.pipeline;beat=SR*60/p.arp.bpm
+        events=[];d=Duet(synth=SilentSynth(),on_generated=lambda *e:events.append(e))
+        d.backing.bass=SilentSynth();d.configure(p.duet)
+        for index in range(4):
+            d.observe((60,64,67,64)[index],100,d._clock)
+            remaining=round(beat*.5)
+            while remaining:
+                size=min(480,remaining);d.render(size,bpm=p.arp.bpm);remaining-=size
+        self.assertEqual(d.backing.song_stage,'Seed')
+        self.assertTrue(d.backing._band_joined)
+        self.assertEqual(d.backing.rhythm.performance.label,'Band: joining your theme')
+        self.assertTrue(d.backing.bass.events)
+        self.assertGreaterEqual(len(events),9) # opening chord + entry chord/bass
 
     def test_faster_riff_at_same_touch_strengthens_the_actual_band_accents(self):
         scene=song_garden_presets()[0]

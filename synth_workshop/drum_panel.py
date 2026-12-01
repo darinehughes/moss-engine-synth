@@ -54,7 +54,7 @@ class DrumPanel:
         swing=ttk.Spinbox(mix,from_=0,to=.45,increment=.05,textvariable=self.swing,width=5,command=self.controls_changed)
         swing.grid(row=0,column=3);swing.bind('<KeyRelease>',lambda event:self.controls_changed())
         transport=ttk.Frame(frame,style='Card.TFrame');transport.grid(row=6,column=0,sticky='w',pady=6)
-        for title,command in (('Play drums',lambda:self.on_play(False)),('Play Together',lambda:self.on_play(True)),('STOP / Esc',self.on_stop),
+        for title,command in (('Play drums',lambda:self.on_play(False)),('Play Together',lambda:self.on_play(True)),('STOP / fade',self.on_stop),
                               ('Drums WAV',lambda:self.on_export('wav',False)),('Together WAV',lambda:self.on_export('wav',True)),('Drums MIDI',lambda:self.on_export('midi',False))):
             ttk.Button(transport,text=title,command=command).pack(side='left',padx=3)
         ttk.Label(frame,textvariable=self.status,style='CardAccent.TLabel',wraplength=870).grid(row=7,column=0,sticky='w',pady=5)

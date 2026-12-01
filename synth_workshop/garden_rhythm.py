@@ -30,14 +30,14 @@ class GardenRhythm:
     def tempo(self,clock,old,new):
         if self.next is not None:self.next=clock+max(1,round((self.next-clock)*old/new))
 
-    def tick(self,backing,beat):
+    def tick(self,backing,beat,held=()):
         ticks=sum(checked_meter(backing._meter).bass_groups)
-        self.performance.update(backing._clock,beat,ticks*.5)
+        self.performance.update(backing._clock,beat,ticks*.5,held)
         self.predictive=backing._plan is not None and any(backing._plan.use)
         if not self.pattern.grow:return
         bar,position=divmod(backing._index,ticks)
         busy=sum(frame>backing._clock-round(beat) for frame,_ in self.performance.onsets)>=3
-        velocity=self.performance.velocity if self.performance.supporting else backing._velocity
+        velocity=self.performance.velocity if self.performance.supporting or self.performance.engaged else backing._velocity
         context=(bar,position*2,ticks*2,busy,velocity,backing.settings.density,backing._clock,beat)
         step=backing._index*2
         self.hit_step(step,*context)
@@ -53,7 +53,7 @@ class GardenRhythm:
         stage=stage_for(bar);cycle=bar%8;p=self.pattern
         self.step=index%len(p.tracks[0])
         levels=(.34,.62,.95,.42)
-        support=self.performance.supporting
+        support=self.performance.supporting or self.performance.engaged
         level=levels[stage]
         # The programmed groove opens gradually. The last bar has no kick or
         # backbeat, making the return to the opening texture audible.
@@ -62,7 +62,8 @@ class GardenRhythm:
         elif stage==2:allowed=set(range(7))
         else:allowed={0,3,6} if cycle==6 else {3,6}
         if support and stage!=2:
-            allowed={0,1,3};level=max(level,.78)
+            allowed={0,1,3};level=max(level,.95)
+            if self.performance.energy>=.65:allowed=set(range(7))
         hits={lane:row[index%len(row)] for lane,row in enumerate(p.tracks) if lane in allowed}
         if stage==1 and not support and position%4:hits.pop(3,None)
         if stage==3 and not support:

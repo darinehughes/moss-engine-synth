@@ -41,7 +41,7 @@ class SequencePanel:
         frame.grid(row=0,column=0,sticky='ew');frame.columnconfigure(0,weight=1)
         panel_heading(frame, 'Sequencer').grid(row=0,column=0,sticky='w')
         toolbar=ttk.Frame(frame,style='Card.TFrame');toolbar.grid(row=1,column=0,sticky='w',pady=8)
-        for label,action in (('Play Sequence',self.on_play),('Stop / Esc',self.on_stop),
+        for label,action in (('Play Sequence',self.on_play),('Stop / fade',self.on_stop),
                              ('Undo',self.undo),('Redo',self.redo),('Fit notes',lambda:self.roll.fit()),
                              ('Octave -',lambda:self.roll.shift(-12)),('Octave +',lambda:self.roll.shift(12))):
             ttk.Button(toolbar,text=label,command=action).pack(side='left',padx=2)

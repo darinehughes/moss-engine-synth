@@ -68,9 +68,15 @@ def tick(b,beat,held,plan):
     groups=checked_meter(b._meter).bass_groups
     ticks=sum(groups);position=b._index%ticks;bar=b._index//ticks
     stage=stage_for(bar);b.song_stage=STAGES[stage]
-    b.rhythm.tick(b,beat)
+    b.rhythm.tick(b,beat,held)
     performance=b.rhythm.performance;energy=performance.energy
-    touch=performance.velocity if performance.supporting else b._velocity
+    driving=performance.supporting or performance.engaged
+    joining=driving and not b._band_joined
+    b._band_joined=driving
+    if joining:
+        b._refresh=True;b._band_join_until=b._clock+round(2*beat)
+    if driving and b._clock<b._band_join_until:performance.label='Band: joining your theme'
+    touch=performance.velocity if driving else b._velocity
     new_input=b._source_revision!=b._voiced_revision
     refresh=b._refresh or (position%2==0 and new_input)
     if position==0 or refresh:
@@ -78,21 +84,20 @@ def tick(b,beat,held,plan):
         root,pcs,notes=harmony(b,bar,held,plan,new_input)
         changed=notes!=b._voicing
         b._root,b._pcs=root,pcs;b._voiced_revision=b._source_revision
-        if position==0 or changed:
+        if position==0 or changed or joining:
             release_figures(b);b._release_chord()
             b._voicing=b._previous=notes
             duration=max(1,round((ticks-position)*.5*beat*.92))
             b._chord_off=b._clock+duration
-            strength=max((.58,.66,.76,.48)[stage],.66 if performance.supporting else 0.)
+            strength=max((.58,.66,.76,.48)[stage],.66 if driving else 0.)
             velocity=max(32,min(88,round(touch*strength*(1+.18*energy))))
             for note in notes:b._emit(b.synth,note,velocity,duration)
     starts=tuple(sum(groups[:i]) for i in range(len(groups)))
     busy=sum(frame>b._clock-round(beat) for frame,_ in performance.onsets)>=3
-    driving=performance.supporting
-    bass_due=(stage>0 or driving) and (position in starts or (stage==2 and position%2 and (not busy or driving) and b._rand()<b.settings.density*(.45+.2*energy)))
+    bass_due=joining or (stage>0 or driving) and (position in starts or (stage==2 and position%2 and (not busy or driving) and b._rand()<b.settings.density*(.45+.2*energy)))
     if bass_due:
         b._release_bass()
-        pc=b._root if position==0 or stage==3 else b._pcs[2 if position in starts else 1]
+        pc=b._root if position==0 or stage==3 or joining else b._pcs[2 if position in starts else 1]
         pool=[n for n in range(36,53) if n%12==pc]
         target=40 if b._previous_bass is None else b._previous_bass
         note=min(pool,key=lambda n:(abs(n-target),n))
@@ -100,8 +105,11 @@ def tick(b,beat,held,plan):
         b._bass_note=b._previous_bass=note;b._bass_off=b._clock+duration
         b._emit(b.bass,note,max(35,min(96,round(touch*.82*(1+.18*energy)))),duration)
     slots=((ticks-2,),tuple(range(1,ticks,4)),tuple(range(1,ticks,2)),(ticks-1,))[stage]
+    invited,steps=b.invitation.update(b,beat,held,ticks)
+    if b.invitation.label:performance.label=b.invitation.label
+    if steps is not None:b.invitation.play(b,beat,held,steps)
     space=performance.space_at(b._clock,beat) if b.rhythm.predictive and driving else not busy
-    if position in slots and (space or position==ticks-1 and not driving) and b._rand()<b.settings.density:
+    if not invited and position in slots and (space or position==ticks-1 and not driving) and b._rand()<b.settings.density:
         # One upper figure voice, with at most one overlapping release. It
         # never steals the sustained chord's key or trains the input predictor.
         pool=[n for n in range(max(60,b._melody-2),91) if n%12 in b._pcs and n not in b._voicing and n not in held]

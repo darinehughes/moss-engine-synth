@@ -14,7 +14,7 @@ class GrooveMemory:
 
     def reset(self):
         self.onsets=deque(maxlen=32);self.confidence=0.;self.energy=0.
-        self.supporting=False;self.active=False;self.velocity=72.
+        self.supporting=False;self.engaged=False;self.active=False;self.velocity=72.
         self.cycle=();self.updated=None;self.expiry=None;self.label='Growing the song'
 
     def observe(self,frame,velocity):
@@ -24,7 +24,7 @@ class GrooveMemory:
             old,value=self.onsets[-1];self.onsets[-1]=(old,max(value,velocity))
         else:self.onsets.append((frame,velocity))
 
-    def update(self,clock,beat,bar_beats):
+    def update(self,clock,beat,bar_beats,held=()):
         self.expiry=2*bar_beats*beat
         notes=list(self.onsets)[-13:]
         intervals=[b[0]-a[0] for a,b in zip(notes,notes[1:])]
@@ -39,20 +39,24 @@ class GrooveMemory:
                 best=(score,cycle)
         self.confidence,self.cycle=best
         age=clock-notes[-1][0] if notes else float('inf')
-        self.active=age<=max(1.25*beat,1.5*max(self.cycle,default=beat))
+        self.active=bool(held) or age<=max(1.25*beat,1.5*max(self.cycle,default=beat))
         self.supporting=self.confidence>=.8 and age<=2*bar_beats*beat
+        # Support an engaged musician even before timing prediction is certain.
+        # Loose/syncopated riffs are not an instruction to drop the backbeat.
+        self.engaged=len(notes)>=4 and (bool(held) or self.active and sum(clock-f<=2*bar_beats*beat for f,_ in notes)>=4)
         recent=notes[-6:]
         self.velocity=sum(v for _,v in recent)/len(recent) if recent else 72.
         # Quarter notes have a pulse; eighths and sixteenths add more drive.
         pace=min(1.,beat/(2.5*sum(intervals[-6:])/len(intervals[-6:]))) if intervals else 0.
         earlier=notes[:-6]
         lift=max(0.,min(1.,(self.velocity-sum(v for _,v in earlier)/len(earlier))/30)) if earlier else 0.
-        target=min(1.,.15+.4*pace+.35*self.velocity/127+.1*lift) if self.active and self.supporting else 0.
+        target=min(1.,.15+.4*pace+.35*self.velocity/127+.1*lift) if self.active and (self.supporting or self.engaged) else 0.
         elapsed=max(0.,(clock-self.updated)/beat) if self.updated is not None else 0.
         self.energy+=(target-self.energy)*(1-math.exp(-elapsed/(1.5 if target>self.energy else 4.)))
         self.updated=clock
         self.label=('Band: leaning in' if self.energy>=.75 else 'Band: holding your groove') if self.supporting and self.active else (
             'Band: answering your phrase' if self.supporting else 'Growing the song')
+        if self.engaged and not self.supporting:self.label='Band: leaning in' if self.energy>=.75 else 'Band: with your playing'
 
     def space_at(self,frame,beat):
         """Predict an opening for an ornament, without moving the core beat."""

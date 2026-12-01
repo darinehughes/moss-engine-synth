@@ -196,7 +196,7 @@ class MomentsPanel:
         ttk.Label(frame,text='Your edits save automatically. Undo brings them back. Original moments stay safe.',style='Hint.TLabel',wraplength=710).grid(row=14,column=0,sticky='ew')
         ttk.Label(frame,textvariable=self.play_status,style='CardAccent.TLabel',wraplength=710).grid(row=15,column=0,sticky='ew',pady=(10,4))
         final=ttk.Frame(frame,style='Card.TFrame');final.grid(row=16,column=0,sticky='w')
-        ttk.Button(final,text='STOP / Esc',style='Stop.TButton',command=self.app.stop).pack(side='left',padx=(0,8))
+        ttk.Button(final,text='STOP / fade',style='Stop.TButton',command=self.app.fade_stop).pack(side='left',padx=(0,8))
         ttk.Button(final,text='Bring back my sound',command=self.app.restore_previous_sound).pack(side='left')
         ttk.Label(frame,textvariable=self.status,style='Hint.TLabel',wraplength=710).grid(row=17,column=0,sticky='ew',pady=(8,0))
         self.controls()

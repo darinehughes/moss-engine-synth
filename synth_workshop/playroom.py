@@ -97,7 +97,7 @@ class PlayRoom:
         actions=ttk.Frame(card,style='Card.TFrame'); actions.grid(row=5,column=0,sticky='w',pady=10)
         self.play_button=ttk.Button(actions,text='',textvariable=self.action_text,style='Play.TButton',command=self.play)
         self.play_button.pack(side='left',padx=(0,8))
-        ttk.Button(actions,text='STOP / Esc',style='Stop.TButton',command=self.app.stop).pack(side='left',padx=(0,8))
+        ttk.Button(actions,text='STOP / fade',style='Stop.TButton',command=self.app.fade_stop).pack(side='left',padx=(0,8))
         self.follow_button=ttk.Button(actions,text='',textvariable=self.follow_text,command=self.follow_me)
         self.follow_button.pack(side='left'); self.follow_button.pack_forget()
         self.carry=ttk.Frame(card,style='Card.TFrame')
