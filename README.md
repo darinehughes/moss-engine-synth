@@ -6,6 +6,15 @@ A standalone synth with a single floor-pedal interface and the original sounds
 created for Pantheon. Choose a voice, play, press Make Awesome, and save the
 whole sound. It runs independently of the game.
 
+## New in 0.17.0
+
+**The Broken Choir** adds seven synthesized drum pads and a graphical velocity
+grid. Six lore-linked rhythms span 4/4, 3/4, 6/8, 5/4 and 7/8. **Play Together**
+starts drums and the melodic sequencer on one downbeat; Duet can accompany that
+melody. Save Sound keeps the complete setup. Drum and combined WAV exports plus
+percussion MIDI export are included. See [the drum guide](BROKEN-CHOIR-0.17.0.md)
+and [the names' Pantheon connections](LORE-NAMES.md).
+
 ## New in 0.16.0
 
 **Mamajuloosa's Pressure Cooker** adds stereo compression before the other FX.
@@ -75,8 +84,8 @@ Stop / Escape clears notes and tails and keeps MIDI ready for your next note.
 
 Voice and theme stay at the top; piano, arp and tempo stay at the bottom.
 Scroll for all controls, or use **Edit**, **FX**, **Generative**, **Sequence**,
-**Duet** and **MIDI** as section shortcuts. **Pedal** returns to the top.
-Themes change the main finish; the four branded FX retain their own colors.
+**Drums**, **Duet** and **MIDI** as section shortcuts. **Pedal** returns to the top.
+Themes change the main finish; the branded FX retain their own colors.
 
 ## Inside the workshop
 

@@ -12,12 +12,15 @@ from .engine import make_preview
 from .presets import factory, INSTRUMENTS, PresetStore, load_preset
 from .live_panel import LivePanel
 from .performance import ArpPerformance, EffectPerformance, SequencePerformance, DuetPerformance, render_performance
-from .sequencer import SequencePattern, DIVISIONS
+from .sequencer import SequencePattern, DIVISIONS, checked_tempo
 from .sequence_panel import SequencePanel
 from .duet import DuetSettings
 from .duet_panel import DuetPanel
 from .effects_panel import EffectsPanel
 from .effects import FXSettings
+from .drums import DrumPattern
+from .drum_panel import DrumPanel
+from .performance import DrumPerformance
 from .generative import GenerativeSettings, make_awesome
 from .awesome_blend import scale_awesome
 from .generative_panel import GenerativePanel
@@ -132,6 +135,7 @@ class Workshop:
             on_compare=self.compare_awesome)
         self.sequence_panel = SequencePanel(root,self.bpm,self.sequence_changed,self.status.set,
                                             self.play_sequence,self.stop,self.export_sequence)
+        self.drum_panel=DrumPanel(root,self.drums_changed,self.play_drums,self.hit_drum,self.stop,self.export_drums,self.status.set)
         self._duet_example_undo=None
         self.duet_panel = DuetPanel(root,self.duet_changed,self.status.set,
             on_example=self.play_duet_example,on_restore=self.restore_duet_example,
@@ -161,25 +165,27 @@ class Workshop:
         navigation = ttk.Frame(self.root, padding=(16, 8))
         self.navigation = navigation
         navigation.grid(row=0, column=0, sticky='ew')
-        ttk.Label(navigation, text='MOSS ENGINE  /  MES', style='Eyebrow.TLabel').pack(side='left')
+        header=ttk.Frame(navigation);header.pack(side='top',fill='x',pady=(0,5))
+        shortcuts=ttk.Frame(navigation);shortcuts.pack(side='top',fill='x')
+        ttk.Label(header, text='MOSS ENGINE  /  MES', style='Eyebrow.TLabel').pack(side='left')
         self.page_buttons = {}
         for label, key in (('Pedal', 'pedal'), ('Edit', 'edit')):
-            button = ttk.Button(navigation, text=label, command=lambda page=key: self.show_page(page))
+            button = ttk.Button(shortcuts, text=label, command=lambda page=key: self.show_page(page))
             button.pack(side='left', padx=(12 if key == 'pedal' else 4, 0))
             self.page_buttons[key] = button
-        self.page_buttons['generative'] = ttk.Button(navigation, text='Generative', command=self.show_generative)
+        self.page_buttons['generative'] = ttk.Button(shortcuts, text='Generative', command=self.show_generative)
         self.page_buttons['generative'].pack(side='left', padx=(8, 0))
-        self.page_buttons['sequence'] = ttk.Button(navigation, text='Sequence', command=lambda: self.show_page('sequence'))
+        self.page_buttons['sequence'] = ttk.Button(shortcuts, text='Sequence', command=lambda: self.show_page('sequence'))
         self.page_buttons['sequence'].pack(side='left', padx=(6, 0))
-        self.page_buttons['duet'] = ttk.Button(navigation,text='Duet',command=lambda:self.show_page('duet'))
+        self.page_buttons['duet'] = ttk.Button(shortcuts,text='Duet',command=lambda:self.show_page('duet'))
         self.page_buttons['duet'].pack(side='left',padx=(6,0))
-        for key,label in (('effects','FX'),('midi','MIDI')):
-            button=ttk.Button(navigation,text=label,command=lambda key=key:self.show_page(key))
+        for key,label in (('effects','FX'),('drums','Drums'),('midi','MIDI')):
+            button=ttk.Button(shortcuts,text=label,command=lambda key=key:self.show_page(key))
             button.pack(side='left',padx=(6,0));self.page_buttons[key]=button
-        theme_choice = ttk.Combobox(navigation, textvariable=self.theme, values=tuple(THEMES), state='readonly', width=11)
+        theme_choice = ttk.Combobox(header, textvariable=self.theme, values=tuple(THEMES), state='readonly', width=11)
         theme_choice.pack(side='right')
         theme_choice.bind('<<ComboboxSelected>>', lambda event: self.apply_theme())
-        ttk.Label(navigation, text='Finish', style='Muted.TLabel').pack(side='right', padx=8)
+        ttk.Label(header, text='Finish', style='Muted.TLabel').pack(side='right', padx=8)
 
         self.pedal_page = ttk.Frame(self.root)
         self.pedal_page.grid(row=1, column=0, sticky='nsew', padx=12)
@@ -283,7 +289,7 @@ class Workshop:
         self.sound_hint_label.grid(row=6, column=0, sticky='w', padx=32, pady=(4, 2))
 
         self.editor_section = tk.StringVar(self.root, 'Sound')
-        self.editor_pages = {name: ttk.Frame(self.editor_host) for name in ('Effects','Sound','Sequencer','Duet','Generative','MIDI')}
+        self.editor_pages = {name: ttk.Frame(self.editor_host) for name in ('Effects','Sound','Drums','Sequencer','Duet','Generative','MIDI')}
         for row,page in enumerate(self.editor_pages.values(),1):
             page.columnconfigure(0, weight=1)
             page.grid(row=row, column=0, sticky='ew',pady=(12,0))
@@ -316,6 +322,7 @@ class Workshop:
         self.presets_combo = ttk.Combobox(voices, textvariable=self.preset_choice, state='readonly')
         self.presets_combo.grid(row=0, column=1, sticky='ew')
         self.presets_combo.bind('<<ComboboxSelected>>', self.select_preset)
+        self.drum_panel.build(self.editor_pages['Drums'])
         self.sequence_panel.build(self.editor_pages['Sequencer'])
         self.duet_panel.build(self.editor_pages['Duet'])
         self.effects.build(self.editor_pages['Effects'], row=0)
@@ -376,6 +383,8 @@ class Workshop:
             return
         navigation, pedal, transport, status = requested
         width = max(880, navigation[0], pedal[0] + 60, transport[0] + 24)
+        section_widths=[page.winfo_reqwidth() for page in getattr(self,'editor_pages',{}).values()]
+        if all(type(value) is int for value in section_widths):width=max(width,max(section_widths,default=0)+60)
         height = max(700, navigation[1] + pedal[1] + 30 + transport[1] + 4 + status[1] + 8)
         screen_height=self.root.winfo_screenheight()
         available=max(520,screen_height-80) if type(screen_height) is int else height
@@ -383,7 +392,7 @@ class Workshop:
         self.root.geometry(f'{max(980, width)}x{min(max(760,height),available)}')
 
     def show_page(self, page):
-        sections={'edit':'Sound','effects':'Effects','generative':'Generative','sequence':'Sequencer','duet':'Duet','midi':'MIDI'}
+        sections={'edit':'Sound','effects':'Effects','generative':'Generative','sequence':'Sequencer','duet':'Duet','midi':'MIDI','drums':'Drums'}
         if page!='pedal' and page not in sections:raise ValueError('Unknown MES page.')
         self._visible_page=page
         if page=='pedal':self.editor_canvas.yview_moveto(0)
@@ -501,6 +510,7 @@ class Workshop:
     def apply_theme(self):
         colors = self.colors = THEMES[self.theme.get()]
         self.sequence_panel.set_theme(colors)
+        self.drum_panel.set_theme(colors)
         self.root.configure(background=colors['bg'])
         s = self.style
         s.configure('.', font=('Segoe UI', 10), background=colors['bg'], foreground=colors['text'])
@@ -621,6 +631,8 @@ class Workshop:
         self.live.set_duet(DuetSettings())
         self.live.sequencer.stop()
         self.sequence_panel.apply(SequencePattern(), notify=False)
+        self.drum_panel.apply(DrumPattern(),notify=False)
+        self.live.drums.configure(DrumPattern(),96.)
         self.bpm.set('96')
         self.generative_panel.apply(GenerativeSettings(), notify=False)
         self.live.set_generative(GenerativeSettings())
@@ -784,7 +796,7 @@ class Workshop:
         self.live.generative.process_pending()
         return Pipeline(self.preset_name.get().strip() or 'My MES pipeline', self.current(),
                         self.effects.current(), self.live.settings(), self.generative_panel.current(),
-                        self.live.generative.export_model(), self.sequence_panel.current(), self.live.duet_settings)
+                        self.live.generative.export_model(), self.sequence_panel.current(), self.live.duet_settings,self.drum_panel.current())
 
     def save_pipeline(self):
         treatment = self._awesome_description.split(':', 1)[0] if self._awesome_undo else ''
@@ -819,6 +831,8 @@ class Workshop:
         self.preset_name.set(pipeline.name)
         self.effects.apply(pipeline.effects)
         self.sequence_panel.apply(pipeline.sequence, notify=False)
+        self.drum_panel.apply(pipeline.drums,notify=False)
+        self.live.drums.configure(pipeline.drums,pipeline.arp.bpm)
         self.live.sequencer.configure(pipeline.sequence, pipeline.arp.bpm)
         self.bpm.set(str(pipeline.arp.bpm))
         self.live.arp_enabled.set('On' if pipeline.arp.enabled else 'Off')
@@ -913,6 +927,49 @@ class Workshop:
             except (OSError, ValueError) as error:
                 self.show_error(error)
 
+    def drums_changed(self,pattern):
+        try:
+            self.live.configure_drums(pattern,self.sequence_panel.current(),float(self.bpm.get()))
+            self._mark_sound_edited()
+        except (ValueError,tk.TclError) as error:self.status.set(str(error))
+
+    def drum_performance(self,together=False):
+        bpm=checked_tempo(float(self.bpm.get()))
+        melody=SequencePerformance(self.sequence_panel.current(),bpm,
+            self.live.duet_settings if self.live.duet_settings.follow=='Sequencer' else None,self.live.prediction_plan) if together else None
+        performance=DrumPerformance(self.drum_panel.current(),bpm,melody)
+        return EffectPerformance(performance,self.live.effective_effects) if self.live.effective_effects.enabled else performance
+
+    def play_drums(self,together=False):
+        try:
+            self.live.sync_generative();performance=self.drum_performance(together)
+            if self.silent:self.start_render(('preview',None),(self.current(),performance,float(self.bpm.get())))
+            else:self.live.start_drums(self.drum_panel.current(),self.sequence_panel.current() if together else None)
+            self.status.set('Broken Choir + sequence start together.' if together else 'The Broken Choir is playing. MIDI remains available.')
+        except (ValueError,RuntimeError,OSError,tk.TclError) as error:self.show_error(error)
+
+    def hit_drum(self,lane):
+        try:
+            if self.silent:
+                pattern=self.drum_panel.current();rows=[[0]*len(row) for row in pattern.tracks];rows[lane][0]=96
+                performance=DrumPerformance(replace(pattern,tracks=tuple(tuple(row) for row in rows)),float(self.bpm.get()))
+                self.start_render(('preview',None),(self.current(),EffectPerformance(performance,self.live.effective_effects),float(self.bpm.get())))
+            else:self.live.hit_drum(lane)
+        except (ValueError,RuntimeError,OSError,tk.TclError) as error:self.show_error(error)
+
+    def export_drums(self,kind,together=False):
+        try:
+            self.live.sync_generative();performance=self.drum_performance(together);pattern=self.drum_panel.current();bpm=float(self.bpm.get())
+            self.stop(announce=False,disconnect=True)
+            path=filedialog.asksaveasfilename(parent=self.root,title='Export the Broken Choir',defaultextension='.'+kind,
+                filetypes=[('Broken Choir '+kind.upper(),'*.'+kind)],initialfile='Broken-Choir'+('-Together' if together else '')+'.'+kind)
+            if path:
+                if kind=='wav':self.start_render(('wav',path),(self.current(),performance,bpm))
+                else:
+                    from .drum_midi import write_drum_midi
+                    write_drum_midi(path,pattern,bpm);self.status.set('Drum MIDI saved on percussion channel 10, including meter and accents.')
+        except (ValueError,RuntimeError,OSError,tk.TclError) as error:self.show_error(error)
+
     def sequence_changed(self, pattern):
         self.live.sequencer.configure(pattern,float(self.bpm.get()))
         self._mark_sound_edited()
@@ -1006,6 +1063,7 @@ class Workshop:
         self.live.clear_preview()
         self.live.update_arp()
         self.sequence_panel.changed()
+        self.drums_changed(self.drum_panel.current())
         self.status.set('Preview updated. Click a key or Play when ready.')
         self._sync_pedal()
 
@@ -1143,6 +1201,7 @@ class Workshop:
     def _poll_once(self):
         if self.live.poll():
             self.draw_keyboard()
+        self.drum_panel.update_status(self.live.drums.snapshot,self.live.drums.clock.playing_steps,self.live._together)
         self.effects.update_meter(self.live._effects.gain_reduction_db)
         self.generative_panel.update_status(self.live.generative.snapshot())
         self.sequence_panel.update_status(self.live.sequencer.snapshot,self.live.sequencer.playing_steps)

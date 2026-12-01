@@ -1,6 +1,16 @@
-MOSS ENGINE SYNTH (MES) - 0.16.0
+MOSS ENGINE SYNTH (MES) - 0.17.0
 Powered by MOSS!
 Make a little musical mess.
+
+
+NEW: THE BROKEN CHOIR DRUM MACHINE
+
+Open Drums, choose Bram's Table / 3/4, Load rhythm, then Play drums. Seven original
+percussion pads and six rhythms are named for Pantheon characters and places.
+Click steps to toggle, right-click for accents, M to mute a lane. Play Together
+starts drums and the melodic sequence on a shared downbeat. Save Sound keeps it
+all. Drums WAV / Together WAV / Drums MIDI export your rhythm. Stop remains fixed.
+See WHAT IS NEW.md in the portable folder or BROKEN-CHOIR-0.17.0.md in the source.
 
 A standalone Python synth workshop with Pantheon roots. This application lives
 entirely in its own folder; it does not load or edit Pantheon worlds, saves,

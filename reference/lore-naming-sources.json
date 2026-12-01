@@ -1,0 +1,26 @@
+{
+  "read_only": true,
+  "purpose": "Naming references only; original MES drum synthesis and rhythms.",
+  "sources": [
+    {
+      "file": "docs/LORE_BIBLE.md",
+      "sha256": "5f150110b0e57e0d2fc4e925cb628a6b87255a0dac27ae8238a4dfe71fb0bd43"
+    },
+    {
+      "file": "docs/DROWNED_HORIZON.md",
+      "sha256": "1f580592a94591f258f8c42728902b13cbbddee197de08ee677194ac0778a959"
+    },
+    {
+      "file": "docs/ANIMAL_HUSBANDRY.md",
+      "sha256": "4524b1cb1011218aea61e7183aefe1f86316c060a28c2683ee0ef0eed79165d6"
+    },
+    {
+      "file": "docs/DIVINE_PLAYGROUND.md",
+      "sha256": "0f905b01e6a84bb4e1e2c469879ee42de7e24368c043955d3bf69efef9209801"
+    },
+    {
+      "file": "docs/CATS_OF_MOUNT_SCION.md",
+      "sha256": "ea9b795d15b9906732d9fbd506a4e992cfbe3ec7d0570c2261dd662c59704127"
+    }
+  ]
+}

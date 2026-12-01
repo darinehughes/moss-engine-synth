@@ -1,6 +1,16 @@
 MOSS ENGINE SYNTH - WINDOWS x64 PORTABLE PREVIEW
 Powered by MOSS!
 
+
+NEW: THE BROKEN CHOIR DRUM MACHINE
+
+Open Drums, choose Bram's Table / 3/4, Load rhythm, then Play drums. Seven original
+percussion pads and six rhythms are named for Pantheon characters and places.
+Click steps to toggle, right-click for accents, M to mute a lane. Play Together
+starts drums and the melodic sequence on a shared downbeat. Save Sound keeps it
+all. Drums WAV / Together WAV / Drums MIDI export your rhythm. Stop remains fixed.
+See WHAT IS NEW.md in the portable folder or BROKEN-CHOIR-0.17.0.md in the source.
+
 1. Extract the whole ZIP to a writable folder. Keep app and runtime beside the EXE.
 2. Double-click Moss Engine Synth.exe. Python is included; no separate install is needed.
 3. Play MIDI notes or click the keyboard. Stop / Escape clears notes and effects.
@@ -57,8 +67,8 @@ Ensemble. Chords follow your recent melody, with smooth
 voicings and an independent bass. Follow: Sequencer uses its meter; My playing
 uses four quarter-note beats per bar. Higher How busy adds bass pickups; Adventure
 lets learned interval forecasts influence harmony. Choose the key yourself.
-Save Sound includes all duet settings. New sounds use format 10; older MES versions
-cannot read them. Formats 1-9 still load; old sequences become 4/4.
+Save Sound includes all duet settings. New sounds use format 11; older MES versions
+cannot read them. Formats 1-10 still load; old sequences become 4/4.
 
 Try the three examples in Duet. Play this example loads and loops its pattern.
 Compare Lead only / Partner only / Together, then change controls as it plays.

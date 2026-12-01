@@ -7,7 +7,7 @@ from collections import Counter
 from dataclasses import replace
 from .duet import DuetSettings
 import numpy as np
-from .sequencer import Sequencer
+from .sequencer import Sequencer,SequencePattern,checked_tempo
 from .engine import PEAK_CEILING
 import json
 from pathlib import Path
@@ -21,6 +21,7 @@ from .midi_runtime import MidiRuntime, ArpSettings
 from .presets import atomic_write
 from . import windows_io, wasapi_io
 from .effects import FXSettings, StereoEffects
+from .drums import DrumMachine,DrumPattern
 from .generative import GenerativeController, GenerativeSettings
 
 PARAMETERS = {'Attack': 'attack_ms', 'Decay': 'decay', 'Brightness': 'brightness',
@@ -44,6 +45,7 @@ class LivePanel:
         self._prediction_plan = None
         self.runtime = MidiRuntime(preset, on_note=self.generative.observe, on_advance=self.generative.advance)
         self.sequencer = Sequencer(preset)
+        self.drums=DrumMachine();self._rhythm_start=None;self._together=False;self._rhythm_bpm=96.
         self.duet_settings = DuetSettings()
         self.on_duet_state = lambda settings: None
         self.preset = preset
@@ -416,6 +418,11 @@ class LivePanel:
                 self.schedule_auto_connect(3000)
 
     def start_sequence(self, pattern):
+        if self._together:
+            drums = self._rhythm_start[1] if self._rhythm_start is not None else self.drums.pattern
+            self.start_drums(drums, pattern)
+            self.on_status('Sequence and Broken Choir restarted together on the downbeat.')
+            return
         self.before_start()
         self.clear_preview()
         self.ensure_output()
@@ -425,6 +432,32 @@ class LivePanel:
             self.on_status('Sequence + Duet playing. Open Duet to compare the lead and partner.' if self.duet_settings.follow=='Sequencer'
                            else 'Sequence playing. Duet follows MIDI / screen keys; select Follow: Sequencer to accompany this pattern.')
         else:self.on_status('Sequence playing. MIDI and the arpeggiator can play alongside it; Stop clears all notes.')
+
+    def start_drums(self,pattern,melody=None):
+        if not isinstance(pattern,DrumPattern) or (melody is not None and not isinstance(melody,SequencePattern)):raise ValueError('Invalid rhythm start.')
+        bpm=checked_tempo(float(self.bpm.get()))
+        self.before_start()
+        self.clear_preview();self.ensure_output()
+        with self._effects_lock:
+            self._together=melody is not None;self._rhythm_bpm=bpm
+            self._rhythm_start=(melody,pattern,bpm)
+        self.schedule_auto_connect(resume=True)
+
+    def configure_drums(self,pattern,melody,bpm):
+        self.drums.configure(pattern,bpm)
+        with self._effects_lock:
+            if self._rhythm_start is not None:
+                self._rhythm_start=(melody if self._together else None,pattern,bpm);self._rhythm_bpm=bpm
+            elif self._together and bpm!=self._rhythm_bpm:
+                self._rhythm_start=(melody,pattern,bpm);self._rhythm_bpm=bpm
+
+    def hit_drum(self,lane):
+        self.ensure_output();self.drums.hit(lane);self.schedule_auto_connect(resume=True)
+
+    def _stop_rhythm(self):
+        with self._effects_lock:
+            self._rhythm_start=None;self._together=False
+            self.sequencer.stop();self.drums.stop()
 
     def start_arp(self, notes):
         self.clear_preview()
@@ -461,7 +494,7 @@ class LivePanel:
         if reset_notes:
             self.clear_preview()
             self.runtime.panic()
-            self.sequencer.stop()
+            self._stop_rhythm()
             with self._effects_lock:
                 self._effects_reset = True
         self.runtime.set_preset(preset)
@@ -549,6 +582,10 @@ class LivePanel:
 
     def _render_audio(self, frames):
         with self._effects_lock:
+            if self._rhythm_start is not None:
+                melody,pattern,bpm=self._rhythm_start;self._rhythm_start=None
+                if melody is not None:self.sequencer.play(melody,bpm)
+                self.drums.play(pattern,bpm)
             settings, reset = self._effects_pending, self._effects_reset
             self._effects_pending, self._effects_reset = None, False
         if reset:
@@ -556,6 +593,7 @@ class LivePanel:
         if settings is not None:
             self._effects.set_settings(settings)
         audio = self.runtime.render(frames,sequencer=self.sequencer)
+        audio+=self.drums.render(frames)
         return self._effects.process(audio)
 
     def begin_learn(self):
@@ -728,7 +766,7 @@ class LivePanel:
         self.runtime.cancel_learn()
         self.runtime.panic()
         self.runtime.set_audition('Together')
-        self.sequencer.stop()
+        self._stop_rhythm()
         self.generative.reset_activity()
         with self._effects_lock:
             self._effective_fx = self._effects_settings
@@ -764,10 +802,11 @@ class LivePanel:
         self.runtime.cancel_learn()
         self.runtime.panic()
         self.runtime.set_audition('Together')
-        self.sequencer.stop()
+        self._stop_rhythm()
         if self.output is None:
             self.runtime.render(1)
             self.sequencer.render(1)
+            self.drums.render(1)
             self.generative.reset_activity()
             with self._effects_lock:
                 self._effective_fx = self._effects_settings

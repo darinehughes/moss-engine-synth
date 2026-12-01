@@ -8,6 +8,7 @@ from .midi_runtime import ArpSettings, MidiRuntime, make_arp_events
 from .effects import FXSettings, StereoEffects
 from .sequencer import SequencePattern, Sequencer, sequence_events, checked_tempo
 from .duet import DuetSettings
+from .drums import DrumPattern,DrumMachine
 
 if TYPE_CHECKING:
     from .generative import PredictionPlan
@@ -35,6 +36,13 @@ class SequencePerformance:
 
     def midi_events(self):
         return sequence_events(self.pattern,self.bpm)
+
+
+@dataclass(frozen=True)
+class DrumPerformance:
+    pattern: DrumPattern
+    bpm: float = 96.
+    melody: SequencePerformance | None = None
 
 
 @dataclass(frozen=True)
@@ -89,6 +97,30 @@ def render_performance(preset, events, cancel=None):
         audio[-fade:] *= np.linspace(1, 0, fade, dtype=np.float32)[:, None]
         peak = float(np.max(np.abs(audio)))
         return RenderResult(audio, 20*math.log10(max(peak, 1e-12)), original.attenuation_db)
+    if isinstance(events, DrumPerformance):
+        bpm=checked_tempo(events.bpm);drums=DrumMachine();drums.play(events.pattern,bpm)
+        melody=events.melody
+        runtime=sequencer=None
+        if melody is not None:
+            sequencer=Sequencer(preset);sequencer.play(melody.pattern,bpm,loop=False)
+            runtime=MidiRuntime(preset)
+            runtime.set_arp(ArpSettings(bpm=bpm))
+            if melody.duet is not None:runtime.set_duet(melody.duet)
+            runtime.set_prediction(melody.prediction)
+        clock_pattern=melody.pattern if melody is not None else events.pattern.clock_pattern()
+        music=clock_pattern.boundary(len(clock_pattern.steps),bpm);frames=music+5*SR
+        audio=np.zeros((frames,2),np.float32)
+        for begin,end in ((0,music),(music,frames)):
+            if begin:drums.finish() # Stop new hits; let one-shot tails finish.
+            for offset in range(begin,end,512):
+                cancel_check(cancel);count=min(512,end-offset)
+                block=drums.render(count)
+                if runtime is not None:block+=runtime.render(count,sequencer=sequencer,audition=melody.audition)
+                audio[offset:offset+count]=block
+        np.clip(audio,-10**(-6/20),10**(-6/20),out=audio)
+        audio[-2400:]*=np.linspace(1,0,2400,dtype=np.float32)[:,None]
+        peak=float(np.max(abs(audio)))
+        return RenderResult(audio,20*math.log10(max(peak,1e-12)),0.)
     if isinstance(events, DuetPerformance):
         bpm=checked_tempo(events.bpm)
         if not 1<=len(events.source)<=64:raise ValueError('Duet preview needs 1-64 melody notes.')

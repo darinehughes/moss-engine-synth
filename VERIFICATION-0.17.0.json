@@ -1,0 +1,232 @@
+{
+  "version": "0.17.0",
+  "native_launcher_check": {
+    "application": "Moss Engine Synth",
+    "version": "0.17.0",
+    "python": "3.12.10",
+    "numpy": "2.4.3",
+    "distribution_mode": "portable",
+    "python_isolated": true,
+    "soundfile": "0.13.1",
+    "tk": 8.6,
+    "windows_playback_available": true,
+    "factory_presets": 7,
+    "factory_sounds": 27,
+    "sequence_patterns": 13,
+    "sequence_meters": [
+      "4/4",
+      "3/4",
+      "6/8",
+      "5/4",
+      "7/8"
+    ],
+    "scrolling_pedalboard": true,
+    "compressor": true,
+    "drum_machine": true,
+    "drum_voices": 7,
+    "drum_patterns": 6,
+    "art_files_verified": 5,
+    "custom_app_icon": true,
+    "live_midi_backend": "Windows WinMM; devices not opened",
+    "live_audio_backends": [
+      "Windows WASAPI shared (default)",
+      "Windows WinMM compatibility"
+    ],
+    "arpeggiator": true,
+    "sequencer": true,
+    "duet": true,
+    "deep_sea_effects": true,
+    "generative_panel": true,
+    "adaptive_effects": true,
+    "predictive_arp": true,
+    "pipeline_presets": true,
+    "gui_opened": false,
+    "audio_played": false
+  },
+  "runtime_isolation": {
+    "isolated": true,
+    "user_site_disabled": true,
+    "external_paths_rejected": true,
+    "all_dependency_modules_bundled": true,
+    "private_tcl_loaded_without_tk": true,
+    "presets_outside_app": true,
+    "no_bytecode_writes": true
+  },
+  "offline_export": {
+    "rate": 48000,
+    "channels": 2,
+    "frames": 239448,
+    "subtype": "PCM_24",
+    "peak_dbfs": -23.46750259399414,
+    "midi_header_valid": true
+  },
+  "bundled_runtime_tests": {
+    "run": 439,
+    "passed": 437,
+    "skipped": 2,
+    "seconds": 21.805,
+    "failures": 0
+  },
+  "personal_data_excluded": true,
+  "owner_profile_paths_excluded": true,
+  "unchanged_manifest_files": 2179,
+  "gui_opened": false,
+  "devices_accessed": false,
+  "audio_played": false,
+  "limits": "Same workstation, isolated private runtime and poisoned Python environment; not a clean-machine or native GUI/listening test.",
+  "drums_dsp_and_compatibility": {
+    "all_27_factory_settings_and_fx_output_unchanged": true,
+    "rhythms": [
+      {
+        "name": "Hearth Footfall / 4/4",
+        "meter": "4/4",
+        "frames": 336000,
+        "peak_dbfs": -24.9
+      },
+      {
+        "name": "Bram's Table / 3/4",
+        "meter": "3/4",
+        "frames": 312000,
+        "peak_dbfs": -22.2
+      },
+      {
+        "name": "Broken Choir / 6/8",
+        "meter": "6/8",
+        "frames": 312000,
+        "peak_dbfs": -20.46
+      },
+      {
+        "name": "Voyager Wake / 4/4",
+        "meter": "4/4",
+        "frames": 336000,
+        "peak_dbfs": -22.2
+      },
+      {
+        "name": "Unlit Crown / 5/4",
+        "meter": "5/4",
+        "frames": 360000,
+        "peak_dbfs": -22.2
+      },
+      {
+        "name": "Night Lens / 7/8",
+        "meter": "7/8",
+        "frames": 324000,
+        "peak_dbfs": -20.46
+      }
+    ],
+    "together_sequence_duet_drums_compressor_spatial": {
+      "peak_dbfs": -21.63,
+      "block_budget_ms": 10.0,
+      "median_ms": 0.698,
+      "p95_ms": 1.188,
+      "max_ms": 5.557
+    },
+    "together_export_frames": 571200,
+    "devices_accessed": false,
+    "audio_played": false,
+    "limits": "Bounded offline measurement on this workstation. No native-device latency, subjective listening or hard real-time guarantee."
+  },
+  "hidden_gui_checks": {
+    "minimum": [
+      1028,
+      620
+    ],
+    "sections": {
+      "Effects": {
+        "y": 535,
+        "height": 1950,
+        "width": 986,
+        "requested_width": 968
+      },
+      "Sound": {
+        "y": 2497,
+        "height": 453,
+        "width": 986,
+        "requested_width": 481
+      },
+      "Drums": {
+        "y": 2962,
+        "height": 635,
+        "width": 986,
+        "requested_width": 899
+      },
+      "Sequencer": {
+        "y": 3609,
+        "height": 699,
+        "width": 986,
+        "requested_width": 851
+      },
+      "Duet": {
+        "y": 4320,
+        "height": 583,
+        "width": 986,
+        "requested_width": 846
+      },
+      "Generative": {
+        "y": 4915,
+        "height": 448,
+        "width": 986,
+        "requested_width": 809
+      },
+      "MIDI": {
+        "y": 5375,
+        "height": 285,
+        "width": 986,
+        "requested_width": 829
+      }
+    },
+    "pedals": [
+      {
+        "width": 467,
+        "requested": 380,
+        "height": 446
+      },
+      {
+        "width": 467,
+        "requested": 380,
+        "height": 446
+      },
+      {
+        "width": 467,
+        "requested": 458,
+        "height": 655
+      },
+      {
+        "width": 467,
+        "requested": 380,
+        "height": 655
+      },
+      {
+        "width": 946,
+        "requested": 539,
+        "height": 631
+      }
+    ],
+    "one_board_all_sections_and_navigation_passed": true,
+    "pattern_library_silent_load_undo_and_sound_roundtrip_passed": true,
+    "fixed_keyboard_stop_prediction_awesome_and_theme_passed": true,
+    "compressor_real_buttons_bypass_and_readout_passed": true,
+    "drum_grid_patterns_transport_buttons_and_sound_recall_passed": true
+  },
+  "subjective_listening_done": false,
+  "hidden_gui_scaling_checks": [
+    {
+      "scaling": 1.3339898243886428,
+      "minimum": [
+        1028,
+        620
+      ],
+      "all_sections_fit": true
+    },
+    {
+      "scaling": 1.6693366194290409,
+      "minimum": [
+        1204,
+        620
+      ],
+      "all_sections_fit": true
+    }
+  ],
+  "verification_stage": "Clean portable payload, before restoring personal files to the local extracted copy.",
+  "local_only_preset_files_to_carry_forward": 5
+}
