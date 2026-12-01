@@ -2,6 +2,8 @@
 
 **Powered by MOSS. Make a little musical mess.**
 
+**[Code: MIT](LICENSE)** | **[Artwork and branding: separate terms](PANTHEON-ASSETS.md)**
+
 ![Pantheon companions at Hearth](art/pantheon-companions.png)
 
 A Pantheon-themed musical workshop: play original synthesized instruments, draw
@@ -9,7 +11,7 @@ melodies, build drum grooves and improvise with a generative partner, all on one
 scrolling stomp-pedal board. MESI runs independently of Pantheon and never edits
 the game's worlds, saves or assets.
 
-**[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.20.0](PLAYROOM-0.20.0.md)**
+**[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.21.0](CONTINUATION-0.21.0.md)**
 
 ## Start making music
 
@@ -41,7 +43,8 @@ Windows guide for source installation, device choices, updates and diagnostics.
 - **Voyager's Chart:** a melodic piano roll and 13 phrases in 4/4, 3/4, 6/8, 5/4
   and 7/8. Play Together shares a downbeat with the drum machine.
 - **Hearth Companion:** an answering melody or chords and bass, following your
-  playing or the sequencer. Compare lead, partner and both together.
+  playing or the sequencer. Compare lead, partner and both together. Choose a
+  short reply, one/four bars after release, or Until Stop for continuing improvisation.
 - **Night Lens:** local pattern learning, predictive arp/Duet influence and
   adaptive effects. Forecasts are estimates learned from your performance.
 - **Make Awesome:** reversible spatial treatments with a wet-mix control and
@@ -63,6 +66,7 @@ The supplied Pantheon ensemble artwork is bundled unchanged, with provenance in
 ## Guides
 
 - [Windows installation and troubleshooting](WINDOWS-INSTALL.md)
+- [Companion continuation and licensing](CONTINUATION-0.21.0.md)
 - [First music in Hearth Playroom](PLAYROOM-0.20.0.md)
 - [Guided workflows, recovery and keyboard controls](HEARTH-PATHS-0.19.0.md)
 - [Pantheon UI names and old-to-new preset map](PANTHEON-UI-0.18.0.md)
@@ -88,5 +92,16 @@ computers and assistive technologies require additional acceptance testing.
 
 Original DSP references and hashes are preserved in `reference` and
 `PROVENANCE.json`. Personal presets and device preferences are excluded from Git
-and shareable packages. Licensing terms for original MES code and Pantheon art
-have not yet been finalized; bundled third-party notices accompany the runtime.
+and shareable packages.
+
+## Licensing
+
+Original MESI software, documentation, numeric presets, musical patterns and
+synthesized reference tones are [MIT-licensed](LICENSE). Pantheon artwork,
+characters, icons and branding have [separate terms](PANTHEON-ASSETS.md), allowing
+normal MESI use and free redistribution of unchanged official releases while
+reserving general asset reuse and branding rights. Third-party dependencies
+retain their own licenses. See the [licensing overview](LICENSING.md).
+
+MESI imposes no additional attribution or royalty condition on your musical
+recordings. Rights in any external material you import remain separate.

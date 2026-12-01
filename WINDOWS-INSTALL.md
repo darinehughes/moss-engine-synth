@@ -7,7 +7,7 @@ the filename **Moss Engine Synth.exe**. This is a standalone development preview
 
 1. Open [GitHub Releases](https://github.com/darinehughes/moss-engine-synth/releases).
    Choose the Windows ZIP attached to the desired release, such as
-   `Moss-Engine-Synth-0.20.0-Windows.zip`. GitHub's automatically generated
+   `Moss-Engine-Synth-0.21.0-Windows.zip`. GitHub's automatically generated
    “Source code” archives do **not** include the portable Python runtime.
 2. Extract the **entire ZIP** into a writable folder, for example
    `Documents\MESI`. Keep `app`, `runtime` and `user_presets` beside the EXE.
@@ -21,7 +21,7 @@ The package is an unsigned Windows x64 development build. A SHA-256 file is
 provided alongside a published ZIP. In PowerShell you can compare it with:
 
 ```powershell
-Get-FileHash -Algorithm SHA256 '.\Moss-Engine-Synth-0.20.0-Windows.zip'
+Get-FileHash -Algorithm SHA256 '.\Moss-Engine-Synth-0.21.0-Windows.zip'
 ```
 
 ## USB MIDI and sound output
@@ -90,3 +90,9 @@ Current verification uses silent tests and withdrawn UI layouts on the developer
 Windows workstation. Another computer, hardware MIDI/audio, visible GUI and
 screen-reader acceptance still need checking. Bundled dependency notices are in
 the portable `THIRD-PARTY-NOTICES.txt` file.
+
+## Licensing
+
+MESI original code is MIT-licensed. Pantheon artwork and branding use separate
+terms. LICENSE, LICENSING.md and PANTHEON-ASSETS.md are included in the source
+and portable package. Third-party runtime notices remain in place.

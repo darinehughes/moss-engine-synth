@@ -8,6 +8,7 @@ from .presets import factory, INSTRUMENTS
 from .realtime import RealtimeSynth
 from .backing import Backing
 from .time_signatures import checked_meter
+from .continuation import reply_beats
 
 SCALES = {'Major pentatonic': (0,2,4,7,9), 'Minor pentatonic': (0,3,5,7,10),
           'Major': (0,2,4,5,7,9,11), 'Minor': (0,2,3,5,7,8,10), 'Dorian': (0,2,3,5,7,9,10)}
@@ -28,8 +29,10 @@ class DuetSettings:
     mode: str = 'Countermelody'
     bass_db: float = -29.
     follow: str = 'My playing'
+    continuation: str = 'Short reply'
 
     def __post_init__(self):
+        reply_beats(self.continuation)
         if type(self.enabled) is not bool:
             raise ValueError('Duet enabled must be boolean.')
         if type(self.instrument) is not str or self.instrument not in INSTRUMENTS:
@@ -66,7 +69,8 @@ class Duet:
 
     First human onset arms the partner; loading settings never does. Prediction
     is an immutable plan supplied by the existing learner outside this module.
-    The partner stops scheduling two beats after the last onset if no key is held.
+    Short reply preserves the original two-beat cutoff. Longer replies start at
+    the last release; Until Stop stays armed until an explicit panic or disable.
     """
     def __init__(self, synth=None, on_generated=None):
         self.settings=DuetSettings()
@@ -95,6 +99,7 @@ class Duet:
         if self.settings.density==0 and settings.density>0 and self._input is not None:
             restart=True;active=True
         resume=self._input if active and self.settings.enabled and settings.enabled and settings.follow==self.settings.follow else None
+        release_origin,was_held=self._release_origin,self._was_held
         self.settings=settings
         self.synth.set_preset(self._preset())
         self.backing.configure(settings)
@@ -102,6 +107,7 @@ class Duet:
             self.panic(release=settings.enabled)
             if resume is not None:
                 self.observe(*resume)
+                self._release_origin,self._was_held=release_origin,was_held
                 if settings.mode=='Chords & bass':self.backing._next=self._clock+round(.02*SR)
                 else:self._next=self._clock+round(.02*SR)
 
@@ -117,11 +123,13 @@ class Duet:
         self.snapshot=(False,None)
         self._input=None
         self._forecast=None
+        self._release_origin=None;self._was_held=False;self.continuing=False
         self.feedback=(None,(),None,'',None)
 
     def observe(self,note,velocity,frame):
         if not self.settings.enabled:return
         self._input=(note,velocity,frame)
+        self._release_origin=frame
         if self.settings.mode=='Chords & bass':
             self.backing.observe(note,velocity,frame)
             return
@@ -133,6 +141,23 @@ class Duet:
     def _rand(self):
         self._random=(1664525*self._random+1013904223)&0xffffffff
         return self._random/2**32
+
+    def _deadline(self,held,bpm,meter):
+        if held:
+            self._was_held=True;self._release_origin=None
+        elif self._was_held:
+            self._was_held=False;self._release_origin=self._clock
+        if held or self._input is None:return None
+        beats=reply_beats(self.settings.continuation,meter)
+        if beats is None:return None
+        # Keep all old presets sample-exact, including long held notes.
+        origin=self._input[2] if self.settings.continuation=='Short reply' else self._release_origin
+        if origin is None:origin=self._input[2]
+        return origin+round(beats*SR*60/bpm)
+
+    def _continuing(self,held):
+        self.continuing=bool(self.snapshot[0] and not held and self._input is not None
+                             and self.settings.continuation!='Short reply')
 
     def _choose(self,plan,held):
         settings=self.settings
@@ -182,9 +207,11 @@ class Duet:
             self._clock+=frames
             return self._master(np.zeros((frames,2),np.float32),master_db)
         beat=SR*60/bpm
+        deadline=self._deadline(held,bpm,meter)
         if self.settings.mode=='Chords & bass':
-            result=self.backing.render(frames,self._clock,bpm,held,prediction,meter)
+            result=self.backing.render(frames,self._clock,bpm,held,prediction,meter,deadline=deadline)
             self._clock+=frames;self.snapshot=self.backing.snapshot
+            self._continuing(held)
             self.feedback=(None if self._input is None else self._input[0],self.backing._voicing,
                            self.backing._bass_note,self.backing.harmony_label,self.backing.forecast)
             return self._master(result,master_db)
@@ -194,7 +221,6 @@ class Duet:
             if self._off is not None and self._clock>=self._off:
                 self.synth.note_off(self._active)
                 self._off=self._active=None
-            deadline=None if held or self._last_input is None else self._last_input+round(2*beat)
             if deadline is not None and self._clock>=deadline:
                 self._next=None
             if self._next is not None and self._clock>=self._next:
@@ -225,6 +251,7 @@ class Duet:
             result[offset:offset+count]=self.synth.render(count)
             offset+=count;self._clock+=count
         self.snapshot=(self._next is not None,self._active)
+        self._continuing(held)
         self.feedback=(None if self._input is None else self._input[0],
                        () if self._active is None else (self._active,),None,'',self._forecast)
         return self._master(result,master_db)

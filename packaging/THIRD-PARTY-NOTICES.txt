@@ -20,6 +20,7 @@ CFFI and pycparser:
     runtime/Lib/site-packages/cffi-*.dist-info/
     runtime/Lib/site-packages/pycparser-*.dist-info/
 
-MES synthesis and bundled Pantheon references retain their provenance under
-app/PROVENANCE.json, app/reference and app/art. This development preview does
-not grant new public distribution rights for the original application/artwork.
+MESI original software is MIT-licensed: see LICENSE and LICENSING.md.
+Pantheon visual assets and branding have separate terms: PANTHEON-ASSETS.md.
+Dependency licenses above remain unchanged. Provenance is retained under
+app/PROVENANCE.json, app/reference and app/art.

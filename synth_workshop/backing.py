@@ -122,7 +122,7 @@ class Backing:
             self._emit(self.bass,note,max(30,min(78,round(self._velocity*.7))),duration)
         self._index+=1;self._next+=max(1,round(.5*beat))
 
-    def render(self,frames,clock,bpm,held,plan,meter='4/4'):
+    def render(self,frames,clock,bpm,held,plan,meter='4/4',*,deadline=...):
         self._clock=clock
         checked_meter(meter)
         if meter!=self._meter:
@@ -139,10 +139,11 @@ class Backing:
             if self._next is not None:self._next=clock+max(1,round((self._next-clock)*self._bpm/bpm))
             self._bpm=bpm
         beat=SR*60/bpm;result=np.empty((frames,2),np.float32);offset=0
+        if deadline is ...:
+            deadline=None if held or self._last_input is None else self._last_input+round(2*beat)
         while offset<frames:
             if self._chord_off is not None and self._clock>=self._chord_off:self._release_chord()
             if self._bass_off is not None and self._clock>=self._bass_off:self._release_bass()
-            deadline=None if held or self._last_input is None else self._last_input+round(2*beat)
             if (deadline is not None and self._clock>=deadline) or self.settings.density==0:
                 self._next=None;self._release_chord();self._release_bass()
             if self._next is not None and self._clock>=self._next:self._tick(beat,held,plan)

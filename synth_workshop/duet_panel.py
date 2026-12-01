@@ -4,6 +4,7 @@ import tkinter as tk
 from .lore_ui import panel_heading
 from tkinter import ttk
 from .duet import DuetSettings, SCALES, KEYS
+from .continuation import CONTINUATIONS
 from .presets import INSTRUMENTS
 from .duet_examples import duet_examples
 from .piano_roll import note_label
@@ -17,6 +18,7 @@ class DuetPanel:
         self.on_stop=on_stop or (lambda:None)
         self.loading=False;self.settings=DuetSettings()
         self.enabled=tk.StringVar(root,'Off');self.follow=tk.StringVar(root,'My playing')
+        self.continuation=tk.StringVar(root,'Short reply')
         self.instrument=tk.StringVar(root,INSTRUMENTS['key']);self.mode=tk.StringVar(root,self.settings.mode)
         self.key=tk.StringVar(root,'C');self.scale=tk.StringVar(root,self.settings.scale);self.register=tk.StringVar(root,'Below')
         self.values={k:tk.DoubleVar(root,getattr(self.settings,k)) for k in ('density','adventure','output_db','bass_db')}
@@ -42,6 +44,9 @@ class DuetPanel:
         self.choice(route,'Duet',self.enabled,('Off','On'),4)
         self.choice(route,'Follow',self.follow,('My playing','Sequencer'),12)
         self.choice(route,'Mode',self.mode,('Countermelody','Chords & bass'),18)
+        carry=ttk.Frame(frame,style='Card.TFrame');carry.grid(row=8,column=0,sticky='w',pady=8)
+        self.continuation_choice=self.choice(carry,'After input stops',self.continuation,CONTINUATIONS,13)
+        ttk.Label(carry,text='Long replies begin after release. Until Stop needs your first note; STOP always ends it.',style='Hint.TLabel',wraplength=470).pack(side='left')
         ttk.Label(frame,textvariable=self.status,style='CardAccent.TLabel',wraplength=820).grid(row=2,column=0,sticky='w',pady=4)
         ttk.Label(frame,textvariable=self.notes,style='Card.TLabel',wraplength=820).grid(row=3,column=0,sticky='w',pady=4)
         monitor=ttk.Frame(frame,style='Card.TFrame');monitor.grid(row=4,column=0,sticky='w',pady=8)
@@ -98,10 +103,11 @@ class DuetPanel:
                        'Activity changes how often the partner plays. Variation changes its melodic movement. '
                        'Levels ramp immediately; key / voice edits resume the active part.')+
                       '\nMy playing = MIDI and screen keys. Sequencer = the drawn pattern; it never trains your predictor. '
-                      'Pattern edits take effect next loop. Listen is temporary; Stop returns to Together.')
+                      'Pattern edits take effect next loop. Listen is temporary; Stop returns to Together. '
+                      'Long replies use the sequencer meter, or 4/4 for My playing. Generated notes never train the learner.')
 
     def current(self):
-        return replace(self.settings,enabled=self.enabled.get()=='On',mode=self.mode.get(),follow=self.follow.get(),
+        return replace(self.settings,enabled=self.enabled.get()=='On',mode=self.mode.get(),follow=self.follow.get(),continuation=self.continuation.get(),
                        instrument=next(k for k,v in INSTRUMENTS.items() if v==self.instrument.get()),
                        key=KEYS.index(self.key.get()),scale=self.scale.get(),register=self.register.get(),
                        **{k:v.get() for k,v in self.values.items()})
@@ -117,19 +123,20 @@ class DuetPanel:
         try:
             self.settings=settings;self.enabled.set('On' if settings.enabled else 'Off')
             self.mode.set(settings.mode);self.follow.set(settings.follow)
+            self.continuation.set(settings.continuation)
             self.instrument.set(INSTRUMENTS[settings.instrument]);self.key.set(KEYS[settings.key])
             self.scale.set(settings.scale);self.register.set(settings.register)
             for k,v in self.values.items():v.set(getattr(settings,k))
             self._labels()
         finally:self.loading=False
 
-    def update_status(self,snapshot,harmony='',feedback=None,sequence_running=False):
+    def update_status(self,snapshot,harmony='',feedback=None,sequence_running=False,continuing=False):
         active,note=snapshot
         text='Duet off. Play an example, or turn it on and choose what to follow.'
         if self.settings.enabled:
             if self.settings.density==0:text='Activity is zero: the partner is silent.'
             elif active:
-                text='Following '+self.settings.follow.lower()+': '+('chord '+harmony if self.settings.mode=='Chords & bass' and harmony else 'second melody')+'.'
+                text=('Continuing after input / '+self.settings.continuation if continuing else 'Following '+self.settings.follow.lower())+': '+('chord '+harmony if self.settings.mode=='Chords & bass' and harmony else 'second melody')+'.'
             elif self.settings.follow=='Sequencer':text='Waiting for sequencer notes.' if sequence_running else 'Waiting for Play Sequence. Duet does not start it automatically.'
             else:text='Waiting for MIDI / screen keys.'+(' Sequencer is playing, but Follow is set to My playing.' if sequence_running else '')
         if self.status.get()!=text:self.status.set(text)

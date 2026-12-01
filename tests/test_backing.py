@@ -108,10 +108,10 @@ class BackingTests(unittest.TestCase):
         old=duet_sounds()[0].pipeline.to_dict();old['schema_version']=6
         old.pop('drums')
         for field in COMP_DEFAULTS:old['effects'].pop(field)
-        old['duet'].pop('mode');old['duet'].pop('bass_db');old['duet'].pop('follow')
+        old['duet'].pop('continuation');old['duet'].pop('mode');old['duet'].pop('bass_db');old['duet'].pop('follow')
         migrated=Pipeline.from_dict(old)
         self.assertEqual(migrated.duet.mode,'Countermelody');self.assertEqual(migrated.duet.bass_db,-29)
-        self.assertEqual(migrated.to_dict()['schema_version'],11)
+        self.assertEqual(migrated.to_dict()['schema_version'],12)
         old['duet']['mode']='Chords & bass'
         with self.assertRaises(ValueError):Pipeline.from_dict(old)
         for change in ({'mode':[]},{'mode':'other'},{'bass_db':float('nan')},{'bass_db':0}):

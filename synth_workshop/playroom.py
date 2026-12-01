@@ -7,6 +7,7 @@ from tkinter import ttk
 from .presets import INSTRUMENTS, atomic_write
 from .getting_started import starter_pipeline
 from .duet_examples import duet_examples
+from .continuation import CONTINUATIONS
 
 VIEWS = ('Playroom', 'Workshop')
 CHORDS = (('C major', 60, 'Major chord'), ('F major', 65, 'Major chord'),
@@ -43,6 +44,8 @@ class PlayRoom:
         self.action_text = tk.StringVar(root, 'Play a phrase')
         self.connection = tk.StringVar(root, '')
         self.follow_text = tk.StringVar(root, 'Your turn: follow my playing')
+        self.carry_status=tk.StringVar(root,'Waiting for your first note.')
+        self._carry_visible=None
         self.level_text = tk.StringVar(root, '')
 
     def build(self, colors):
@@ -92,13 +95,18 @@ class PlayRoom:
         ttk.Button(actions,text='STOP / Esc',style='Stop.TButton',command=self.app.stop).pack(side='left',padx=(0,8))
         self.follow_button=ttk.Button(actions,text='',textvariable=self.follow_text,command=self.follow_me)
         self.follow_button.pack(side='left'); self.follow_button.pack_forget()
-        chords=ttk.Frame(card,style='Card.TFrame'); chords.grid(row=6,column=0,sticky='w',pady=(0,10))
+        self.carry=ttk.Frame(card,style='Card.TFrame')
+        ttk.Label(self.carry,text='After input stops',style='Card.TLabel').pack(side='left',padx=(0,8))
+        self.carry_choice=ttk.Combobox(self.carry,textvariable=self.app.duet_panel.continuation,values=CONTINUATIONS,state='readonly',width=13)
+        self.carry_choice.pack(side='left',padx=(0,10));self.carry_choice.bind('<<ComboboxSelected>>',lambda event:self.app.duet_panel.changed())
+        ttk.Label(self.carry,textvariable=self.carry_status,style='Hint.TLabel',wraplength=370).pack(side='left')
+        chords=ttk.Frame(card,style='Card.TFrame'); chords.grid(row=7,column=0,sticky='w',pady=(0,10))
         ttk.Label(chords,text='Try a chord',style='Card.TLabel').pack(side='left',padx=(0,8))
         self.chord_buttons=[]
         for label,note,shape in CHORDS:
             button=ttk.Button(chords,text=label,command=lambda note=note,shape=shape:self.chord(note,shape))
             button.pack(side='left',padx=3); self.chord_buttons.append(button)
-        shape=ttk.Frame(card,style='Card.TFrame'); shape.grid(row=7,column=0,sticky='ew',pady=4); shape.columnconfigure(1,weight=1)
+        shape=ttk.Frame(card,style='Card.TFrame'); shape.grid(row=8,column=0,sticky='ew',pady=4); shape.columnconfigure(1,weight=1)
         ttk.Label(shape,text='Instrument level',style='Card.TLabel').grid(row=0,column=0,sticky='w',padx=(0,8))
         ttk.Scale(shape,from_=-48,to=-6,variable=self.app.values['output_db'],command=lambda value:self.app.control_changed('output_db')).grid(row=0,column=1,sticky='ew')
         ttk.Label(shape,textvariable=self.level_text,style='Card.TLabel',width=9).grid(row=0,column=2,padx=(8,0))
@@ -107,15 +115,15 @@ class PlayRoom:
         self.awesome.grid(row=1,column=0,columnspan=2,sticky='w',pady=5)
         self.undo=ttk.Button(shape,text='Undo Awesome',command=self.app.undo_awesome)
         self.undo.grid(row=1,column=2)
-        ttk.Label(card,text='Make Awesome changes the effects. Play again to hear it; Undo brings them back.',style='Hint.TLabel',wraplength=740).grid(row=8,column=0,sticky='w')
-        keep=ttk.Frame(card,style='Card.TFrame'); keep.grid(row=9,column=0,sticky='w',pady=(12,8))
+        ttk.Label(card,text='Make Awesome changes the effects. Play again to hear it; Undo brings them back.',style='Hint.TLabel',wraplength=740).grid(row=9,column=0,sticky='w')
+        keep=ttk.Frame(card,style='Card.TFrame'); keep.grid(row=10,column=0,sticky='w',pady=(12,8))
         for title,command in (('Save my sound...',self.app.save_pipeline),('Load sound...',self.load),('Undo setup change',self.restore),('Open full workshop',lambda:self.app.set_workspace('Workshop'))):
             button=ttk.Button(keep,text=title,command=command)
             button.pack(side='left',padx=(0,8))
             if title=='Undo setup change':self.restore_button=button
-        ttk.Label(card,text='Save my sound keeps your instrument, effects and patterns. Audio export is in Full workshop.',style='Hint.TLabel',wraplength=740).grid(row=10,column=0,sticky='w',pady=4)
-        ttk.Label(card,textvariable=self.connection,style='Hint.TLabel',wraplength=740).grid(row=11,column=0,sticky='w',pady=4)
-        ttk.Button(card,text='No sound? / Connect a keyboard',command=self.toggle_help).grid(row=12,column=0,sticky='w')
+        ttk.Label(card,text='Save my sound keeps your instrument, effects and patterns. Audio export is in Full workshop.',style='Hint.TLabel',wraplength=740).grid(row=11,column=0,sticky='w',pady=4)
+        ttk.Label(card,textvariable=self.connection,style='Hint.TLabel',wraplength=740).grid(row=12,column=0,sticky='w',pady=4)
+        ttk.Button(card,text='No sound? / Connect a keyboard',command=self.toggle_help).grid(row=13,column=0,sticky='w')
         self.help=ttk.Frame(card,style='Card.TFrame')
         ttk.Label(self.help,text='1. Press a Play button or a piano key. Setup buttons are silent.\n2. Check your speakers/headphones and the instrument level.\n3. Open Sound & MIDI settings to choose an output or reconnect your USB controller.\nNo controller is required. STOP clears notes and leaves MIDI ready.',style='Hint.TLabel',wraplength=740).pack(anchor='w')
         ttk.Button(self.help,text='Open Sound & MIDI settings',command=lambda:self.app.show_page('midi')).pack(anchor='w',pady=6)
@@ -189,7 +197,7 @@ class PlayRoom:
     def toggle_help(self):
         self.help_visible=not self.help_visible
         if self.help_visible:
-            self.help.grid(row=13,column=0,sticky='ew',pady=8)
+            self.help.grid(row=14,column=0,sticky='ew',pady=8)
             self.root.after_idle(lambda:self.canvas.yview_moveto(1))
         else:self.help.grid_remove()
 
@@ -199,6 +207,13 @@ class PlayRoom:
         self.restore_button.configure(state='normal' if getattr(self.app,'_recovery_sound',None) is not None else 'disabled')
         self.level_text.set(f"{self.app.values['output_db'].get():.1f} dB")
         live=self.app.live
+        visible=live.duet_settings.enabled
+        if visible!=self._carry_visible:
+            self.carry.grid(row=6,column=0,sticky='w',pady=(0,8)) if visible else self.carry.grid_remove()
+            self._carry_visible=visible
+        active=live.runtime.duet.snapshot[0]
+        carry=('Continuing / '+live.duet_settings.continuation+'. STOP ends it.' if live.runtime.duet.continuing else 'Following your notes.' if active else 'Waiting for notes. Choosing a reply never starts playback.')
+        if self.carry_status.get()!=carry:self.carry_status.set(carry)
         midi=('Keyboard: '+live.input_name.get()) if live.input is not None else 'No MIDI keyboard connected; the on-screen piano is ready.'
         text=midi+' Output: '+live.output_name.get()+'.'
         if self.connection.get()!=text:self.connection.set(text)

@@ -753,7 +753,7 @@ class Workshop:
         routing,detail=performance_summary(sequence=live.sequencer.snapshot[0],drums=live.drums.snapshot[0],
             arp_enabled=live.arp_on,arp_active=live.arp_on and live.runtime._arp_origin is not None,
             duet=live.duet_settings,partner_active=live.runtime.duet.snapshot[0],audition=self.duet_panel.audition.get(),
-            settings=live.generative_settings,transitions=snapshot.transitions,fx_enabled=live.effective_effects.enabled,midi_connected=live.input is not None)
+            settings=live.generative_settings,transitions=snapshot.transitions,fx_enabled=live.effective_effects.enabled,midi_connected=live.input is not None,continuing=live.runtime.duet.continuing)
         if self.performance_status.get()!=routing:self.performance_status.set(routing)
         text=routing+'\n'+detail
         if panel.now.get()!=text:panel.now.set(text)
@@ -1401,7 +1401,7 @@ class Workshop:
         self.generative_panel.update_status(self.live.generative.snapshot())
         self.sequence_panel.update_status(self.live.sequencer.snapshot,self.live.sequencer.playing_steps)
         self.duet_panel.update_status(self.live.runtime.duet.snapshot,self.live.runtime.duet.backing.harmony_label,
-                                      self.live.runtime.duet.feedback,self.live.sequencer.snapshot[0])
+                                      self.live.runtime.duet.feedback,self.live.sequencer.snapshot[0],self.live.runtime.duet.continuing)
         self.duet_panel.prediction.set('On' if self.live.generative_settings.predictive else 'Off')
         self._sync_pedal()
         self._update_performance_status()

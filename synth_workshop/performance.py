@@ -8,6 +8,7 @@ from .midi_runtime import ArpSettings, MidiRuntime, make_arp_events
 from .effects import FXSettings, StereoEffects
 from .sequencer import SequencePattern, Sequencer, sequence_events, checked_tempo
 from .duet import DuetSettings
+from .continuation import reply_beats
 from .drums import DrumPattern,DrumMachine
 
 if TYPE_CHECKING:
@@ -67,6 +68,13 @@ class EffectPerformance:
         return self.source.midi_events() if isinstance(self.source, (ArpPerformance, SequencePerformance, DuetPerformance)) else self.source
 
 
+def _reply_end(settings, music, bpm, meter='4/4', cap=None):
+    """Finite export window. Until Stop renders four bars, never an endless file."""
+    if settings is None or not settings.enabled or settings.continuation=='Short reply':return None
+    end=music+round(reply_beats(settings.continuation,meter,export=True)*60/bpm*SR)
+    return min(end,cap) if cap is not None else end
+
+
 def render_performance(preset, events, cancel=None):
     if isinstance(events, EffectPerformance):
         original = render_performance(preset, events.source, cancel)
@@ -108,10 +116,14 @@ def render_performance(preset, events, cancel=None):
             if melody.duet is not None:runtime.set_duet(melody.duet)
             runtime.set_prediction(melody.prediction)
         clock_pattern=melody.pattern if melody is not None else events.pattern.clock_pattern()
-        music=clock_pattern.boundary(len(clock_pattern.steps),bpm);frames=music+5*SR
+        music=clock_pattern.boundary(len(clock_pattern.steps),bpm)
+        reply_end=_reply_end(melody.duet,music,bpm,clock_pattern.meter) if melody is not None else None
+        frames=(reply_end if reply_end is not None else music)+5*SR
         audio=np.zeros((frames,2),np.float32)
-        for begin,end in ((0,music),(music,frames)):
-            if begin:drums.finish() # Stop new hits; let one-shot tails finish.
+        ranges=((0,music),(music,frames)) if reply_end is None else ((0,music),(music,reply_end),(reply_end,frames))
+        for begin,end in ranges:
+            if begin==music:drums.finish() # Stop new hits; let one-shot tails finish.
+            if begin==reply_end and runtime is not None:runtime.duet.panic(release=True)
             for offset in range(begin,end,512):
                 cancel_check(cancel);count=min(512,end-offset)
                 block=drums.render(count)
@@ -132,7 +144,8 @@ def render_performance(preset, events, cancel=None):
         timeline.sort()
         end=timeline[-1][0]
         if end>24*SR:raise ValueError('Duet preview melody must fit within 24 seconds.')
-        frames=min(30*SR,end+round(2*60/bpm*SR)+5*SR)
+        reply_end=_reply_end(events.settings,end,bpm,cap=25*SR)
+        frames=reply_end+5*SR if reply_end is not None else min(30*SR,end+round(2*60/bpm*SR)+5*SR)
         runtime=MidiRuntime(preset)
         runtime.set_arp(ArpSettings(bpm=bpm))
         runtime.set_duet(events.settings)
@@ -141,11 +154,13 @@ def render_performance(preset, events, cancel=None):
         offset=index=0
         while offset<frames:
             cancel_check(cancel)
+            if offset==reply_end:runtime.duet.panic(release=True)
             while index<len(timeline) and timeline[index][0]<=offset:
                 when,on,note,velocity=timeline[index]
                 runtime.submit_message((0x90 if on else 0x80)|(note<<8)|(velocity<<16))
                 index+=1
             count=min(512,frames-offset)
+            if reply_end is not None and offset<reply_end:count=min(count,reply_end-offset)
             if index<len(timeline):count=min(count,timeline[index][0]-offset)
             audio[offset:offset+count]=runtime.render(count)
             offset+=count
@@ -156,7 +171,9 @@ def render_performance(preset, events, cancel=None):
         bpm = checked_tempo(events.bpm)
         sequencer = Sequencer(preset)
         sequencer.play(events.pattern,bpm,loop=False)
-        frames = events.pattern.boundary(len(events.pattern.steps),bpm)+5*SR
+        music=events.pattern.boundary(len(events.pattern.steps),bpm)
+        reply_end=_reply_end(events.duet,music,bpm,events.pattern.meter)
+        frames=(reply_end if reply_end is not None else music)+5*SR
         runtime=None
         if events.duet is not None:
             runtime=MidiRuntime(preset)
@@ -164,11 +181,14 @@ def render_performance(preset, events, cancel=None):
             runtime.set_duet(events.duet)
             runtime.set_prediction(events.prediction)
         audio = np.empty((frames,2),np.float32)
-        for offset in range(0,frames,512):
-            cancel_check(cancel)
-            count = min(512,frames-offset)
-            audio[offset:offset+count] = (runtime.render(count,sequencer=sequencer,audition=events.audition)
-                                          if runtime is not None else sequencer.render(count))
+        ranges=((0,frames),) if reply_end is None else ((0,reply_end),(reply_end,frames))
+        for begin,end in ranges:
+            if begin==reply_end and runtime is not None:runtime.duet.panic(release=True)
+            for offset in range(begin,end,512):
+                cancel_check(cancel)
+                count = min(512,end-offset)
+                audio[offset:offset+count] = (runtime.render(count,sequencer=sequencer,audition=events.audition)
+                                              if runtime is not None else sequencer.render(count))
         audio[-2400:] *= np.linspace(1,0,2400,dtype=np.float32)[:,None]
         peak=float(np.max(np.abs(audio)))
         return RenderResult(audio,20*math.log10(max(peak,1e-12)),0.)

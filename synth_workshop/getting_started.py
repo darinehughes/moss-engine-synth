@@ -29,13 +29,13 @@ def starter_pipeline(path):
 
 
 def performance_summary(*, sequence, drums, arp_enabled, arp_active, duet, partner_active,
-                        audition, settings, transitions, fx_enabled, midi_connected):
+                        audition, settings, transitions, fx_enabled, midi_connected, continuing=False):
     """Only observed running flags count as running; an enabled module can wait."""
     parts=[f'Drums: {"running" if drums else "stopped"}',f'Sequence: {"running" if sequence else "stopped"}',
            'Arp: '+('running' if arp_active else 'waiting' if arp_enabled else 'off')]
     if duet.enabled:
         source='sequence' if duet.follow=='Sequencer' else 'your playing'
-        parts.append('Duet: '+('responding' if partner_active else 'waiting')+' / '+source)
+        parts.append('Duet: '+('continuing' if continuing and partner_active else 'responding' if partner_active else 'waiting')+' / '+source)
     else:parts.append('Duet: off')
     routing=' | '.join(parts)
     if audition!='Together':routing+=' | Listen: '+audition

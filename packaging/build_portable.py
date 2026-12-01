@@ -150,7 +150,7 @@ def assemble(destination, launcher):
     (runtime / 'python312._pth').write_text('.\nLib\nDLLs\nLib/site-packages\n../app\n', encoding='utf-8')
     for directory in APP_DIRECTORIES:
         copy_tree(APP_ROOT / directory, application / directory)
-    for name in ('mes.py', 'PROVENANCE.json'):
+    for name in ('mes.py', 'PROVENANCE.json', 'LICENSE', 'LICENSING.md', 'PANTHEON-ASSETS.md'):
         copy_file(APP_ROOT / name, application / name)
     sanitize_packaged_provenance(application)
     copy_file(launcher, destination / 'Moss Engine Synth.exe')
@@ -167,6 +167,8 @@ def assemble(destination, launcher):
                   'isolation': 'python312._pth without import site; launcher uses -I -B',
                   'personal_data_copied': False, 'installer': False, 'vst_plugin': False}
     (destination / 'BUNDLED-RUNTIME.json').write_text(json.dumps(provenance, indent=2) + '\n', encoding='utf-8')
+    for name in ('LICENSE', 'LICENSING.md', 'PANTHEON-ASSETS.md'):
+        copy_file(APP_ROOT / name, destination / name)
     copy_file(APP_ROOT / 'packaging/PORTABLE-START.txt', destination / 'START HERE.txt')
     copy_file(APP_ROOT / 'packaging/THIRD-PARTY-NOTICES.txt', destination / 'THIRD-PARTY-NOTICES.txt')
     manifest = {file.relative_to(destination).as_posix(): hashlib.sha256(file.read_bytes()).hexdigest()

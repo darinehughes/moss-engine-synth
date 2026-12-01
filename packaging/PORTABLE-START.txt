@@ -1,3 +1,13 @@
+COMPANION CONTINUATION / 0.21.0
+
+In Hearth Playroom: Meet your duet > Your turn > After input stops > Until Stop.
+Play a phrase, then release the keys and let the companion carry on. New notes
+steer it again. STOP / Escape always ends it. Short reply remains the default;
+1 bar and 4 bars provide finite replies. Full workshop > Duet has the same control.
+New complete sounds use schema 12; earlier sounds load with their old behavior.
+Code is MIT-licensed; art/branding have separate terms. See LICENSE,
+LICENSING.md, PANTHEON-ASSETS.md and WHAT IS NEW.md.
+
 HEARTH PLAYROOM / 0.20.0
 
 New installations open in Hearth Playroom. Press Play a phrase, click the piano,
