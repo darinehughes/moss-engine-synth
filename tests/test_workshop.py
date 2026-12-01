@@ -332,7 +332,8 @@ class HeadlessUIWiringTests(unittest.TestCase):
             from synth_workshop.first_light import first_light_presets
             self.assertEqual(workshop.pipeline_snapshot(), first_light_presets()[0].pipeline)
             self.assertIsNone(workshop.live.output)
-            self.assertFalse(workshop.live.arp_on or workshop.live.duet_settings.enabled)
+            self.assertFalse(workshop.live.arp_on)
+            self.assertTrue(workshop.live.duet_settings.enabled)
             self.assertFalse(workshop.sound_library.directory.exists())
             for variable, value in ((workshop.bpm, '110'), (workshop.live.arp_enabled, 'On'),
                                     (workshop.live.division, '1/16'), (workshop.live.direction, 'Down'),

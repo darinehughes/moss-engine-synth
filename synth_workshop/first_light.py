@@ -1,7 +1,7 @@
 """The opening listening collection: original, editable, silent-load sounds.
 
-No samples or hidden layers. Each is a complete ordinary Pipeline; the first
-four follow exactly the player's notes. Companion presets name their harmony.
+No samples or hidden layers. Each is a complete ordinary Pipeline combining
+pedals, atmosphere and a responsive companion or predictive arpeggiator.
 """
 from dataclasses import replace
 from .performance_scenes import PerformanceScene, performance_scenes
@@ -9,6 +9,7 @@ from .presets import factory
 from .effects import FXSettings
 from .duet import DuetSettings
 from .sequencer import SequencePattern, Step
+from .factory_sounds import _contour_model
 
 
 def first_light_presets():
@@ -55,8 +56,57 @@ def first_light_presets():
             effects=fx,duet=duet,sequence=sequence,
             generative=replace(base.generative,predictive=role is not None,arp_influence=.5,surprise=.12),
             arp=replace(base.arp,bpm=80))
-        tip=('Play any notes. Leave a little space.' if role is None else
-             'Play in C major; pause to hear the companion.' if role=='Answer me' else
-             'Play in C major; soft keys and bass support your melody.')
+        pipeline, mood, tip = _performance_recipe(index, pipeline)
         result.append(PerformanceScene(name,mood,tip,pipeline))
     return tuple(result)
+
+
+def _performance_recipe(index, p):
+    """The finished rack, including its musical behavior, recalls as one sound."""
+    # Each personality has its own rhythmic relationship and companion voice.
+    # Modest parallel drive/compression give the dry onset character before the
+    # slower reverse, bloom and echo returns become audible.
+    specs = (
+        ('Keys / celestial pad / cascading halo', 'pad', 'Support me', 76,
+         dict(reverb=.58,decay_seconds=6.8,delay=.34,feedback=.48,tone_hz=5400,
+              bloom=.78,reverse=.64,prism=.78,drift=.50,mist=.16,
+              fuzz_mix=.16,fuzz_drive=.38,tremolo_depth=.18,echo_pattern='cascade')),
+        ('Velvet pad / glass fireflies / breathing tide', 'glass', 'Together', 68,
+         dict(reverb=.60,decay_seconds=7.6,delay=.30,feedback=.54,tone_hz=3900,
+              bloom=.90,reverse=.78,prism=.55,drift=.72,mist=.25,
+              fuzz_mix=.20,fuzz_drive=.42,tremolo_depth=.32,echo_pattern='orbit')),
+        ('Predictive glass / two-octave constellation', None, 'Together', 108,
+         dict(reverb=.46,decay_seconds=4.8,delay=.42,feedback=.52,tone_hz=7200,
+              bloom=.55,reverse=.42,prism=.94,drift=.65,mist=.08,
+              fuzz_mix=.14,fuzz_drive=.30,tremolo_depth=.28,echo_pattern='scatter')),
+        ('Predictive strings / submerged dub current', None, 'Together', 84,
+         dict(reverb=.58,decay_seconds=7.2,delay=.44,feedback=.61,tone_hz=2700,
+              bloom=.78,reverse=.94,prism=.64,drift=.70,mist=.22,
+              fuzz_mix=.42,fuzz_drive=.60,tremolo_depth=.38,echo_pattern='dub')),
+        ('Reed / answering strings / reverse mirage', 'pluck', 'Answer me', 88,
+         dict(reverb=.52,decay_seconds=5.8,delay=.36,feedback=.48,tone_hz=4800,
+              bloom=.66,reverse=.82,prism=.58,drift=.56,mist=.14,
+              fuzz_mix=.25,fuzz_drive=.48,tremolo_depth=.24,echo_pattern='orbit')),
+        ('Wood / keys and bass / warm pulsing garden', 'key', 'Build with me', 96,
+         dict(reverb=.46,decay_seconds=4.6,delay=.34,feedback=.44,tone_hz=4600,
+              bloom=.56,reverse=.46,prism=.54,drift=.46,mist=.10,
+              fuzz_mix=.32,fuzz_drive=.52,tremolo_depth=.30,echo_pattern='cascade')),
+    )
+    mood,partner,behavior,bpm,fx=specs[index]
+    effects=replace(p.effects,**fx,stereo_spread=.96,delay_duck=.28,
+        delay_ms=60000/bpm*.75,delay_right_ratio=1.5,delay_crossfeed=.32,
+        tremolo_hz=bpm/120,tremolo_stereo=.85,fuzz_tone_hz=3600,fuzz_level_db=-12,
+        comp_mix=.50,comp_threshold_db=-32,comp_ratio=2.5,comp_attack_ms=18,
+        comp_release_ms=260,comp_makeup_db=2)
+    arp=replace(p.arp,enabled=partner is None,bpm=bpm,octaves=2,gate=.68,
+                division='1/8',latch=False)
+    duet=replace(p.duet,enabled=partner is not None,instrument=partner or 'key',
+        behavior=behavior,mode='Chords & bass' if behavior in ('Support me','Build with me') else 'Countermelody',
+        register='Above' if index in (1,4) else 'Below',density=.82,
+        output_db=-23,bass_db=-30,continuation='1 bar',adventure=.25)
+    gen=replace(p.generative,adaptive=True,predictive=True,predictive_fx=True,
+                fx_influence=.70,arp_influence=.85,surprise=.20,seed=3200+index)
+    model=_contour_model(((0,1.),(7,.5),(-3,.5),(-4,2.)))
+    tip=('Hold any key or chord; change notes to steer the pattern.' if partner is None else
+         'Play in C major. A companion joins you; leave gaps to hear the space.')
+    return replace(p,effects=effects,arp=arp,duet=duet,generative=gen,model=model),mood,tip

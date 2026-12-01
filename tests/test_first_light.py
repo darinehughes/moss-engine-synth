@@ -11,7 +11,7 @@ from synth_workshop.factory_sounds import factory_sounds
 
 def play(scene, velocity, frames=24000):
     p=scene.pipeline
-    runtime=MidiRuntime(p.instrument);runtime.set_duet(p.duet)
+    runtime=MidiRuntime(p.instrument);runtime.set_duet(p.duet);runtime.set_arp(p.arp)
     fx=StereoEffects(p.effects)
     assert not fx.process(runtime.render(512)).any()
     runtime.submit_message(0x90 | (60<<8) | (velocity<<16))
@@ -24,9 +24,12 @@ class FirstLightTests(unittest.TestCase):
         self.assertEqual(len({s.name for s in scenes}),6)
         for scene in scenes:
             self.assertEqual(Pipeline.from_dict(scene.pipeline.to_dict()),scene.pipeline)
-            self.assertFalse(scene.pipeline.arp.enabled)
-        self.assertTrue(all(not s.pipeline.duet.enabled for s in scenes[:4]))
-        self.assertTrue(all(s.pipeline.duet.enabled for s in scenes[4:]))
+            self.assertTrue(scene.pipeline.arp.enabled or scene.pipeline.duet.enabled)
+            self.assertTrue(scene.pipeline.generative.adaptive and scene.pipeline.generative.predictive_fx)
+            self.assertGreater(scene.pipeline.effects.fuzz_mix,0)
+            self.assertGreater(scene.pipeline.effects.tremolo_depth,0)
+            self.assertGreater(scene.pipeline.effects.comp_mix,0)
+            self.assertFalse(scene.pipeline.arp.latch)
         self.assertEqual(factory_sounds()[0].pipeline.instrument,factory())
 
     def test_first_key_is_audible_without_waiting_for_companion(self):
@@ -46,3 +49,27 @@ class FirstLightTests(unittest.TestCase):
                 block=fx.process(r.render(512))
                 self.assertTrue(np.isfinite(block).all())
                 self.assertLessEqual(abs(block).max(),.501188)
+
+    def test_full_rack_is_audibly_different_from_bare_lead_and_stop_clears_it(self):
+        from synth_workshop.generative import GenerativeController
+        for scene in first_light_presets():
+            p=scene.pipeline;gen=GenerativeController(threaded=False)
+            self.addCleanup(gen.close)
+            gen.import_model(p.model);gen.configure(p.generative,p.effects,p.arp.bpm,p.arp.division)
+            r=MidiRuntime(p.instrument,on_note=gen.observe,on_advance=gen.advance)
+            r.set_arp(p.arp);r.set_duet(p.duet)
+            dry=MidiRuntime(p.instrument);fx=StereoEffects(p.effects)
+            self.assertFalse(fx.process(r.render(512)).any())
+            dry.render(512)
+            for runtime in (r,dry):runtime.submit_message(0x90 | 60<<8 | 90<<16)
+            full=[];bare=[]
+            for i in range(240):
+                if i%5==0:
+                    state=gen.process_pending();r.set_prediction(state.plan);fx.set_settings(state.effective_fx)
+                full.append(fx.process(r.render(512)));bare.append(dry.render(512))
+            full=np.concatenate(full);bare=np.concatenate(bare)
+            self.assertGreater(np.linalg.norm(full-bare)/np.linalg.norm(bare),.35,scene.name)
+            self.assertTrue(np.isfinite(full).all())
+            self.assertLessEqual(abs(full).max(),.501188)
+            r.panic();fx.reset()
+            self.assertFalse(fx.process(r.render(512)).any(),scene.name)

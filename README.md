@@ -13,9 +13,10 @@ the game's worlds, saves or assets.
 
 **[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.30.0](MIDI-LANTERN-0.30.0.md)**
 
-Current development: [First Light opening presets](FIRST-LIGHT-0.31.0.md). Six new
-sounds lead the front-page Presets list; Hearth First Light loads on startup.
-Listening acceptance is pending; the latest published release remains 0.30.
+Current development: [Complete performance presets](PERFORMANCE-PRESETS-0.32.0.md).
+Six opening sounds combine full effect racks with companions or predictive arps.
+Hearth First Light loads on startup. Listening acceptance is pending; the latest
+published release remains 0.30.
 
 ## Start making music
 
