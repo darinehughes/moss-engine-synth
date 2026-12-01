@@ -13,11 +13,15 @@ the game's worlds, saves or assets.
 
 **[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.30.0](MIDI-LANTERN-0.30.0.md)**
 
-Current development: [Song Gardens, 0.35.0](SONG-GARDENS-0.35.0.md).
+Current development: [Growing drums and listening level, 0.36.0](GROWING-DRUMS-0.36.0.md).
 Play one note and let an arrangement grow: open chords, a bassline, melodic
 figures and deep effects. Three new complete presets lead the Play page, with
-a visible growth stage and Volume beside the keyboard. The Pantheon artwork,
+a visible growth stage, developing drums and a final listening Volume beside the keyboard. The Pantheon artwork,
 raised pedals and safe scrolling remain. The latest published release remains 0.30.
+
+The 21 performance presets now include +12 dB of final listening gain. Return
+your audio system to its normal listening level before trying the new build.
+Volume works after the effects, with a stereo-linked peak guard.
 
 ## Start making music
 
@@ -32,6 +36,7 @@ twenty-one complete musical starting points; the previous eighteen remain.
 The default **Hearth Unfolding** grows from a single note through **Seed, Roots,
 Bloom and Breathe**. Play in C major, then add notes to steer it. **Moss Moon
 Waltz** dances in 3/4; **Lanterns Below** explores C minor in 6/8.
+The matching drums grow and pull back with them; **Drums grow** switches that layer off.
 These three continue after release until **STOP / Esc**. Click **Keeps growing /
 until Stop** for a shorter four-bar reply. Browsing is silent; **Hear preset**
 starts a single-note demonstration. Open **Atmosphere & companion** for more

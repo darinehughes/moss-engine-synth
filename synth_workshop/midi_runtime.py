@@ -17,7 +17,7 @@ DIRECTIONS = ('Up', 'Down', 'Up & down', 'As played')
 PARAMETERS = tuple(BOUNDS)
 HOLD_TARGET = 'hold_space'
 MAPPING_TARGETS = (*PARAMETERS, HOLD_TARGET)
-CONFIG_COMMANDS = frozenset(('preset', 'arp', 'prediction', 'duet', 'audition', 'channel', 'mappings', 'clear_mapping'))
+CONFIG_COMMANDS = frozenset(('preset', 'arp', 'prediction', 'duet', 'garden_pattern', 'audition', 'channel', 'mappings', 'clear_mapping'))
 MAX_BLOCK_FRAMES = 16384
 
 
@@ -262,6 +262,11 @@ class MidiRuntime:
         if not isinstance(settings, DuetSettings):
             raise ValueError('Expected duet settings.')
         return self._enqueue('duet', settings)
+
+    def set_garden_pattern(self,pattern):
+        from .drums import DrumPattern
+        if not isinstance(pattern,DrumPattern):raise ValueError('Expected a drum pattern.')
+        return self._enqueue('garden_pattern',pattern)
 
     def _human_onset(self, note, velocity):
         if self.duet.settings.follow=='My playing':self.duet.observe(note, velocity, self._clock)
@@ -573,6 +578,8 @@ class MidiRuntime:
                     if held:
                         (channel,note),(velocity,order)=max(held.items(),key=lambda item:item[1][1])
                         self.duet.observe(note,velocity,self._clock)
+            elif kind == 'garden_pattern':
+                self.duet.backing.rhythm.configure(values[0])
             elif kind == 'channel':
                 if self._channel != values[0]:
                     self._panic_now()

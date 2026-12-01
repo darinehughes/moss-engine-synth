@@ -87,7 +87,7 @@ class DrumPanel:
         if pattern==self.pattern:return
         self.history=(self.history+[self.pattern])[-32:];self.redo_stack.clear();self.apply(pattern,clear_history=False)
 
-    def load(self):self.change(self.library[self.choice.get()])
+    def load(self):self.change(replace(self.library[self.choice.get()],grow=self.pattern.grow))
     def clear(self):self.change(replace(self.pattern,tracks=tuple((0,)*len(row) for row in self.pattern.tracks)))
 
     def change_meter(self):

@@ -107,13 +107,13 @@ class BackingTests(unittest.TestCase):
         self.assertFalse(chord.active or bass.active or backing.snapshot[0])
 
     def test_pipeline_v6_upgrade_strictness_and_new_ui_recall(self):
-        old=duet_sounds()[0].pipeline.to_dict();old['schema_version']=6
+        old=duet_sounds()[0].pipeline.to_dict();old['schema_version']=6; old.pop('output_gain_db',None)
         old.pop('drums')
         for field in COMP_DEFAULTS | (_DREAM_DEFAULTS | _PLAYFUL_DEFAULTS):old['effects'].pop(field)
         old['duet'].pop('continuation');old['duet'].pop('behavior');old['duet'].pop('meter');old['duet'].pop('mode');old['duet'].pop('bass_db');old['duet'].pop('follow')
         migrated=Pipeline.from_dict(old)
         self.assertEqual(migrated.duet.mode,'Countermelody');self.assertEqual(migrated.duet.bass_db,-29)
-        self.assertEqual(migrated.to_dict()['schema_version'],15)
+        self.assertEqual(migrated.to_dict()['schema_version'],16)
         old['duet']['mode']='Chords & bass'
         with self.assertRaises(ValueError):Pipeline.from_dict(old)
         for change in ({'mode':[]},{'mode':'other'},{'bass_db':float('nan')},{'bass_db':0}):

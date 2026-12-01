@@ -114,7 +114,7 @@ class CompressorRecallTests(TestCase):
 
     def test_v9_sound_migration_and_new_pipeline_roundtrip(self):
         sound=factory_sounds()[0].pipeline
-        old=sound.to_dict();old['schema_version']=9;old['duet'].pop('continuation');old['duet'].pop('behavior');old['duet'].pop('meter')
+        old=sound.to_dict();old['schema_version']=9; old.pop('output_gain_db',None);old['duet'].pop('continuation');old['duet'].pop('behavior');old['duet'].pop('meter')
         old.pop('drums')
         for name in DEFAULTS | (_DREAM_DEFAULTS | _PLAYFUL_DEFAULTS):old['effects'].pop(name)
         self.assertEqual(Pipeline.from_dict(old),sound)
@@ -123,7 +123,7 @@ class CompressorRecallTests(TestCase):
             with TemporaryDirectory() as data:
                 path=Path(data)/'sound.json';save_pipeline(path,current)
                 self.assertEqual(load_pipeline(path),current)
-                self.assertEqual(current.to_dict()['schema_version'],15)
+                self.assertEqual(current.to_dict()['schema_version'],16)
 
     def test_panel_recipe_footswitch_meter_and_fx_file_roundtrip(self):
         panel=EffectsPanel(tk.Tcl(),Mock(),Mock());panel.loading=False

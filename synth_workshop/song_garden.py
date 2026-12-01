@@ -68,6 +68,7 @@ def tick(b,beat,held,plan):
     groups=checked_meter(b._meter).bass_groups
     ticks=sum(groups);position=b._index%ticks;bar=b._index//ticks
     stage=stage_for(bar);b.song_stage=STAGES[stage]
+    b.rhythm.tick(b,beat)
     new_input=b._source_revision!=b._voiced_revision
     refresh=b._refresh or (position%2==0 and new_input)
     if position==0 or refresh:

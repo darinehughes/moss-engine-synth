@@ -264,7 +264,7 @@ class PlayRoom:
         self.restore_button.configure(state='normal' if getattr(self.app,'_recovery_sound',None) is not None else 'disabled')
         self.performance.refresh()
         self.soundscapes.refresh()
-        self.level_text.set(f"{10**((self.app.values['output_db'].get()+6)/20)*100:.0f}%")
+        self.level_text.set(f"{10**((self.app.listening_level.get()-12)/20)*100:.0f}%")
         live=self.app.live
         visible=live.duet_settings.enabled and getattr(self,'tools_visible',True)
         if visible!=self._carry_visible:

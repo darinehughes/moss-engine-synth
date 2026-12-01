@@ -19,6 +19,8 @@ NAMES=('C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B')
 class Backing:
     def __init__(self,synth,settings,on_generated=None,bass=None):
         from .song_garden import tick,release_figures
+        from .garden_rhythm import GardenRhythm
+        self.rhythm=GardenRhythm()
         self._song_tick,self._release_figures=tick,release_figures
         self.synth=synth;self.settings=settings;self.on_generated=on_generated
         self.bass=bass if bass is not None else RealtimeSynth(self._bass_preset(),max_voices=4)
@@ -33,6 +35,7 @@ class Backing:
         self.settings=settings;self.bass.set_preset(self._bass_preset())
 
     def panic(self,release=False):
+        self.rhythm.panic()
         if release:self.bass.all_notes_off()
         else:self.bass.panic()
         self.phrase.clear();self._refresh=False;self.forecast=None
@@ -148,6 +151,7 @@ class Backing:
         self._clock=clock
         checked_meter(meter)
         if meter!=self._meter:
+            self.rhythm.finish()
             self._meter=meter;self._index=0
             if self._next is not None:self._next=clock
         if plan is not self._plan:
@@ -158,6 +162,7 @@ class Backing:
                 if self._next is not None:self._refresh=True
             self._plan=plan
         if bpm!=self._bpm:
+            self.rhythm.tempo(clock,self._bpm,bpm)
             if self._next is not None:self._next=clock+max(1,round((self._next-clock)*self._bpm/bpm))
             self._bpm=bpm
         beat=SR*60/bpm;result=np.empty((frames,2),np.float32);offset=0
@@ -169,14 +174,18 @@ class Backing:
             if self._chord_off is not None and self._clock>=self._chord_off:self._release_chord()
             if self._bass_off is not None and self._clock>=self._bass_off:self._release_bass()
             if (deadline is not None and self._clock>=deadline) or self.settings.density==0:
+                self.rhythm.finish()
                 self._next=None;self._release_chord();self._release_bass()
                 if self._song_notes:
                     self._release_figures(self)
             if self._next is not None and self._clock>=self._next:self._tick(beat,held,plan)
+            self.rhythm.due(self._clock)
             count=frames-offset
-            for boundary in (self._next,self._chord_off,self._bass_off,deadline,*self._song_notes.values()):
+            for boundary in (self._next,self._chord_off,self._bass_off,deadline,self.rhythm.next,*self._song_notes.values()):
                 if boundary is not None and boundary>self._clock:count=min(count,boundary-self._clock)
             result[offset:offset+count]=self.synth.render(count)+self.bass.render(count)
+            drums=self.rhythm.render(count)
+            if drums is not None:result[offset:offset+count]+=drums
             self._clock+=count;offset+=count
         self.snapshot=(self._next is not None,self._voicing[0] if self._voicing else self._bass_note)
         return result

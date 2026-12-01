@@ -137,7 +137,7 @@ class DuetTests(unittest.TestCase):
         with TemporaryDirectory() as folder:
             path=Path(folder)/'duet.json';save_pipeline(path,sound)
             self.assertEqual(load_pipeline(path),sound)
-        legacy=sound.to_dict();legacy['schema_version']=5;legacy.pop('duet')
+        legacy=sound.to_dict();legacy['schema_version']=5; legacy.pop('output_gain_db',None);legacy.pop('duet')
         legacy.pop('drums')
         for field in COMP_DEFAULTS | (_DREAM_DEFAULTS | _PLAYFUL_DEFAULTS):legacy['effects'].pop(field)
         self.assertFalse(Pipeline.from_dict(legacy).duet.enabled)

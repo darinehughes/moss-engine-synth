@@ -83,6 +83,7 @@ class Workshop:
         self.player = WindowsPlayer()
         self.take_writer = TakeWriter()
         self.keep_status = tk.StringVar(root, 'Keeps up to 60 seconds - audio + MIDI + sound')
+        self.listening_level=tk.DoubleVar(root,0.)
         self.root.bind('<Control-k>', lambda event: self.keep_that())
         self.root.bind('<Control-K>', lambda event: self.keep_that())
         self.base_preset = factory()
@@ -154,6 +155,7 @@ class Workshop:
         self.sequence_panel = SequencePanel(root,self.bpm,self.sequence_changed,self.status.set,
                                             self.play_sequence,self.stop,self.export_sequence)
         self.drum_panel=DrumPanel(root,self.drums_changed,self.play_drums,self.hit_drum,self.stop,self.export_drums,self.status.set)
+        self.live.on_drums_state=self._manual_drum_state
         self._duet_example_undo=None
         self.duet_panel = DuetPanel(root,self.duet_changed,self.status.set,
             on_example=self.play_duet_example,on_restore=self.restore_duet_example,
@@ -378,8 +380,8 @@ class Workshop:
         self.simple_transport=ttk.Frame(transport,style='Card.TFrame')
         ttk.Label(self.simple_transport,text='Play a key.',style='Card.TLabel').pack(side='left',padx=(0,18))
         ttk.Label(self.simple_transport,text='Volume',style='Card.TLabel').pack(side='left',padx=(0,8))
-        ttk.Scale(self.simple_transport,from_=-48,to=-6,variable=self.values['output_db'],length=160,
-                  command=lambda value:self.control_changed('output_db')).pack(side='left')
+        ttk.Scale(self.simple_transport,from_=-48,to=18,variable=self.listening_level,length=160,
+                  command=lambda value:self.listening_changed()).pack(side='left')
         ttk.Label(self.simple_transport,textvariable=self.playroom.level_text,style='Card.TLabel',width=6).pack(side='left',padx=8)
         ttk.Button(self.simple_transport,text='STOP / Esc',style='Stop.TButton',command=self.stop).pack(side='right')
         ttk.Button(self.simple_transport,text='Play note',command=self.play).pack(side='right',padx=8)
@@ -807,7 +809,7 @@ class Workshop:
         panel=getattr(self,'access_panel',None)
         if panel is None:return
         live=self.live;snapshot=live.generative.snapshot()
-        routing,detail=performance_summary(sequence=live.sequencer.snapshot[0],drums=live.drums.snapshot[0],
+        routing,detail=performance_summary(sequence=live.sequencer.snapshot[0],drums=live.drums.snapshot[0] or live.garden_drums_active,
             arp_enabled=live.arp_on,arp_active=live.arp_on and live.runtime._arp_origin is not None,
             duet=live.duet_settings,partner_active=live.runtime.duet.snapshot[0],audition=self.duet_panel.audition.get(),
             settings=live.generative_settings,transitions=snapshot.transitions,fx_enabled=live.effective_effects.enabled,midi_connected=live.input is not None,continuing=live.runtime.duet.continuing)
@@ -882,7 +884,9 @@ class Workshop:
         self.live.sequencer.stop()
         self.sequence_panel.apply(SequencePattern(), notify=False)
         self.drum_panel.apply(DrumPattern(),notify=False)
-        self.live.drums.configure(DrumPattern(),96.)
+        self.live.configure_drums(DrumPattern(),SequencePattern(),96.)
+        self.listening_level.set(0.)
+        self.live.set_output_gain(0.)
         self.bpm.set('96')
         self.generative_panel.apply(GenerativeSettings(), notify=False)
         self.live.set_generative(GenerativeSettings())
@@ -1106,7 +1110,7 @@ class Workshop:
         self.live.generative.process_pending()
         return Pipeline(self.preset_name.get().strip() or 'My MES pipeline', self.current(),
                         self.effects.current(), self.live.settings(), self.generative_panel.current(),
-                        self.live.generative.export_model(), self.sequence_panel.current(), self.live.duet_settings,self.drum_panel.current())
+                        self.live.generative.export_model(), self.sequence_panel.current(), self.live.duet_settings,self.drum_panel.current(),self.listening_level.get())
 
     def save_pipeline(self):
         treatment = self._awesome_description.split(':', 1)[0] if self._awesome_undo else ''
@@ -1139,11 +1143,13 @@ class Workshop:
         self.live.set_generative(GenerativeSettings())
         self.live.generative.import_model(pipeline.model)
         self.apply_preset(pipeline.instrument)
+        self.listening_level.set(pipeline.output_gain_db)
+        self.live.set_output_gain(pipeline.output_gain_db)
         self.preset_name.set(pipeline.name)
         self.effects.apply(pipeline.effects)
         self.sequence_panel.apply(pipeline.sequence, notify=False)
         self.drum_panel.apply(pipeline.drums,notify=False)
-        self.live.drums.configure(pipeline.drums,pipeline.arp.bpm)
+        self.live.configure_drums(pipeline.drums,pipeline.sequence,pipeline.arp.bpm)
         self.live.sequencer.configure(pipeline.sequence, pipeline.arp.bpm)
         self.bpm.set(str(pipeline.arp.bpm))
         self.live.arp_enabled.set('On' if pipeline.arp.enabled else 'Off')
@@ -1247,6 +1253,10 @@ class Workshop:
             self._mark_sound_edited()
         except (ValueError,tk.TclError) as error:self.status.set(str(error))
 
+    def _manual_drum_state(self,pattern):
+        self.drum_panel.apply(pattern,notify=False,clear_history=False)
+        self._mark_sound_edited()
+
     def drum_performance(self,together=False):
         bpm=checked_tempo(float(self.bpm.get()))
         melody=SequencePerformance(self.sequence_panel.current(),bpm,
@@ -1336,7 +1346,7 @@ class Workshop:
             pattern=self.sequence_panel.current()
             bpm=float(self.bpm.get())
             performance=SequencePerformance(pattern,bpm,
-                self.live.duet_settings if self.live.duet_settings.follow=='Sequencer' else None,self.live.prediction_plan)
+                self.live.duet_settings if self.live.duet_settings.follow=='Sequencer' else None,self.live.prediction_plan,drums=self.drum_panel.current())
             if self.live.effective_effects.enabled:
                 performance=EffectPerformance(performance,self.live.effective_effects)
             if self.silent:
@@ -1352,7 +1362,7 @@ class Workshop:
             pattern=self.sequence_panel.current()
             bpm=float(self.bpm.get())
             performance=SequencePerformance(pattern,bpm,
-                self.live.duet_settings if self.live.duet_settings.follow=='Sequencer' else None,self.live.prediction_plan)
+                self.live.duet_settings if self.live.duet_settings.follow=='Sequencer' else None,self.live.prediction_plan,drums=self.drum_panel.current())
             notes=performance.midi_events()
             if not notes:
                 raise ValueError('Add at least one note before exporting a sequence.')
@@ -1440,7 +1450,7 @@ class Workshop:
             events=fit_preview(events,self.live.duet_settings)
         if self.live.duet_settings.enabled:
             self.live.sync_generative()
-            events = DuetPerformance(tuple(events),self.live.duet_settings,bpm,self.live.prediction_plan)
+            events = DuetPerformance(tuple(events),self.live.duet_settings,bpm,self.live.prediction_plan,self.drum_panel.current())
         elif self.live.arp_on:
             self.live.sync_generative()
             events = ArpPerformance(tuple(dict.fromkeys(e.note for e in events)), self.live.settings(),
@@ -1454,10 +1464,18 @@ class Workshop:
         try:
             preset, events, bpm = snapshot if snapshot is not None else self.snapshot()
             self.stop(announce=False, disconnect=True)
-            self.controller.submit(preset, events, action)
+            from .performance import ListeningPerformance
+            gain=self.listening_level.get()
+            self.controller.submit(preset, ListeningPerformance(events,gain) if gain else events, action)
             self.status.set('Growing a sound… Stop cancels this preview.')
         except (ValueError, tk.TclError) as error:
             self.show_error(error)
+
+    def listening_changed(self):
+        try:
+            self.live.set_output_gain(self.listening_level.get())
+            self._mark_sound_edited()
+        except (ValueError,tk.TclError) as error:self.status.set(str(error))
 
     def play(self):
         if not self.silent and (self.live.arp_on or self.live.active or self.live.auto_connect_enabled.get() == 'On'):
@@ -1521,7 +1539,10 @@ class Workshop:
         self.first_song.refresh()
         if self.live.poll():
             self.draw_keyboard()
-        self.drum_panel.update_status(self.live.drums.snapshot,self.live.drums.clock.playing_steps,self.live._together)
+        if self.live.garden_drums_active:
+            rhythm=self.live.runtime.duet.backing.rhythm
+            self.drum_panel.update_status((True,rhythm.step,False),len(rhythm.pattern.tracks[0]))
+        else:self.drum_panel.update_status(self.live.drums.snapshot,self.live.drums.clock.playing_steps,self.live._together)
         self.effects.update_meter(self.live._effects.gain_reduction_db)
         self.generative_panel.update_status(self.live.generative.snapshot())
         self.sequence_panel.update_status(self.live.sequencer.snapshot,self.live.sequencer.playing_steps)

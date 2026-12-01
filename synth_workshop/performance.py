@@ -34,6 +34,7 @@ class SequencePerformance:
     duet: DuetSettings | None = None
     prediction: 'PredictionPlan | None' = None
     audition: str = 'Together'
+    drums: DrumPattern | None = None
 
     def midi_events(self):
         return sequence_events(self.pattern,self.bpm)
@@ -52,6 +53,7 @@ class DuetPerformance:
     settings: DuetSettings
     bpm: float = 96.
     prediction: 'PredictionPlan | None' = None
+    drums: DrumPattern | None = None
 
     def midi_events(self):
         # Standard MIDI export remains the human melody guide. WAV carries both
@@ -68,6 +70,12 @@ class EffectPerformance:
         return self.source.midi_events() if isinstance(self.source, (ArpPerformance, SequencePerformance, DuetPerformance)) else self.source
 
 
+@dataclass(frozen=True)
+class ListeningPerformance:
+    source: object
+    gain_db: float
+
+
 def _reply_end(settings, music, bpm, meter=None, cap=None):
     """Finite export window. Until Stop renders four bars, never an endless file."""
     if settings is None or not settings.enabled or settings.continuation=='Short reply':return None
@@ -76,6 +84,16 @@ def _reply_end(settings, music, bpm, meter=None, cap=None):
 
 
 def render_performance(preset, events, cancel=None):
+    if isinstance(events,ListeningPerformance):
+        from .listening_output import ListeningOutput
+        processor=ListeningOutput(events.gain_db)
+        original=render_performance(preset,events.source,cancel)
+        audio=np.empty_like(original.audio)
+        for start in range(0,len(audio),512):
+            cancel_check(cancel)
+            audio[start:start+512]=processor.process(original.audio[start:start+512])
+        peak=float(np.max(abs(audio)))
+        return RenderResult(audio,20*math.log10(max(peak,1e-12)),original.attenuation_db)
     if isinstance(events, EffectPerformance):
         original = render_performance(preset, events.source, cancel)
         if not events.effects.enabled:
@@ -149,6 +167,7 @@ def render_performance(preset, events, cancel=None):
         reply_end=_reply_end(events.settings,end,bpm,cap=25*SR)
         frames=reply_end+5*SR if reply_end is not None else min(30*SR,end+round(2*60/bpm*SR)+5*SR)
         runtime=MidiRuntime(preset)
+        if events.drums is not None:runtime.set_garden_pattern(events.drums)
         runtime.set_arp(ArpSettings(bpm=bpm))
         runtime.set_duet(events.settings)
         runtime.set_prediction(events.prediction)
@@ -179,6 +198,7 @@ def render_performance(preset, events, cancel=None):
         runtime=None
         if events.duet is not None:
             runtime=MidiRuntime(preset)
+            if events.drums is not None:runtime.set_garden_pattern(events.drums)
             runtime.set_arp(ArpSettings(bpm=bpm))
             runtime.set_duet(events.duet)
             runtime.set_prediction(events.prediction)

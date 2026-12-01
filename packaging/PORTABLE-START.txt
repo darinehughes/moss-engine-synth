@@ -1,5 +1,8 @@
-MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.35.0
+MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.36.0
 Powered by MOSS!
+
+Return your audio system to its NORMAL listening level before playing.
+The 21 performance presets now have 12 dB more final listening gain.
 
 MAKE SOME MUSIC
 
@@ -28,8 +31,9 @@ chords, bass and melodic figures grow through Seed, Roots, Bloom and Breathe.
 Moss Moon Waltz uses 3/4; Lanterns Below uses C minor in 6/8. Hear preset starts
 one note. Your next notes steer the harmony. These three continue until STOP.
 Click Keeps growing / until Stop for a shorter four-bar reply. Volume is beside
-the piano. KEEP THAT! captures the whole performance. Matching drum patterns
-are ready when you choose to start the drums; they do not start automatically.
+the piano. KEEP THAT! captures the whole performance. The matching drums
+build and pull back with the song. Drums grow switches this layer off. Manual
+Play drums replaces the growing rhythm. Volume now works AFTER the effects.
 All eighteen previous performance presets remain available.
 
 TRY A TRIPPIER LANDSCAPE

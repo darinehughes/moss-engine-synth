@@ -24,6 +24,7 @@ from . import windows_io, wasapi_io
 from .effects import FXSettings, StereoEffects
 from .drums import DrumMachine,DrumPattern
 from .generative import GenerativeController, GenerativeSettings
+from .listening_output import ListeningOutput,checked_gain
 
 PARAMETERS = {'Attack': 'attack_ms', 'Decay': 'decay', 'Brightness': 'brightness',
               'Mallet body': 'mallet', 'Room': 'room', 'Output': 'output_db'}
@@ -63,6 +64,8 @@ class LivePanel:
             self._captured_voices.append(voice)
         self.runtime.duet.backing.synth = self.runtime.duet.synth
         self.drums.bank.capture = self.capture
+        self.runtime.duet.backing.rhythm.bank.capture = self.capture
+        self.on_drums_state = lambda pattern: None
         self.duet_settings = DuetSettings()
         self.on_duet_state = lambda settings: None
         self.preset = preset
@@ -71,6 +74,8 @@ class LivePanel:
         self._effective_fx = self._effects_settings
         self._effects_pending = None
         self._effects_reset = False
+        self._listening_output=ListeningOutput()
+        self._output_gain_pending=None
         self._hold_pending = None
         self._hold_level_pending = None
         self.held_space_level = .5
@@ -459,6 +464,10 @@ class LivePanel:
     def start_drums(self,pattern,melody=None):
         if not isinstance(pattern,DrumPattern) or (melody is not None and not isinstance(melody,SequencePattern)):raise ValueError('Invalid rhythm start.')
         bpm=checked_tempo(float(self.bpm.get()))
+        if pattern.grow:
+            pattern=replace(pattern,grow=False)
+            self.on_drums_state(pattern)
+        self.runtime.set_garden_pattern(pattern)
         self.before_start()
         self.clear_preview();self.ensure_output()
         with self._effects_lock:
@@ -468,11 +477,23 @@ class LivePanel:
 
     def configure_drums(self,pattern,melody,bpm):
         self.drums.configure(pattern,bpm)
+        self.runtime.set_garden_pattern(pattern)
         with self._effects_lock:
+            if pattern.grow:
+                # Growing and manually looped versions never run together.
+                # Leave any melody playing when handing rhythm back to growth.
+                self._rhythm_start=None;self._together=False;self.drums.stop()
             if self._rhythm_start is not None:
                 self._rhythm_start=(melody if self._together else None,pattern,bpm);self._rhythm_bpm=bpm
             elif self._together and bpm!=self._rhythm_bpm:
                 self._rhythm_start=(melody,pattern,bpm);self._rhythm_bpm=bpm
+
+    @property
+    def garden_drums_active(self):
+        duet=self.runtime.duet
+        return (duet.settings.enabled and duet.settings.mode=='Chords & bass'
+                and duet.settings.behavior=='Grow a song' and duet.backing.rhythm.pattern.grow
+                and duet.snapshot[0])
 
     def hit_drum(self,lane):
         self.ensure_output();self.drums.hit(lane);self.schedule_auto_connect(resume=True)
@@ -654,12 +675,14 @@ class LivePanel:
         for voice in self._captured_voices:
             voice.frame = self.capture.clock
         self.drums.bank.capture_frame = self.capture.clock
+        self.runtime.duet.backing.rhythm.bank.capture_frame = self.capture.clock
         with self._effects_lock:
             if self._rhythm_start is not None:
                 melody,pattern,bpm=self._rhythm_start;self._rhythm_start=None
                 if melody is not None:self.sequencer.play(melody,bpm)
                 self.drums.play(pattern,bpm)
             settings, reset = self._effects_pending, self._effects_reset
+            gain=self._output_gain_pending;self._output_gain_pending=None
             self._effects_pending, self._effects_reset = None, False
             hold, level = self._hold_pending, self._hold_level_pending
             self._hold_pending, self._hold_level_pending = None, None
@@ -667,6 +690,7 @@ class LivePanel:
             self._effects.reset()
         if settings is not None:
             self._effects.set_settings(settings)
+        if gain is not None:self._listening_output.set_gain(gain)
         if level is not None:self._effects.set_held_space_level(level)
         # A Stop/load/bypass always wins over a gesture from the same block.
         if not reset and self._effects.settings.enabled:
@@ -680,8 +704,13 @@ class LivePanel:
         replay = self.moment_replay.render(frames, self._input_serial)
         if replay is not None:
             return replay  # Already post-FX; do not process twice or recapture it.
+        audio=self._listening_output.process(audio)
         self.capture.finish(audio)
         return audio
+
+    def set_output_gain(self,db):
+        db=checked_gain(db)
+        with self._effects_lock:self._output_gain_pending=db
 
     def begin_learn(self):
         if self.input is None:

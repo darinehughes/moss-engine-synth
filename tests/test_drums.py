@@ -86,7 +86,7 @@ class DrumTests(TestCase):
 
     def test_state_strictness_and_legacy_pipeline_recall(self):
         sound=factory_sounds()[0].pipeline
-        old=sound.to_dict();old['schema_version']=10;old.pop('drums');old['duet'].pop('continuation');old['duet'].pop('behavior');old['duet'].pop('meter')
+        old=sound.to_dict();old['schema_version']=10; old.pop('output_gain_db',None);old.pop('drums');old['duet'].pop('continuation');old['duet'].pop('behavior');old['duet'].pop('meter')
         for field in (_DREAM_DEFAULTS | _PLAYFUL_DEFAULTS):old['effects'].pop(field)
         self.assertEqual(Pipeline.from_dict(old).drums,DrumPattern())
         for pattern in drum_patterns().values():

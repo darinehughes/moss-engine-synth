@@ -172,7 +172,7 @@ class DuetExplainerTests(unittest.TestCase):
                 self.assertIn('Follow is set to My playing',app.duet_panel.status.get())
                 fixture.assert_no_hardware(self)
             finally:fixture.close()
-        legacy=duet_examples()[0].pipeline.to_dict();legacy['schema_version']=7;legacy['duet'].pop('follow');legacy['duet'].pop('continuation');legacy['duet'].pop('behavior');legacy['duet'].pop('meter')
+        legacy=duet_examples()[0].pipeline.to_dict();legacy['schema_version']=7; legacy.pop('output_gain_db',None);legacy['duet'].pop('follow');legacy['duet'].pop('continuation');legacy['duet'].pop('behavior');legacy['duet'].pop('meter')
         legacy.pop('drums')
         for field in COMP_DEFAULTS | (_DREAM_DEFAULTS | _PLAYFUL_DEFAULTS):legacy['effects'].pop(field)
         self.assertEqual(Pipeline.from_dict(legacy).duet.follow,'My playing')

@@ -112,4 +112,4 @@ def _performance_recipe(index, p):
     model=_contour_model(((0,1.),(7,.5),(-3,.5),(-4,2.)))
     tip=('Hold any key or chord; change notes to steer the pattern.' if partner is None else
          'Play in C major. A companion joins you; leave gaps to hear the space.')
-    return replace(p,effects=effects,arp=arp,duet=duet,generative=gen,model=model),mood,tip
+    return replace(p,effects=effects,arp=arp,duet=duet,generative=gen,model=model,output_gain_db=12),mood,tip

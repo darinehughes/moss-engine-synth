@@ -150,7 +150,7 @@ class SceneTests(TestCase):
             finally:f.close()
 
     def test_version_12_migrates_without_changing_legacy_behavior(self):
-        old=factory_sounds()[22].pipeline.to_dict();old['schema_version']=12
+        old=factory_sounds()[22].pipeline.to_dict();old['schema_version']=12; old.pop('output_gain_db',None)
         old['duet'].pop('behavior');old['duet'].pop('meter')
         for field in (_DREAM_DEFAULTS | _PLAYFUL_DEFAULTS):old['effects'].pop(field)
         loaded=Pipeline.from_dict(old)

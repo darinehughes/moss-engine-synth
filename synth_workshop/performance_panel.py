@@ -77,6 +77,8 @@ class PerformancePanel:
             label.pack(side='left',padx=(0,8));self.stage_labels.append(label)
         self.growth_button=ttk.Button(self.growth,text='Until Stop',command=self.toggle_growth)
         self.growth_button.pack(side='right')
+        self.drums_button=ttk.Button(self.growth,text='Drums grow / Off',command=self.toggle_drums)
+        self.drums_button.pack(side='right',padx=8)
         # Live status is concise; longer advice appears only in the disclosure.
         self.refresh()
 
@@ -98,6 +100,11 @@ class PerformancePanel:
     def toggle_growth(self):
         settings=self.app.live.duet_settings
         self.app.duet_changed(replace(settings,continuation='4 bars' if settings.continuation=='Until Stop' else 'Until Stop'))
+        self.refresh()
+
+    def toggle_drums(self):
+        panel=self.app.drum_panel
+        panel.change(replace(panel.current(),grow=not panel.current().grow))
         self.refresh()
 
     def load(self,event=None):
@@ -160,6 +167,7 @@ class PerformancePanel:
                 active=growing and runtime.snapshot[0] and label.cget('text').casefold()==runtime.backing.song_stage.casefold()
                 label.configure(style='CardAccent.TLabel' if active else 'CardMuted.TLabel')
             self.growth_button.configure(text='Keeps growing / until Stop' if duet.continuation=='Until Stop' else 'Replies for 4 bars')
+            self.drums_button.configure(text='Drums grow / '+('On' if app.drum_panel.current().grow else 'Off'))
 
     def set_theme(self,colors):
         for dial in self.dials:dial.set_theme(colors)

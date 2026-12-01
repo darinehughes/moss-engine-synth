@@ -362,7 +362,7 @@ class DreamStateTests(unittest.TestCase):
         before=deepcopy(LEGACY_13)
         upgraded=Pipeline.from_dict(before)
         self.assertEqual(before,LEGACY_13)
-        expected=deepcopy(before);expected['schema_version']=15
+        expected=deepcopy(before);expected['schema_version']=16;expected['output_gain_db']=0.;expected['drums']['version']=2;expected['drums']['grow']=False
         expected['effects'].update(reverse=0.,prism=0.,**_PLAYFUL_DEFAULTS)
         self.assertEqual(upgraded.to_dict(),expected)
         with TemporaryDirectory() as folder:
@@ -398,7 +398,7 @@ class DreamStateTests(unittest.TestCase):
             path=Path(folder)/'dream.json';save_pipeline(path,sound)
             self.assertEqual(load_pipeline(path),sound)
         self.assertEqual(decode_effects(asdict(fx),7),fx)
-        self.assertEqual((FX_FORMAT_VERSION,PIPELINE_FORMAT_VERSION),(7,15))
+        self.assertEqual((FX_FORMAT_VERSION,PIPELINE_FORMAT_VERSION),(7,16))
 
     def test_legacy_schemas_reject_new_fields_even_when_they_are_zero(self):
         for version in range(1,14):
@@ -421,7 +421,7 @@ class DreamStateTests(unittest.TestCase):
         bad=deepcopy(current);bad['effects']['dream_extra']=0
         with self.assertRaises(ValueError):Pipeline.from_dict(bad)
         with self.assertRaises(ValueError):decode_effects(bad['effects'],7)
-        for version in (True,16,'14'):
+        for version in (True,17,'14'):
             with self.subTest(version=version),self.assertRaises(ValueError):
                 Pipeline.from_dict(dict(current,schema_version=version))
         for version in (True,8,'6'):

@@ -29,8 +29,10 @@ class DrumPattern:
     swing: float = 0.
     level_db: float = -18.
     muted: tuple = (False,)*VOICE_COUNT
+    grow: bool = False
 
     def __post_init__(self):
+        if type(self.grow) is not bool:raise ValueError('Growing drums must be on or off.')
         size=checked_meter(self.meter).steps
         if type(self.tracks) is not tuple or len(self.tracks)!=VOICE_COUNT or any(type(row) is not tuple or len(row)!=size or any(type(v) is not int or not 0<=v<=127 for v in row) for row in self.tracks):
             raise ValueError('Drums need seven velocity rows matching the selected meter.')
@@ -43,13 +45,15 @@ class DrumPattern:
         return SequencePattern(tuple(Step(36+i,127) for i in range(len(self.tracks[0]))),'1/16',.1,self.swing,self.meter)
 
     def to_dict(self):
-        return dict(version=1,tracks=[list(row) for row in self.tracks],meter=self.meter,swing=self.swing,level_db=self.level_db,muted=list(self.muted))
+        return dict(version=2,tracks=[list(row) for row in self.tracks],meter=self.meter,swing=self.swing,level_db=self.level_db,muted=list(self.muted),grow=self.grow)
 
     @classmethod
     def from_dict(cls,value):
-        if type(value) is not dict or set(value)!={'version','tracks','meter','swing','level_db','muted'} or type(value['version']) is not int or value['version']!=1:raise ValueError('Unknown drum pattern format.')
+        fields={'version','tracks','meter','swing','level_db','muted'}
+        if type(value) is dict and type(value.get('version')) is int and value['version']==2:fields.add('grow')
+        if type(value) is not dict or set(value)!=fields or type(value['version']) is not int or value['version'] not in (1,2):raise ValueError('Unknown drum pattern format.')
         if type(value['tracks']) is not list or any(type(row) is not list for row in value['tracks']) or type(value['muted']) is not list:raise ValueError('Invalid drum rows.')
-        return cls(tuple(tuple(row) for row in value['tracks']),value['meter'],value['swing'],value['level_db'],tuple(value['muted']))
+        return cls(tuple(tuple(row) for row in value['tracks']),value['meter'],value['swing'],value['level_db'],tuple(value['muted']),value.get('grow',False))
 
 
 def drum_patterns():

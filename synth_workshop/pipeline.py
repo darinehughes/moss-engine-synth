@@ -12,8 +12,9 @@ from .presets import Preset, atomic_write
 from .sequencer import SequencePattern
 from .duet import DuetSettings
 from .drums import DrumPattern
+from .listening_output import checked_gain
 
-PIPELINE_FORMAT_VERSION = 15
+PIPELINE_FORMAT_VERSION = 16
 
 ROUTING = ('instrument', 'room', 'deep_sea')
 MAX_BYTES = 131072
@@ -71,8 +72,10 @@ class Pipeline:
     sequence: SequencePattern = field(default_factory=SequencePattern)
     duet: DuetSettings = field(default_factory=DuetSettings)
     drums: DrumPattern = field(default_factory=DrumPattern)
+    output_gain_db: float = 0.
 
     def __post_init__(self):
+        checked_gain(self.output_gain_db)
         if not isinstance(self.name, str) or not 1 <= len(self.name.strip()) <= 64 or any(ord(c) < 32 for c in self.name):
             raise ValueError('Pipeline names need 1-64 characters without control characters.')
         for field, cls in (('instrument', Preset), ('effects', FXSettings),
@@ -90,20 +93,21 @@ class Pipeline:
                 'routing': list(ROUTING), 'instrument': self.instrument.to_dict(),
                 'effects': asdict(self.effects), 'arp': asdict(self.arp),
                 'generative': asdict(self.generative), 'model': validate_model_state(self.model),
-                'sequence': self.sequence.to_dict(), 'duet': self.duet.to_dict(), 'drums':self.drums.to_dict()}
+                'sequence': self.sequence.to_dict(), 'duet': self.duet.to_dict(), 'drums':self.drums.to_dict(), 'output_gain_db':self.output_gain_db}
 
     @classmethod
     def from_dict(cls, data):
         fields = {'kind', 'schema_version', 'name', 'routing', 'instrument', 'effects', 'arp', 'generative', 'model'}
-        if isinstance(data, dict) and data.get('schema_version') in (5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15):
+        if isinstance(data,dict) and data.get('schema_version')==16:fields.add('output_gain_db')
+        if isinstance(data, dict) and data.get('schema_version') in (5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16):
             fields.add('sequence')
-        if isinstance(data, dict) and data.get('schema_version') in (6, 7, 8, 9, 10, 11, 12, 13, 14, 15):
+        if isinstance(data, dict) and data.get('schema_version') in (6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16):
             fields.add('duet')
-        if isinstance(data,dict) and data.get('schema_version') in (11,12,13,14,15):fields.add('drums')
+        if isinstance(data,dict) and data.get('schema_version') in (11,12,13,14,15,16):fields.add('drums')
         if not isinstance(data, dict) or set(data) != fields:
             raise ValueError('Expected a complete MES pipeline snapshot.')
-        if data['kind'] != 'mes-pipeline' or type(data['schema_version']) is not int or data['schema_version'] not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, PIPELINE_FORMAT_VERSION):
-            raise ValueError('Unsupported pipeline format; expected MES pipeline versions 1 through 15.')
+        if data['kind'] != 'mes-pipeline' or type(data['schema_version']) is not int or data['schema_version'] not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, PIPELINE_FORMAT_VERSION):
+            raise ValueError('Unsupported pipeline format; expected MES pipeline versions 1 through 16.')
         if data['routing'] != list(ROUTING):
             raise ValueError('Unsupported effect routing order.')
         return cls(data['name'], Preset.from_dict(data['instrument']),
@@ -111,7 +115,8 @@ class Pipeline:
                    _generative_settings(data['generative'], data['schema_version']), data['model'],
                    SequencePattern.from_dict(data['sequence']) if data['schema_version'] >= 5 else SequencePattern(),
                    _duet_settings(data['duet'],data['schema_version']) if data['schema_version'] >= 6 else DuetSettings(),
-                   DrumPattern.from_dict(data['drums']) if data['schema_version']>=11 else DrumPattern())
+                   DrumPattern.from_dict(data['drums']) if data['schema_version']>=11 else DrumPattern(),
+                   data['output_gain_db'] if data['schema_version']>=16 else 0.)
 
 
 def save_pipeline(path, pipeline):

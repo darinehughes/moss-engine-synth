@@ -109,7 +109,7 @@ def performance_scenes():
                                 '1/8',.55 if kind!='pad' else .9,0,meter)
         gen=GenerativeSettings(predictive=company>0,arp_influence=.65,surprise=.18,seed=2200+index)
         blank={'version':2,'notes_seen':0,'counts':[],'motifs':[],'context':None}
-        pipeline=Pipeline(name,voice,fx,ArpSettings(bpm=bpm),gen,blank,pattern,duet)
+        pipeline=Pipeline(name,voice,fx,ArpSettings(bpm=bpm),gen,blank,pattern,duet,output_gain_db=12)
         harmony='C '+scale.lower()
         role='Solo instrument. Turn Companion up to invite a second voice.' if not company else behavior+'. Play a short phrase, then leave a gap.'
         result.append(PerformanceScene(name,mood,role+' Harmony: '+harmony+'.',pipeline))

@@ -38,7 +38,7 @@ def song_garden_presets():
         count=16 if meter=='4/4' else 12
         pattern=SequencePattern(tuple(Step(60 if i==0 else None,80) for i in range(count)),'1/8',.65,0,meter)
         drums=next(pattern for pattern in drum_patterns().values() if pattern.meter==meter)
-        drums=replace(drums,level_db=-27)
+        drums=replace(drums,level_db={0:-23,5:-22,2:-24}[index],grow=True)
         pipeline=replace(base,name=name,instrument=base.instrument.changed(name=name,output_db=-21),effects=fx,
             duet=duet,arp=arp,sequence=pattern,drums=drums,generative=replace(base.generative,surprise=.14,seed=seed))
         result.append(PerformanceScene(name,mood,
