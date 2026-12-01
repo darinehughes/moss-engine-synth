@@ -44,8 +44,8 @@ THEMES = {
                     accent='#8ce1de', hover='#214554', border='#366070', art='deep-sea.jpg'),
     'Moss': dict(bg='#14231d', panel='#20372b', inset='#0e1914', text='#f2eedc', muted='#b7c7b3',
                  accent='#c2d98c', hover='#364e35', border='#455e43', art='moss.jpg'),
-    'Pantheon': dict(bg='#101e28', panel='#1b303c', inset='#0c151e', text='#f3ecd9', muted='#b1c4c9',
-                    accent='#e5bd72', hover='#344953', border='#455c67', art='pantheon-title.png'),
+    'Pantheon': dict(bg='#060f1b', panel='#102333', inset='#081523', text='#f3ead7', muted='#adc0cb',
+                    accent='#dfbd7b', hover='#234051', border='#65747d', art='hearth-to-depths.png'),
 }
 NOTE_NAMES = ('C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B')
 KEYBOARD_OCTAVES = {'C3-C4': 48, 'C4-C5': 60, 'C5-C6': 72}
@@ -93,14 +93,14 @@ class Workshop:
         self.art_error = ''
         self.preset_options = {}
         self.root.title('Moss Engine Synthetic Instrument - MESI')
-        self.root.geometry('980x760')
+        self.root.geometry('1100x900')
         self.root.minsize(880, 700)
         self.root.protocol('WM_DELETE_WINDOW', self.close)
         self.root.report_callback_exception = self.report_callback_exception
         self.root.bind('<Escape>', lambda event: self.stop())
         self.style = ttk.Style(root)
         self.style.theme_use('clam')
-        self.theme = tk.StringVar(root, 'Moss')
+        self.theme = tk.StringVar(root, 'Pantheon')
         self.text_size=tk.StringVar(root,'Standard')
         self.workspace_view='Workshop'
         self.view_path=self.store.directory/'interface.json'
@@ -194,7 +194,7 @@ class Workshop:
         header=ttk.Frame(navigation);header.pack(side='top',fill='x',pady=(0,5))
         modes=ttk.Frame(navigation);modes.pack(side='top',fill='x',pady=(0,5))
         self.workspace_buttons={}
-        for key,label in (('Playroom','Play'),('Workshop','More controls')):
+        for key,label in (('Playroom','Play'),('Workshop','Pedalboard')):
             button=ttk.Button(modes,text=label,command=lambda key=key:self.set_workspace(key))
             button.pack(side='left',padx=(0,8));self.workspace_buttons[key]=button
         ttk.Button(modes,text='Songs & moments',command=lambda:self.show_page('moments')).pack(side='left',padx=(0,8))
@@ -202,7 +202,7 @@ class Workshop:
         self.first_song.build(navigation)
         shortcuts=ttk.Frame(navigation);shortcuts.pack(side='top',fill='x')
         self.workshop_shortcuts=shortcuts
-        ttk.Label(header, text='MOSS ENGINE  /  POWERED BY MOSS', style='Eyebrow.TLabel').pack(side='left')
+        ttk.Label(header, text='MESI  /  THE PANTHEON INSTRUMENT', style='Eyebrow.TLabel').pack(side='left')
         self.page_buttons = {}
         for label, key in (('Pedal', 'pedal'), ('Start', 'start'), ('Sound', 'edit'), ('FX', 'effects'), ('Drums', 'drums'), ('Sequence', 'sequence'), ('Duet', 'duet'), ('Generative', 'generative'), ('MIDI', 'midi')):
             button = ttk.Button(shortcuts, text=label, style='Nav.TButton', command=lambda page=key: self.show_page(page))
@@ -560,7 +560,8 @@ class Workshop:
         canvas.configure(bg=colors['bg'])
         canvas.delete('enclosure')
         canvas.create_rectangle(3, 3, width-3, height-3, fill=colors['panel'], outline=colors['border'], width=3, tags='enclosure')
-        canvas.create_line(8, 6, width-8, 6, fill=colors['muted'], tags='enclosure')
+        canvas.create_line(7,height-8,7,6,width-8,6,fill=colors['muted'],width=2,tags='enclosure')
+        canvas.create_line(8,height-7,width-7,height-7,width-7,8,fill=colors['inset'],width=5,tags='enclosure')
         for x, y in ((11, 11), (width-11, 11), (11, height-11), (width-11, height-11)):
             canvas.create_oval(x-4, y-4, x+4, y+4, fill=colors['border'], outline=colors['muted'], tags='enclosure')
             canvas.create_line(x-2, y+2, x+2, y-2, fill=colors['inset'], tags='enclosure')
@@ -626,6 +627,8 @@ class Workshop:
         s.configure('Accent.TLabel', foreground=colors['accent'], font=('Segoe UI Semibold', 11))
         s.configure('Muted.TLabel', foreground=colors['muted'])
         s.configure('Card.TFrame', background=colors['panel'])
+        s.configure('Rack.TFrame',background=colors['panel'],borderwidth=3,relief='raised',
+                    lightcolor=colors['border'],darkcolor=colors['inset'],bordercolor=colors['inset'])
         s.configure('PedalTransport.TFrame', background=colors['panel'], borderwidth=3,
                     relief='solid', bordercolor=colors['border'])
         for name in ('Card.TLabel', 'CardHeading.TLabel', 'CardMuted.TLabel', 'CardAccent.TLabel', 'Hint.TLabel'):

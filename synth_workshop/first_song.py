@@ -84,7 +84,13 @@ class FirstSongGuide:
     def locate(self):
         if self.step < 3 and not (self.step == 2 and self.moment):
             self.app.set_workspace('Playroom')
+            if self.step==1 and hasattr(self.app.playroom,'tools_visible') and not self.app.playroom.tools_visible:self.app.playroom.toggle_tools()
             self.app.playroom.canvas.yview_moveto(0)
+            if self.step==1 and hasattr(self.app.playroom,'tools_visible'):
+                room=self.app.playroom;self.app.root.update_idletasks()
+                y=room.play_button.winfo_rooty()-room.content.winfo_rooty()-12
+                height=room.content.winfo_reqheight()
+                if type(y) is int and type(height) is int and height>0:room.canvas.yview_moveto(max(0,y)/height)
         else:
             self.app.show_page('moments')
             if self.moment:

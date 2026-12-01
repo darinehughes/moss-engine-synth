@@ -149,11 +149,40 @@ class PlayRoom:
         for child in card.winfo_children():
             info=child.grid_info()
             if info and int(info['row'])>=1:child.grid_configure(row=int(info['row'])+1)
+        self.tools_visible=False
+        self._tool_widgets=[]
+        for child in card.winfo_children():
+            info=child.grid_info()
+            if info and int(info['row'])!=0 and child is not shape:
+                self._tool_widgets.append((child,dict(info)));child.grid_remove()
+        heading.grid_remove()
+        from .atlas_skin import AtlasBanner
+        self.banner=AtlasBanner(card)
+        shape.grid_configure(row=2)
+        self._shape=shape
         self.performance.build(card,colors)
+        self.tools_button=ttk.Button(self.performance.frame,text='Playing tools +',command=self.toggle_tools,style='Nav.TButton')
+        self.tools_button.grid(row=3,column=0,sticky='w',pady=4)
         self.soundscapes.build(self.performance.frame)
+        self.performance.attach_atmosphere(self.soundscapes.frame)
         self.refresh()
 
+    def toggle_tools(self):
+        self.tools_visible=not self.tools_visible
+        if not self.tools_visible:
+            self.help.grid_remove();self.help_visible=False
+        for widget,info in self._tool_widgets:
+            if self.tools_visible:
+                options={k:v for k,v in info.items() if k!='in'}
+                options['row']=int(info['row'])+4
+                widget.grid(**options)
+            else:widget.grid_remove()
+        self.tools_button.configure(text='Playing tools -' if self.tools_visible else 'Playing tools +')
+        self._carry_visible=None;self.refresh()
+        self.app._fit_window()
+
     def set_theme(self, colors):
+        self.banner.set_theme(colors)
         self.canvas.configure(bg=colors['bg']); self.awesome.set_theme(colors);self.performance.set_theme(colors)
 
     def prepare(self, mode):
@@ -224,7 +253,7 @@ class PlayRoom:
     def toggle_help(self):
         self.help_visible=not self.help_visible
         if self.help_visible:
-            self.help.grid(row=15,column=0,sticky='ew',pady=8)
+            self.help.grid(row=22,column=0,sticky='ew',pady=8)
             self.root.after_idle(lambda:self.canvas.yview_moveto(1))
         else:self.help.grid_remove()
 
@@ -240,9 +269,9 @@ class PlayRoom:
         self.soundscapes.refresh()
         self.level_text.set(f"{10**((self.app.values['output_db'].get()+6)/20)*100:.0f}%")
         live=self.app.live
-        visible=live.duet_settings.enabled
+        visible=live.duet_settings.enabled and getattr(self,'tools_visible',True)
         if visible!=self._carry_visible:
-            self.carry.grid(row=7,column=0,sticky='w',pady=(0,8)) if visible else self.carry.grid_remove()
+            self.carry.grid(row=11,column=0,sticky='w',pady=(0,8)) if visible else self.carry.grid_remove()
             self._carry_visible=visible
         active=live.runtime.duet.snapshot[0]
         carry=('Continuing / '+live.duet_settings.continuation+'. STOP ends it.' if live.runtime.duet.continuing else 'Following your notes.' if active else 'Waiting for notes. Choosing a reply never starts playback.')

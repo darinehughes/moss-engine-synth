@@ -32,6 +32,40 @@ def partner(behavior, density=1):
 
 
 class SceneTests(TestCase):
+    def test_preset_arrows_wrap_and_recall_complete_sounds_without_playback(self):
+        with TemporaryDirectory() as folder:
+            f=WorkshopFixture(folder)
+            try:
+                app=f.app;app.octave=Variable(value='C4-C5');app.note_text=Variable(value='')
+                room=PlayRoom(tk.Tcl(),app);app.playroom=room
+                panel=room.performance;panel.choice.set(panel.scenes[0].name)
+                for direction in (-1,1,1):
+                    index=next(i for i,s in enumerate(panel.scenes) if s.name==panel.choice.get())
+                    expected=panel.scenes[(index+direction)%len(panel.scenes)]
+                    panel.browse(direction)
+                    self.assertEqual(app.pipeline_snapshot(),expected.pipeline)
+                    self.assertEqual(panel.choice.get(),expected.name)
+                app.show_error.assert_not_called();app.controller.submit.assert_not_called()
+                app.player.play.assert_not_called();f.assert_no_hardware(self)
+            finally:f.close()
+
+    def test_macro_readouts_round_for_display_without_changing_the_sound(self):
+        with TemporaryDirectory() as folder:
+            f=WorkshopFixture(folder)
+            try:
+                app=f.app;app.octave=Variable(value='C4-C5');app.note_text=Variable(value='')
+                room=PlayRoom(tk.Tcl(),app);app.playroom=room
+                panel=room.performance;panel.choice.set(panel.scenes[0].name);panel.load()
+                before=app.pipeline_snapshot();panel.refresh()
+                self.assertEqual(app.pipeline_snapshot(),before)
+                self.assertNotIn('Companion off',panel.status.get())
+                for value in panel.values.values():self.assertEqual(value.get(),round(value.get(),1))
+                panel._editing.add('Tone');panel.values['Tone'].set(31.234);panel.refresh()
+                self.assertEqual(panel.values['Tone'].get(),31.234)
+                self.assertEqual(app.pipeline_snapshot(),before)
+                f.assert_no_hardware(self)
+            finally:f.close()
+
     def test_explicit_demo_phrase_fits_selected_harmony_and_preserves_rhythm(self):
         from synth_workshop.engine import NoteEvent
         from synth_workshop.duet import SCALES

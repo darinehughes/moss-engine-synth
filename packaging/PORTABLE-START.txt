@@ -1,4 +1,4 @@
-MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.33.0
+MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.34.0
 Powered by MOSS!
 
 MAKE SOME MUSIC
@@ -10,20 +10,21 @@ resume in this session. Your music stays safe. See WHAT IS NEW.md.
 
 1. Extract the whole ZIP into a writable folder. Keep app and runtime beside
    Moss Engine Synth.exe, then double-click that EXE. Python is included.
-2. Open Play. Under Find your sound, choose a starting point and play a key.
-   Click the piano or use your USB MIDI keyboard. Hear this scene plays an
-   example; Your turn lets the companion follow you.
+2. Open Play. Choose a Preset or use the previous/next arrows and play a key.
+   Click the piano or use your USB MIDI keyboard. Hear preset plays an
+   example. Browsing does not start audio.
 3. Shape the sound with Tone, Space, Motion and Companion. Try MAKE AWESOME,
    compare with your original, and adjust its mix. Undo restores the original.
 4. Enjoyed a moment? Press KEEP THAT! (Ctrl+K) to remember your recent playing.
-   Save my sound remembers the sound settings without a performance.
+   Playing tools / Save my sound remembers settings without a performance.
 
 Nothing plays until you play a note or press a Play button. STOP / Esc stops
 all parts and effects; your MIDI keyboard stays ready for the next idea.
 
 TRY A TRIPPIER LANDSCAPE
 
-On Play, choose a Soundscape. Try Moss Dreamwalk for reversed swells or Night
+On Play, open Atmosphere & companion and choose a Soundscape.
+Try Moss Dreamwalk for reversed swells or Night
 Lens Prism for octave fragments. Play a short phrase, then pause. Depth blends
 the space; Undo soundscape restores your previous effects. No autoplay.
 Open Journey... to head toward another texture by hand or over 8, 16 or 32

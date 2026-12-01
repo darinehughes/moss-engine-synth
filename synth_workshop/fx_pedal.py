@@ -35,20 +35,15 @@ def build_box(panel,parent,index,rows):
     title,subtitle,finish,accent,primary,knob_names=BRANDS[index]
     colors=dict(bg=finish,panel=finish,inset='#101b1b',hover='#46544e',border='#82928a',
                 accent=accent,text='#fff5de',muted='#d2d7c8')
-    box=tk.Frame(parent,bg=finish,relief='ridge',borderwidth=3,padx=12,pady=10)
+    box=tk.Frame(parent,bg=finish,relief='raised',borderwidth=6,padx=12,pady=12)
     box.grid(row=2 if index==4 else 5 if index>=5 else 3+index//2,column=0 if index==4 else (index-5)%2 if index>=5 else index%2,
              columnspan=2 if index==4 else 1,sticky='nsew',padx=6,pady=8)
     box.columnconfigure(0,weight=1)
     heading=tk.Canvas(box,height=65,width=350,bg=finish,highlightthickness=0)
     heading.grid(row=0,column=0,sticky='ew')
     def draw(event=None):
-        width=heading.winfo_width();width=width if type(width) is int and width>1 else 350
-        heading.delete('all')
-        heading.create_text(width/2,23,text=title,fill=accent,font=('Georgia',21,'bold'))
-        heading.create_text(width/2,51,text=subtitle,fill=colors['text'],font=('Segoe UI',9))
-        for x in (3,width-3):
-            heading.create_oval(x-2,1,x+2,5,fill=colors['muted'],outline=colors['border'])
-            heading.create_line(x-2,3,x+2,3,fill=colors['inset'])
+        from .atlas_skin import nameplate
+        nameplate(heading,title,subtitle,finish,accent)
     heading.bind('<Configure>',draw);draw()
     knobs=tk.Frame(box,bg=finish);knobs.grid(row=1,column=0,sticky='ew')
     lookup={row[0]:row for row in rows}

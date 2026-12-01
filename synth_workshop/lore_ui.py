@@ -60,7 +60,7 @@ def panel_heading(parent, section):
     """A shared engraved nameplate with the lore's three-cut motif."""
     from tkinter import ttk
     title, purpose = SECTIONS[section]
-    plate = ttk.Frame(parent, style='Card.TFrame', padding=(0, 2, 0, 10))
+    plate = ttk.Frame(parent, style='Rack.TFrame', padding=(12, 8, 12, 10))
     plate.columnconfigure(1, weight=1)
     ttk.Label(plate, text='///', style='Rune.TLabel').grid(row=0, column=0, rowspan=2, padx=(0, 12))
     ttk.Label(plate, text=title, style='LoreTitle.TLabel').grid(row=0, column=1, sticky='w')

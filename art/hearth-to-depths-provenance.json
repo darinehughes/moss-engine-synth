@@ -1,0 +1,12 @@
+{
+  "asset": "hearth-to-depths.png",
+  "sha256": "f6f3f71cf82b793c12592503dd087414d8d98a439b57ff6feb19c2de8a065e13",
+  "method": "Built-in image_gen, reference-guided original banner",
+  "references": [
+    "Pantheon/artifacts/underwater-atlas/the-waters-off-hearth.png",
+    "art/pantheon-companions.png"
+  ],
+  "purpose": "MESI atlas skin, Hearth to Echo Cavern",
+  "prompt": "Wide 3:1 illustrated Pantheon atlas banner; midnight blue paper, etched gold frame, Hearth and Moss above luminous Echo Cavern, opal and Veilwalker; quiet left area for real UI typography; no text or controls. Reference map for illustration style and companions image for Moss identity.",
+  "terms": "Pantheon artwork and branding terms; see PANTHEON-ASSETS.md."
+}

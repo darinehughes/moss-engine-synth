@@ -89,7 +89,27 @@ class RotaryDial:
                           fill=colors['hover'], outline=colors['border'], width=2)
             c.create_oval(center-radius+5, cy-radius+5, center+radius-5, cy+radius-5,
                           fill=colors['panel'], outline=colors['border'])
+            # Machined brass rim and a recessed enamel face; lighting is fixed
+            # top-left, so every dial belongs to the same physical instrument.
+            for inset,color in ((0,'#071019'),(2,'#c4b58d'),(4,'#716c5c'),(6,'#d9c99b'),(8,colors['inset'])):
+                r=radius+2-inset
+                c.create_oval(center-r,cy-r,center+r,cy+r,fill=color,outline=color)
+            c.create_arc(center-radius,cy-radius,center+radius,cy+radius,start=35,extent=135,style='arc',outline='#f5e6ba',width=2)
+            c.create_arc(center-radius,cy-radius,center+radius,cy+radius,start=215,extent=135,style='arc',outline='#050b10',width=3)
+            # A satin cap with a directional bevel, rather than a flat disk.
+            for step in range(12):
+                r=29-step*.42;offset=step*.25
+                color='#%02x%02x%02x'%(22+step*3,31+step*3,36+step*3)
+                c.create_oval(center-r-offset,cy-r-offset,center+r-offset,cy+r-offset,
+                              fill=color,outline=color)
+            for index in range(24):
+                a=math.radians(index*15)
+                c.create_line(center+32*math.cos(a),cy+32*math.sin(a),
+                              center+34*math.cos(a),cy+34*math.sin(a),fill='#b9ad8e')
             angle = math.radians(135 + 270 * fraction)
+            c.create_line(center+1+12*math.cos(angle),cy+2+12*math.sin(angle),
+                          center+1+27*math.cos(angle),cy+2+27*math.sin(angle),
+                          fill='#03080c',width=6,capstyle='round')
             c.create_line(center + 12 * math.cos(angle), cy + 12 * math.sin(angle),
                           center + 27 * math.cos(angle), cy + 27 * math.sin(angle),
                           fill=colors['accent'], width=4, capstyle='round')

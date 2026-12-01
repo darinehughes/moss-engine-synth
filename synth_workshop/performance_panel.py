@@ -25,10 +25,13 @@ class PerformancePanel:
         self.frame.grid(row=1,column=0,sticky='ew')
         self.frame.columnconfigure(0,weight=1)
         top=ttk.Frame(self.frame,style='Card.TFrame');top.grid(row=0,column=0,sticky='ew')
+        ttk.Button(top,text='<',width=3,command=lambda:self.browse(-1)).pack(side='left',padx=(0,6))
         ttk.Label(top,text='PRESETS',style='CardHeading.TLabel').pack(side='left',padx=(0,12))
         self.combo=ttk.Combobox(top,values=tuple(s.name for s in self.scenes),textvariable=self.choice,state='readonly',width=30)
-        self.combo.pack(side='left');self.combo.bind('<<ComboboxSelected>>',self.load)
-        ttk.Button(top,text='Hear this scene',command=self.hear).pack(side='left',padx=8)
+        self.combo.pack(side='left',fill='x',expand=True)
+        ttk.Button(top,text='>',width=3,command=lambda:self.browse(1)).pack(side='left',padx=6)
+        self.combo.bind('<<ComboboxSelected>>',self.load)
+        ttk.Button(top,text='Hear preset',command=self.hear).pack(side='left',padx=8)
         ttk.Label(self.frame,textvariable=self.description,style='Hint.TLabel',wraplength=740).grid(row=1,column=0,sticky='w',pady=5)
         board=ttk.Frame(self.frame,style='Card.TFrame');board.grid(row=2,column=0,sticky='ew')
         details=('Dark / clear','Dry / surrounding','Still / moving','Solo / together')
@@ -57,7 +60,30 @@ class PerformancePanel:
             ttk.Radiobutton(listen,text=mode,value=mode,variable=panel.audition,
                             command=lambda:self.app.duet_audition(panel.audition.get())).pack(side='left',padx=(0,8))
         ttk.Label(self.frame,textvariable=self.status,style='CardAccent.TLabel',wraplength=740).grid(row=5,column=0,sticky='w',pady=5)
+        self._details=(role,listen)
+        self.details_visible=False
+        for widget in self._details:widget.grid_remove()
+        self.detail_button=ttk.Button(self.frame,text='Atmosphere & companion +',command=self.toggle_details)
+        self.detail_button.grid(row=3,column=0,sticky='e',pady=4)
+        role.grid_configure(row=7);role.grid_remove()
+        listen.grid_configure(row=8);listen.grid_remove()
+        # Live status is concise; longer advice appears only in the disclosure.
         self.refresh()
+
+    def attach_atmosphere(self,frame):
+        self._details=(*self._details,frame);frame.grid_remove()
+
+    def toggle_details(self):
+        self.details_visible=not self.details_visible
+        for widget in self._details:
+            widget.grid() if self.details_visible else widget.grid_remove()
+        self.detail_button.configure(text='Atmosphere & companion -' if self.details_visible else 'Atmosphere & companion +')
+        self.app._fit_window()
+
+    def browse(self,direction):
+        names=[scene.name for scene in self.scenes]
+        current=names.index(self.choice.get()) if self.choice.get() in names else 0
+        self.choice.set(names[(current+direction)%len(names)]);self.load()
 
     def load(self,event=None):
         scene=next((s for s in self.scenes if s.name==self.choice.get()),None)
@@ -70,7 +96,7 @@ class PerformancePanel:
             self.app.note_text.set('Root: C3' if self.app.root_note==48 else 'Root: C4')
             self.app.draw_keyboard()
             self.description.set(scene.mood+'. '+scene.tip)
-            self.app.status.set(scene.name+' ready. Play a key, or Hear this scene for an example. Undo setup change restores your sound.')
+            self.app.status.set(scene.name+' ready. Play a key, or Hear preset for an example. Undo setup change restores your sound.')
             self.refresh()
         except (ValueError,RuntimeError,OSError,tk.TclError) as error:self.app.show_error(error)
 
@@ -102,10 +128,12 @@ class PerformancePanel:
             if key not in self._editing:
                 try:current=float(self.values[key].get())
                 except (ValueError,tk.TclError):current=float('nan')
-                if not math.isfinite(current) or abs(current-value*100)>.001:self.values[key].set(value*100)
+                shown=round(value*100,1)
+                if not math.isfinite(current) or abs(current-shown)>.001:self.values[key].set(shown)
         runtime=app.live.runtime.duet
         source=' / following the scene example' if duet.follow=='Sequencer' else ' / following your keys'
-        text=runtime.activity+source+' / '+duet.meter if duet.enabled else 'Solo. Turn Companion up to invite a partner.'
+        activity='Ready for your phrase' if runtime.activity=='Companion off' else runtime.activity
+        text=activity+source+' / '+duet.meter if duet.enabled else 'Solo. Turn Companion up to invite a partner.'
         if self.status.get()!=text:self.status.set(text)
 
     def set_theme(self,colors):

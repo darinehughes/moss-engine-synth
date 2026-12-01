@@ -4,7 +4,7 @@
 
 **[Code: MIT](LICENSE)** | **[Artwork and branding: separate terms](PANTHEON-ASSETS.md)**
 
-![Pantheon companions at Hearth](art/pantheon-companions.png)
+![Hearth to the depths: MESI's Pantheon atlas artwork](art/hearth-to-depths.png)
 
 A Pantheon-themed musical workshop: play original synthesized instruments, draw
 melodies, build drum grooves and improvise with a generative partner, all on one
@@ -13,10 +13,11 @@ the game's worlds, saves or assets.
 
 **[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.30.0](MIDI-LANTERN-0.30.0.md)**
 
-Current development: [Playful pedals and Feather Touch](PLAYFUL-PEDALS-0.33.0.md).
-Moss Twins chorus and Night Lens Radio join the full performance presets, with
-compression for lighter playing. Hearth First Light loads on startup. Listening
-acceptance is pending; the latest published release remains 0.30.
+Current development: [The Pantheon atlas skin](PANTHEON-SKIN-0.34.0.md).
+Art from Hearth to the depths, raised enamel pedals, brass controls, and a quieter
+front page put presets first. The full performance presets, Moss Twins chorus,
+Night Lens Radio and Feather Touch compression remain intact. The latest
+published release remains 0.30.
 
 ## Start making music
 
@@ -25,19 +26,20 @@ choose a sound, play an idea, Keep it, arrange it, and hear or export your song.
 **Show me where** finds the next controls; **Hide guide** lets you resume later
 in the same session. Existing sounds and song parts stay safe.
 
-Start on **Play**. Under **Find your sound**, choose one of twelve musical
-starting points, play a key, and shape it with **Tone, Space, Motion and Companion**.
-**Hear this scene** plays an example; **Your turn** follows your own playing.
-Choose **Answer me**, **Support me** or **Build with me** for a clear musical role.
+Start on **Play**. Choose a **Preset** or use the previous/next arrows, play a key,
+and shape it with **Tone, Space, Motion and Companion**. Six First Light presets
+lead the eighteen complete musical starting points. Browsing is silent;
+**Hear preset** plays an example. Open **Atmosphere & companion** for soundscapes
+and the **Answer me**, **Support me** or **Build with me** roles.
 
-Press **Play a phrase**, click the
-piano, or try the four chord buttons. No MIDI keyboard is required. Explore seven
+Click the piano, or open **Playing tools** for **Play a phrase** and four chord
+buttons. No MIDI keyboard is required. Explore seven
 voices with **Your instrument**; try **Make Awesome**, compare the original and
 adjust its mix. Press **KEEP THAT! / Ctrl+K** below the piano to save the last
 60 seconds as WAV, editable multitrack MIDI and a complete sound snapshot.
 **Save my sound** saves the setup without a performance.
 
-Under **Soundscapes** on Play, try **Moss Dreamwalk** or **Night Lens Prism**.
+Under **Atmosphere & companion / Soundscapes** on Play, try **Moss Dreamwalk** or **Night Lens Prism**.
 Play a short phrase and pause: reversed fragments and octave echoes emerge in
 the gap. **Depth** blends the space; **Undo soundscape** brings your previous
 effects back. Open **Journey...** to blend toward another texture by hand or

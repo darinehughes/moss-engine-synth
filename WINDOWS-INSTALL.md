@@ -14,8 +14,10 @@ the filename **Moss Engine Synth.exe**. This is a standalone development preview
 3. Double-click **Moss Engine Synth.exe**. No separate Python installation,
    administrator access, account or internet connection is required to play.
 4. Press **Make my first song** at the top for a five-step walkthrough, or open
-   **Play**, choose a starting point under **Find your sound**, and play a piano key.
-   **Hear this scene** plays an example; **Your turn** hands the companion to you. **More controls** opens every editor.
+   **Play**, choose a **Preset**, and play a piano key. **Hear preset** plays an
+   example. **Playing tools** opens chords and saved sounds;
+   **Pedalboard** opens every editor. (In 0.30, these are labeled **Find your sound**,
+   **Hear this scene**, and **More controls**.)
    Setup selection itself is silent. **STOP / Esc** clears notes and tails.
 
 The package is an unsigned Windows x64 development build. A SHA-256 file is
