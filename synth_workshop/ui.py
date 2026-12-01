@@ -173,7 +173,8 @@ class Workshop:
         self.refresh_sounds()
         self.loading = False
         self.update_controls()
-        self.playroom.performance.choice.set('Hearth First Light')
+        from .song_garden_presets import DEFAULT_GARDEN
+        self.playroom.performance.choice.set(DEFAULT_GARDEN)
         self.playroom.performance.load()
         if silent:
             self.status.set('Silent mode. Keys and Play render a waveform only; audio playback is disabled.')
@@ -375,7 +376,11 @@ class Workshop:
         strip.grid(row=0, column=0, sticky='ew')
         self.workshop_transport=strip
         self.simple_transport=ttk.Frame(transport,style='Card.TFrame')
-        ttk.Label(self.simple_transport,text='Play the piano below or use your MIDI keyboard.',style='Card.TLabel').pack(side='left')
+        ttk.Label(self.simple_transport,text='Play a key.',style='Card.TLabel').pack(side='left',padx=(0,18))
+        ttk.Label(self.simple_transport,text='Volume',style='Card.TLabel').pack(side='left',padx=(0,8))
+        ttk.Scale(self.simple_transport,from_=-48,to=-6,variable=self.values['output_db'],length=160,
+                  command=lambda value:self.control_changed('output_db')).pack(side='left')
+        ttk.Label(self.simple_transport,textvariable=self.playroom.level_text,style='Card.TLabel',width=6).pack(side='left',padx=8)
         ttk.Button(self.simple_transport,text='STOP / Esc',style='Stop.TButton',command=self.stop).pack(side='right')
         ttk.Button(self.simple_transport,text='Play note',command=self.play).pack(side='right',padx=8)
         self.note_text.set('C4')

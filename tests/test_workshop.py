@@ -329,8 +329,8 @@ class HeadlessUIWiringTests(unittest.TestCase):
             player.return_value.play.assert_not_called()
             self.assertEqual(workshop.workspace_view, 'Playroom')
             self.assertIsNone(workshop.controller.future)
-            from synth_workshop.first_light import first_light_presets
-            self.assertEqual(workshop.pipeline_snapshot(), first_light_presets()[0].pipeline)
+            from synth_workshop.song_garden_presets import song_garden_presets
+            self.assertEqual(workshop.pipeline_snapshot(), song_garden_presets()[0].pipeline)
             self.assertIsNone(workshop.live.output)
             self.assertFalse(workshop.live.arp_on)
             self.assertTrue(workshop.live.duet_settings.enabled)

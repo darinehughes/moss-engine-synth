@@ -48,7 +48,7 @@ class DuetPanel:
         role=ttk.Frame(frame,style='Card.TFrame');role.grid(row=9,column=0,sticky='w',pady=8)
         self.choice(role,'Musical role',self.behavior,BEHAVIORS,18)
         self.choice(role,'Live meter',self.meter,('4/4','3/4','6/8','5/4','7/8'),4)
-        ttk.Label(role,text='Answer waits for a gap; Support follows your harmony; Build adds bass activity over time.',style='Hint.TLabel',wraplength=460).pack(side='left')
+        ttk.Label(role,text='Answer leaves gaps. Support follows you. Build adds activity. Grow a song develops an arrangement.',style='Hint.TLabel',wraplength=460).pack(side='left')
         carry=ttk.Frame(frame,style='Card.TFrame');carry.grid(row=8,column=0,sticky='w',pady=8)
         self.continuation_choice=self.choice(carry,'After input stops',self.continuation,CONTINUATIONS,13)
         ttk.Label(carry,text='Long replies begin after release. Until Stop needs your first note; STOP always ends it.',style='Hint.TLabel',wraplength=470).pack(side='left')

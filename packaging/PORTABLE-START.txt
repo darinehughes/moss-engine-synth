@@ -1,4 +1,4 @@
-MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.34.1
+MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.35.0
 Powered by MOSS!
 
 MAKE SOME MUSIC
@@ -20,6 +20,17 @@ resume in this session. Your music stays safe. See WHAT IS NEW.md.
 
 Nothing plays until you play a note or press a Play button. STOP / Esc stops
 all parts and effects; your MIDI keyboard stays ready for the next idea.
+
+ONE NOTE, A GROWING SONG
+
+Hearth Unfolding is the new default. Play in C major, release the key and let
+chords, bass and melodic figures grow through Seed, Roots, Bloom and Breathe.
+Moss Moon Waltz uses 3/4; Lanterns Below uses C minor in 6/8. Hear preset starts
+one note. Your next notes steer the harmony. These three continue until STOP.
+Click Keeps growing / until Stop for a shorter four-bar reply. Volume is beside
+the piano. KEEP THAT! captures the whole performance. Matching drum patterns
+are ready when you choose to start the drums; they do not start automatically.
+All eighteen previous performance presets remain available.
 
 TRY A TRIPPIER LANDSCAPE
 

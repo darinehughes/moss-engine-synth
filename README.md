@@ -13,12 +13,11 @@ the game's worlds, saves or assets.
 
 **[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.30.0](MIDI-LANTERN-0.30.0.md)**
 
-Current development: [Safe scrolling, 0.34.1](SCROLL-SAFETY-0.34.1.md), building on
-[the Pantheon atlas skin](PANTHEON-SKIN-0.34.0.md).
-Art from Hearth to the depths, raised enamel pedals, brass controls, and a quieter
-front page put presets first. The full performance presets, Moss Twins chorus,
-Night Lens Radio and Feather Touch compression remain intact. The latest
-published release remains 0.30.
+Current development: [Song Gardens, 0.35.0](SONG-GARDENS-0.35.0.md).
+Play one note and let an arrangement grow: open chords, a bassline, melodic
+figures and deep effects. Three new complete presets lead the Play page, with
+a visible growth stage and Volume beside the keyboard. The Pantheon artwork,
+raised pedals and safe scrolling remain. The latest published release remains 0.30.
 
 ## Start making music
 
@@ -28,10 +27,15 @@ choose a sound, play an idea, Keep it, arrange it, and hear or export your song.
 in the same session. Existing sounds and song parts stay safe.
 
 Start on **Play**. Choose a **Preset** or use the previous/next arrows, play a key,
-and shape it with **Tone, Space, Motion and Companion**. Six First Light presets
-lead the eighteen complete musical starting points. Browsing is silent;
-**Hear preset** plays an example. Open **Atmosphere & companion** for soundscapes
-and the **Answer me**, **Support me** or **Build with me** roles.
+and shape it with **Tone, Space, Motion and Companion**. Three Song Gardens lead
+twenty-one complete musical starting points; the previous eighteen remain.
+The default **Hearth Unfolding** grows from a single note through **Seed, Roots,
+Bloom and Breathe**. Play in C major, then add notes to steer it. **Moss Moon
+Waltz** dances in 3/4; **Lanterns Below** explores C minor in 6/8.
+These three continue after release until **STOP / Esc**. Click **Keeps growing /
+until Stop** for a shorter four-bar reply. Browsing is silent; **Hear preset**
+starts a single-note demonstration. Open **Atmosphere & companion** for more
+soundscapes and companion roles.
 
 Click the piano, or open **Playing tools** for **Play a phrase** and four chord
 buttons. No MIDI keyboard is required. Explore seven

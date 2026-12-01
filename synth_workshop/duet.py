@@ -12,7 +12,7 @@ from .continuation import reply_beats
 
 SCALES = {'Major pentatonic': (0,2,4,7,9), 'Minor pentatonic': (0,3,5,7,10),
           'Major': (0,2,4,5,7,9,11), 'Minor': (0,2,3,5,7,8,10), 'Dorian': (0,2,3,5,7,9,10)}
-BEHAVIORS = ('Together', 'Answer me', 'Support me', 'Build with me')
+BEHAVIORS = ('Together', 'Answer me', 'Support me', 'Build with me', 'Grow a song')
 KEYS = ('C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B')
 
 
@@ -182,6 +182,7 @@ class Duet:
         elif self.settings.behavior=='Answer me' and (held or self._clock<self._input[2]+SR*60/self._bpm*.5):
             self.activity='Listening - leave a gap for an answer'
         elif self.settings.behavior=='Answer me':self.activity='Answering your phrase'+(' / '+self.settings.continuation if self.continuing else '')
+        elif self.settings.behavior=='Grow a song':self.activity=self.backing.song_stage+' / '+self.backing.harmony_label
         elif self.continuing:self.activity='Continuing - '+self.settings.continuation
         elif self.settings.behavior=='Build with me':self.activity='Building chords and bass with you'
         elif self.settings.behavior=='Support me':self.activity='Supporting your melody'

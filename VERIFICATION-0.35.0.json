@@ -1,0 +1,323 @@
+{
+  "version": "0.35.0",
+  "native_launcher_check": {
+    "application": "Moss Engine Synth",
+    "version": "0.35.0",
+    "python": "3.12.10",
+    "numpy": "2.4.3",
+    "distribution_mode": "portable",
+    "python_isolated": true,
+    "soundfile": "0.13.1",
+    "tk": 8.6,
+    "windows_playback_available": true,
+    "factory_presets": 7,
+    "factory_sounds": 27,
+    "sequence_patterns": 13,
+    "sequence_meters": [
+      "4/4",
+      "3/4",
+      "6/8",
+      "5/4",
+      "7/8"
+    ],
+    "scrolling_pedalboard": true,
+    "compressor": true,
+    "drum_machine": true,
+    "drum_voices": 7,
+    "drum_patterns": 6,
+    "art_files_verified": 6,
+    "guided_start": true,
+    "first_song_walkthrough": true,
+    "dream_soundscapes": 4,
+    "soundscape_choices": 8,
+    "reverse_trails": true,
+    "octave_prism": true,
+    "playroom": true,
+    "graphical_song_timeline": true,
+    "non_destructive_trims": true,
+    "clip_repeats": true,
+    "song_timeline_format": 2,
+    "moments_browser": true,
+    "song_sketch": true,
+    "song_sketch_max_seconds": 600,
+    "soundscape_journey": true,
+    "journey_preserves_echo_rhythm": true,
+    "named_song_projects": true,
+    "held_space": true,
+    "held_space_performance_only": true,
+    "midi_lantern_pedal": true,
+    "song_backup_export": true,
+    "retrospective_capture_seconds": 60,
+    "capture_audio_midi_sound": true,
+    "awesome_full_pedal_treatments": 4,
+    "performance_scenes": 12,
+    "first_light_presets": 6,
+    "song_garden_presets": 3,
+    "song_growth": true,
+    "musical_macros": 4,
+    "companion_roles": true,
+    "duet_continuation": true,
+    "code_license": "MIT",
+    "asset_license": "Separate Pantheon terms",
+    "text_parameter_editor": true,
+    "custom_app_icon": true,
+    "live_midi_backend": "Windows WinMM; devices not opened",
+    "live_audio_backends": [
+      "Windows WASAPI shared (default)",
+      "Windows WinMM compatibility"
+    ],
+    "arpeggiator": true,
+    "sequencer": true,
+    "duet": true,
+    "deep_sea_effects": true,
+    "generative_panel": true,
+    "adaptive_effects": true,
+    "predictive_arp": true,
+    "pipeline_presets": true,
+    "gui_opened": false,
+    "audio_played": false
+  },
+  "runtime_isolation": {
+    "isolated": true,
+    "user_site_disabled": true,
+    "external_paths_rejected": true,
+    "all_dependency_modules_bundled": true,
+    "private_tcl_loaded_without_tk": true,
+    "presets_outside_app": true,
+    "no_bytecode_writes": true
+  },
+  "offline_export": {
+    "rate": 48000,
+    "channels": 2,
+    "frames": 239448,
+    "subtype": "PCM_24",
+    "peak_dbfs": -23.46750259399414,
+    "midi_header_valid": true
+  },
+  "bundled_runtime_tests": {
+    "run": 738,
+    "passed": 733,
+    "skipped": 5,
+    "seconds": 82.251,
+    "failures": 0
+  },
+  "tcl_test_modules_isolated": 13,
+  "personal_data_excluded": true,
+  "owner_profile_paths_excluded": true,
+  "unchanged_manifest_files": 2215,
+  "gui_opened": false,
+  "devices_accessed": false,
+  "audio_played": false,
+  "limits": "Same workstation, isolated private runtime and poisoned Python environment; not a clean-machine or native GUI/listening test.",
+  "song_gardens_ui": {
+    "private_desktop_only": true,
+    "owner_desktop_activated": false,
+    "audio_played": false,
+    "devices_accessed": false,
+    "screenshots": 6,
+    "one_note_all_four_stages": true,
+    "live_capture_wav_midi_full_sound": true,
+    "continuation_toggle_and_stop_rearm": true,
+    "native_controls_no_autoplay": true
+  },
+  "legacy_compatibility": {
+    "all_27_factory_settings_unchanged": true,
+    "all_27_processed_fx_probes_sample_exact": true,
+    "all_seven_instruments_presets_and_note_renders_sample_exact": true,
+    "all_seven_drum_samples_exact": true,
+    "all_13_sequence_and_six_drum_patterns_unchanged": true,
+    "three_duet_examples_unchanged": true,
+    "default_countermelody_and_backing_audio_sample_exact": true,
+    "devices_accessed": false,
+    "audio_played": false
+  },
+  "large_label_layout": {
+    "visible_window_opened": false,
+    "devices_accessed": false,
+    "audio_played": false,
+    "scaling": 1.6693366194290409,
+    "minimum": [
+      1360,
+      620
+    ],
+    "sections": {
+      "Start": {
+        "y": 580,
+        "height": 1288,
+        "width": 1318,
+        "requested_width": 845
+      },
+      "Sound": {
+        "y": 1880,
+        "height": 632,
+        "width": 1318,
+        "requested_width": 599
+      },
+      "Effects": {
+        "y": 2524,
+        "height": 2699,
+        "width": 1318,
+        "requested_width": 1300
+      },
+      "Drums": {
+        "y": 5235,
+        "height": 965,
+        "width": 1318,
+        "requested_width": 1012
+      },
+      "Sequencer": {
+        "y": 6212,
+        "height": 921,
+        "width": 1318,
+        "requested_width": 1140
+      },
+      "Duet": {
+        "y": 7145,
+        "height": 1083,
+        "width": 1318,
+        "requested_width": 921
+      },
+      "Generative": {
+        "y": 8240,
+        "height": 793,
+        "width": 1318,
+        "requested_width": 1030
+      },
+      "MIDI": {
+        "y": 9045,
+        "height": 461,
+        "width": 1318,
+        "requested_width": 903
+      },
+      "Moments": {
+        "y": 9518,
+        "height": 1565,
+        "width": 1318,
+        "requested_width": 1061
+      }
+    },
+    "pedals": [
+      {
+        "width": 633,
+        "requested": 386,
+        "height": 475
+      },
+      {
+        "width": 633,
+        "requested": 386,
+        "height": 475
+      },
+      {
+        "width": 633,
+        "requested": 624,
+        "height": 719
+      },
+      {
+        "width": 633,
+        "requested": 386,
+        "height": 719
+      },
+      {
+        "width": 1278,
+        "requested": 676,
+        "height": 748
+      },
+      {
+        "width": 633,
+        "requested": 386,
+        "height": 359
+      },
+      {
+        "width": 633,
+        "requested": 386,
+        "height": 359
+      }
+    ],
+    "one_board_all_sections_and_navigation_passed": true,
+    "pattern_library_silent_load_undo_and_sound_roundtrip_passed": true,
+    "fixed_keyboard_stop_prediction_awesome_and_theme_passed": true,
+    "compressor_real_buttons_bypass_and_readout_passed": true,
+    "drum_grid_patterns_transport_buttons_and_sound_recall_passed": true,
+    "all_eight_lore_nameplates_and_complete_catalog_coverage_passed": true,
+    "single_prediction_switch_and_factory_recall_passed": true,
+    "pedal_canvas_titles_fit_passed": true,
+    "guided_setups_recovery_and_numeric_validation_passed": true,
+    "text_grid_controls_keyboard_bindings_and_status_passed": true,
+    "owner_artwork_loaded_and_contrast_theme_passed": true,
+    "text_size": "Larger labels",
+    "disclosure_close_help_and_sound_state_preserved_passed": true,
+    "continuation_controls_recall_no_autoplay_and_stop_passed": true,
+    "performance_scenes_macros_and_role_controls_passed": true,
+    "playroom_default_silent_start_and_preserved_workshop_passed": true,
+    "playroom_setup_chords_duet_and_help_buttons_passed": true,
+    "playroom_primary_controls_fit_passed": true,
+    "preset_arrows_silent_recall_passed": true,
+    "playroom_layout": {
+      "width": 836,
+      "content_height": 1697,
+      "minimum": [
+        880,
+        620
+      ]
+    },
+    "awesome_directions_compare_mix_and_undo_passed": true,
+    "keep_button_shortcut_async_bundle_and_no_playback_passed": true,
+    "moments_names_search_replay_cancel_and_recall_passed": true,
+    "song_sketch_order_persistence_and_wav_export_passed": true,
+    "moments_width": 1061,
+    "timeline_trim_repeat_split_drag_undo_redo_and_playhead_passed": true,
+    "timeline_timing_recall_and_matching_wav_export_passed": true,
+    "timeline_failed_save_preserves_work_passed": true,
+    "timeline_width": 739,
+    "first_song_guide_five_steps_append_retry_export_and_resume_passed": true,
+    "first_song_guide_no_autoplay_or_setup_loss_passed": true,
+    "first_song_guide_action_rows_fit_passed": true,
+    "soundscape_select_depth_undo_external_change_and_no_autoplay_passed": true,
+    "soundscape_save_load_pedal_bypass_and_control_fit_passed": true,
+    "journey_manual_timed_pause_resume_stop_and_external_change_passed": true,
+    "journey_preserves_live_transport_and_snapshot_roundtrip_passed": true,
+    "journey_controls_fit_without_visible_window_passed": true,
+    "saved_song_widget_create_update_alternate_fresh_open_and_undo_passed": true,
+    "saved_song_failed_update_preserves_named_version_and_history_passed": true,
+    "saved_song_controls_fit_without_visible_window_passed": true,
+    "held_space_controls_queue_only_no_autoplay_and_live_status_passed": true,
+    "held_space_journey_preserves_frozen_audio_level_release_and_stop_passed": true,
+    "held_space_controls_fit_without_visible_window_passed": true,
+    "midi_lantern_real_buttons_learning_capture_release_stop_and_persistence_passed": true,
+    "midi_lantern_controls_fit_without_visible_window_passed": true,
+    "new_pedal_footswitches_recall_and_feather_touch_passed": true,
+    "song_backup_real_controls_full_sources_hashes_and_manual_restore_passed": true,
+    "song_backup_collision_preserves_file_and_controls_fit_passed": true
+  },
+  "offline_one_note_examples": [
+    {
+      "name": "Hearth Unfolding",
+      "peak_dbfs": -23.613441467285156,
+      "rms_dbfs": -37.930419921875,
+      "frames": 1440000,
+      "full_vs_bare_difference": 4.742515563964844,
+      "first_100ms_peak": 0.03934624046087265
+    },
+    {
+      "name": "Moss Moon Waltz",
+      "peak_dbfs": -23.227344512939453,
+      "rms_dbfs": -36.29954528808594,
+      "frames": 1440000,
+      "full_vs_bare_difference": 9.629321098327637,
+      "first_100ms_peak": 0.05842895805835724
+    },
+    {
+      "name": "Lanterns Below",
+      "peak_dbfs": -24.5747013092041,
+      "rms_dbfs": -41.32965087890625,
+      "frames": 1440000,
+      "full_vs_bare_difference": 2.856496810913086,
+      "first_100ms_peak": 0.0590561181306839
+    }
+  ],
+  "candidate": true,
+  "local_user_data_copied_after_clean_build_verification": true,
+  "public_archive_created": false,
+  "hardware_acceptance": false,
+  "listening_acceptance": false
+}

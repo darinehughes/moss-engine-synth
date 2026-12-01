@@ -63,7 +63,7 @@ def main():
                             'soundscape_journey': True, 'journey_preserves_echo_rhythm': True, 'named_song_projects': True,
                             'held_space': True, 'held_space_performance_only': True, 'midi_lantern_pedal': True, 'song_backup_export': True,
                            'retrospective_capture_seconds': 60, 'capture_audio_midi_sound': True, 'awesome_full_pedal_treatments': 4,
-                           'performance_scenes': 12, 'first_light_presets': 6, 'musical_macros': 4, 'companion_roles': True, 'duet_continuation': True, 'code_license': 'MIT', 'asset_license': 'Separate Pantheon terms', 'text_parameter_editor': True, 'custom_app_icon': True,
+                           'performance_scenes': 12, 'first_light_presets': 6, 'song_garden_presets': 3, 'song_growth': True, 'musical_macros': 4, 'companion_roles': True, 'duet_continuation': True, 'code_license': 'MIT', 'asset_license': 'Separate Pantheon terms', 'text_parameter_editor': True, 'custom_app_icon': True,
                           'live_midi_backend': 'Windows WinMM; devices not opened',
                           'live_audio_backends': ['Windows WASAPI shared (default)', 'Windows WinMM compatibility'],
                           'arpeggiator': True, 'sequencer': True, 'duet': True, 'deep_sea_effects': True,

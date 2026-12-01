@@ -112,9 +112,6 @@ class PlayRoom:
             button=ttk.Button(chords,text=label,command=lambda note=note,shape=shape:self.chord(note,shape))
             button.pack(side='left',padx=3); self.chord_buttons.append(button)
         shape=ttk.Frame(card,style='Card.TFrame'); shape.grid(row=8,column=0,sticky='ew',pady=4); shape.columnconfigure(1,weight=1)
-        ttk.Label(shape,text='Volume',style='Card.TLabel').grid(row=0,column=0,sticky='w',padx=(0,8))
-        ttk.Scale(shape,from_=-48,to=-6,variable=self.app.values['output_db'],command=lambda value:self.app.control_changed('output_db')).grid(row=0,column=1,sticky='ew')
-        ttk.Label(shape,textvariable=self.level_text,style='Card.TLabel',width=9).grid(row=0,column=2,padx=(8,0))
         from .pedal_ui import PedalSwitch
         self.awesome=PedalSwitch(shape,'MAKE AWESOME',self.app.make_awesome,colors,primary=True,width=230)
         self.awesome.grid(row=1,column=0,columnspan=2,sticky='w',pady=5)

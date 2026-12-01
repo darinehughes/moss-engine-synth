@@ -5,7 +5,7 @@ from .paths import app_root
 
 class AtlasBanner:
     def __init__(self,parent):
-        self.canvas=tk.Canvas(parent,height=182,highlightthickness=0,bg='#071525')
+        self.canvas=tk.Canvas(parent,height=160,highlightthickness=0,bg='#071525')
         self.canvas.grid(row=0,column=0,sticky='ew',pady=(0,10))
         self._size=None;self._image=None;self.source=None;self.contrast=False
         try:
@@ -22,22 +22,22 @@ class AtlasBanner:
         if self.source is not None and not self.contrast:
             # Preserve the entire illustration and its proportions. Quiet left
             # margin becomes the engraved nameplate, never text over busy art.
-            width=min(w,round(182*self.source.width/self.source.height))
+            width=min(w,round(160*self.source.width/self.source.height))
             if self._size!=width:
-                picture=self.source.resize((width,182),Image.Resampling.LANCZOS)
+                picture=self.source.resize((width,160),Image.Resampling.LANCZOS)
                 self._image=ImageTk.PhotoImage(picture,master=c);self._size=width
             c.create_image(w,0,image=self._image,anchor='ne')
         gold='#ffe66d' if self.contrast else '#d9b777'
-        c.create_rectangle(1,1,w-2,180,outline=gold,width=1)
+        c.create_rectangle(1,1,w-2,158,outline=gold,width=1)
         for x,sign in ((10,1),(w-11,-1)):
-            for y,sy in ((10,1),(171,-1)):
+            for y,sy in ((10,1),(149,-1)):
                 c.create_line(x,y,x+sign*35,y,fill=gold)
                 c.create_line(x,y,x,y+sy*25,fill=gold)
                 c.create_polygon(x,y-4,x+4,y,x,y+4,x-4,y,fill=gold,outline='')
-        for y,text,font in ((31,'P A N T H E O N  /  H U G H E S  V I R T U A L',('Segoe UI',8)),
-                            (78,'M E S I',('Georgia',38,'bold')),
-                            (123,'Moss Engine Synthetic Instrument',('Georgia',12)),
-                            (150,'A little world of sound.  Powered by MOSS.',('Segoe UI',10))):
+        for y,text,font in ((27,'P A N T H E O N  /  H U G H E S  V I R T U A L',('Segoe UI',8)),
+                            (67,'M E S I',('Georgia',36,'bold')),
+                            (106,'Moss Engine Synthetic Instrument',('Georgia',12)),
+                            (134,'A little world of sound.  Powered by MOSS.',('Segoe UI',10))):
             c.create_text(31,y+1,text=text,anchor='w',fill='#01070d',font=font)
             c.create_text(30,y,text=text,anchor='w',fill=gold if y<100 else '#eee4d0',font=font)
 

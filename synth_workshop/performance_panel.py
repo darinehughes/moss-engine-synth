@@ -12,7 +12,8 @@ class PerformancePanel:
     def __init__(self, root, room):
         self.room, self.app = room, room.app
         from .first_light import first_light_presets
-        self.scenes = first_light_presets() + performance_scenes()
+        from .song_garden_presets import song_garden_presets
+        self.scenes = song_garden_presets() + first_light_presets() + performance_scenes()
         self.choice = tk.StringVar(root, 'Choose a scene...')
         self.description = tk.StringVar(root, 'Choose a preset. Play a key.')
         self.status = tk.StringVar(root, '')
@@ -67,6 +68,15 @@ class PerformancePanel:
         self.detail_button.grid(row=3,column=0,sticky='e',pady=4)
         role.grid_configure(row=7);role.grid_remove()
         listen.grid_configure(row=8);listen.grid_remove()
+        self.growth=ttk.Frame(self.frame,style='Card.TFrame')
+        self.growth.grid(row=4,column=0,sticky='ew',pady=4)
+        from .song_garden import STAGES
+        self.stage_labels=[]
+        for title in STAGES:
+            label=ttk.Label(self.growth,text=title.upper(),style='CardMuted.TLabel',padding=(8,4))
+            label.pack(side='left',padx=(0,8));self.stage_labels.append(label)
+        self.growth_button=ttk.Button(self.growth,text='Until Stop',command=self.toggle_growth)
+        self.growth_button.pack(side='right')
         # Live status is concise; longer advice appears only in the disclosure.
         self.refresh()
 
@@ -84,6 +94,11 @@ class PerformancePanel:
         names=[scene.name for scene in self.scenes]
         current=names.index(self.choice.get()) if self.choice.get() in names else 0
         self.choice.set(names[(current+direction)%len(names)]);self.load()
+
+    def toggle_growth(self):
+        settings=self.app.live.duet_settings
+        self.app.duet_changed(replace(settings,continuation='4 bars' if settings.continuation=='Until Stop' else 'Until Stop'))
+        self.refresh()
 
     def load(self,event=None):
         scene=next((s for s in self.scenes if s.name==self.choice.get()),None)
@@ -103,6 +118,9 @@ class PerformancePanel:
     def hear(self):
         if self.choice.get()=='Choose a scene...':
             self.choice.set(self.scenes[0].name);self.load()
+        if self.app.live.duet_settings.behavior=='Grow a song':
+            self.app.duet_changed(replace(self.app.live.duet_settings,follow='My playing'))
+            self.app.shape.set('Single note');self.app.play();return
         self.app.duet_changed(replace(self.app.live.duet_settings,follow='Sequencer'))
         self.room.mode='scene_demo';self.room.describe()
         self.app.play_sequence()
@@ -135,6 +153,13 @@ class PerformancePanel:
         activity='Ready for your phrase' if runtime.activity=='Companion off' else runtime.activity
         text=activity+source+' / '+duet.meter if duet.enabled else 'Solo. Turn Companion up to invite a partner.'
         if self.status.get()!=text:self.status.set(text)
+        if hasattr(self,'growth'):
+            growing=duet.enabled and duet.behavior=='Grow a song'
+            self.growth.grid() if growing else self.growth.grid_remove()
+            for label in self.stage_labels:
+                active=growing and runtime.snapshot[0] and label.cget('text').casefold()==runtime.backing.song_stage.casefold()
+                label.configure(style='CardAccent.TLabel' if active else 'CardMuted.TLabel')
+            self.growth_button.configure(text='Keeps growing / until Stop' if duet.continuation=='Until Stop' else 'Replies for 4 bars')
 
     def set_theme(self,colors):
         for dial in self.dials:dial.set_theme(colors)
