@@ -11,7 +11,7 @@ melodies, build drum grooves and improvise with a generative partner, all on one
 scrolling stomp-pedal board. MESI runs independently of Pantheon and never edits
 the game's worlds, saves or assets.
 
-**[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.26.0](FIRST-SONG-0.26.0.md)**
+**[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.27.0](DREAM-SOUNDSCAPES-0.27.0.md)**
 
 ## Start making music
 
@@ -31,6 +31,11 @@ voices with **Your instrument**; try **Make Awesome**, compare the original and
 adjust its mix. Press **KEEP THAT! / Ctrl+K** below the piano to save the last
 60 seconds as WAV, editable multitrack MIDI and a complete sound snapshot.
 **Save my sound** saves the setup without a performance.
+
+Under **Soundscapes** on Play, try **Moss Dreamwalk** or **Night Lens Prism**.
+Play a short phrase and pause: reversed fragments and octave echoes emerge in
+the gap. **Depth** blends the space; **Undo soundscape** brings your previous
+effects back. Four new landscapes join the four original atmospheres.
 
 Open **Songs & moments** (or **Ctrl+M**) and choose **Add to song**. Trim the best
 bit on its waveform, press **Repeat**, and drag parts into order on the timeline.

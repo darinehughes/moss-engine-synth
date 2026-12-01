@@ -18,6 +18,7 @@ import math
 import numpy as np
 from .engine import SR, PEAK_CEILING
 from .atmosphere import Atmosphere
+from .dream_trails import DreamTrails
 from .pedal_effects import PedalEffects
 from .compressor import Compressor, BOUNDS as COMP_BOUNDS
 
@@ -37,6 +38,8 @@ class FXSettings:
     bloom: float = 0.0
     drift: float = 0.0
     mist: float = 0.0
+    reverse: float = 0.0
+    prism: float = 0.0
 
     fuzz_mix: float = 0.0
     fuzz_drive: float = .35
@@ -64,7 +67,7 @@ class FXSettings:
                   'feedback': (0, .9), 'tone_hz': (300, 18000),
                   'noise_cut_db': (-90, -35), 'decay_seconds': (.5, 8),
                   'stereo_spread': (0, 1), 'bloom': (0, 1),
-                  'drift': (0, 1), 'mist': (0, 1),
+                  'drift': (0, 1), 'mist': (0, 1), 'reverse': (0, 1), 'prism': (0, 1),
                   'fuzz_mix': (0, 1), 'fuzz_drive': (0, 1), 'fuzz_tone_hz': (500, 12000),
                   'fuzz_level_db': (-24, 0), 'tremolo_depth': (0, 1), 'tremolo_hz': (.1, 20),
                   'tremolo_stereo': (0, 1), 'delay_right_ratio': (.25, 2),
@@ -210,6 +213,7 @@ class StereoEffects:
         self._diffusers = [[np.zeros(length, dtype=np.float64) for length in pair] for pair in _DIFFUSER_LENGTHS]
         self._filter_history = np.zeros((_FIR_TAPS-1, 2), dtype=np.float64)
         self._atmosphere = Atmosphere()
+        self._dreams = DreamTrails()
         self.last_peak_limited = False
         self.reset()
 
@@ -232,6 +236,8 @@ class StereoEffects:
         self._filter_history.fill(0)
         self._atmosphere.set_amounts(self.settings.bloom, self.settings.drift, self.settings.mist)
         self._atmosphere.reset()
+        self._dreams.set_amounts(self.settings.reverse, self.settings.prism)
+        self._dreams.reset()
         self._compressor = Compressor(self.settings, _Ramp)
         self._pedals = PedalEffects(self.settings, _Ramp)
         self._right_taps = _DelayTaps(round(self.settings.delay_ms*SR/1000*self.settings.delay_right_ratio))
@@ -276,6 +282,7 @@ class StereoEffects:
         self._crossfeed.set(settings.delay_crossfeed)
         self._duck.set(settings.delay_duck)
         self._atmosphere.set_amounts(settings.bloom, settings.drift, settings.mist)
+        self._dreams.set_amounts(settings.reverse, settings.prism)
         self._delay_taps.set(round(settings.delay_ms*SR/1000))
         for tap, ratio in zip(self._spatial_taps, _ECHO_RATIOS):
             tap.set(round(settings.delay_ms*SR/1000*ratio))
@@ -402,6 +409,7 @@ class StereoEffects:
             for offset in range(0, count, _NETWORK_CHUNK):
                 wet[offset:offset+_NETWORK_CHUNK] = self._network(source[offset:offset+_NETWORK_CHUNK])
             wet = self._atmosphere.process(source, wet)
+            if self._dreams.active:wet += self._dreams.process(source)
             result = source+self._filter(wet)
             self.last_peak_limited |= bool(np.any(np.abs(result) > _LIMIT))
             np.clip(result, -_LIMIT, _LIMIT, out=result)

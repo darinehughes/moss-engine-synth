@@ -13,7 +13,7 @@ from .sequencer import SequencePattern
 from .duet import DuetSettings
 from .drums import DrumPattern
 
-PIPELINE_FORMAT_VERSION = 13
+PIPELINE_FORMAT_VERSION = 14
 
 ROUTING = ('instrument', 'room', 'deep_sea')
 MAX_BYTES = 131072
@@ -95,19 +95,19 @@ class Pipeline:
     @classmethod
     def from_dict(cls, data):
         fields = {'kind', 'schema_version', 'name', 'routing', 'instrument', 'effects', 'arp', 'generative', 'model'}
-        if isinstance(data, dict) and data.get('schema_version') in (5, 6, 7, 8, 9, 10, 11, 12, 13):
+        if isinstance(data, dict) and data.get('schema_version') in (5, 6, 7, 8, 9, 10, 11, 12, 13, 14):
             fields.add('sequence')
-        if isinstance(data, dict) and data.get('schema_version') in (6, 7, 8, 9, 10, 11, 12, 13):
+        if isinstance(data, dict) and data.get('schema_version') in (6, 7, 8, 9, 10, 11, 12, 13, 14):
             fields.add('duet')
-        if isinstance(data,dict) and data.get('schema_version') in (11,12,13):fields.add('drums')
+        if isinstance(data,dict) and data.get('schema_version') in (11,12,13,14):fields.add('drums')
         if not isinstance(data, dict) or set(data) != fields:
             raise ValueError('Expected a complete MES pipeline snapshot.')
-        if data['kind'] != 'mes-pipeline' or type(data['schema_version']) is not int or data['schema_version'] not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, PIPELINE_FORMAT_VERSION):
-            raise ValueError('Unsupported pipeline format; expected MES pipeline versions 1 through 13.')
+        if data['kind'] != 'mes-pipeline' or type(data['schema_version']) is not int or data['schema_version'] not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, PIPELINE_FORMAT_VERSION):
+            raise ValueError('Unsupported pipeline format; expected MES pipeline versions 1 through 14.')
         if data['routing'] != list(ROUTING):
             raise ValueError('Unsupported effect routing order.')
         return cls(data['name'], Preset.from_dict(data['instrument']),
-                   decode_effects(data['effects'], min(data['schema_version'], 4) if data['schema_version'] < 10 else FX_FORMAT_VERSION), _settings(ArpSettings, data['arp']),
+                   decode_effects(data['effects'], min(data['schema_version'], 4) if data['schema_version'] < 10 else (5 if data['schema_version'] < 14 else FX_FORMAT_VERSION)), _settings(ArpSettings, data['arp']),
                    _generative_settings(data['generative'], data['schema_version']), data['model'],
                    SequencePattern.from_dict(data['sequence']) if data['schema_version'] >= 5 else SequencePattern(),
                    _duet_settings(data['duet'],data['schema_version']) if data['schema_version'] >= 6 else DuetSettings(),

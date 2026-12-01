@@ -10,8 +10,8 @@ BRANDS=(
     ('Drowned Horizon','REVERB / DRIFT INTO THE DEEP','#35324e','#c5baf3',('decay_seconds','reverb'),('Decay','Depth')),
     ("Mamajuloosa's Pressure Cooker",'STEREO COMPRESSOR / THE DREAM BEFORE NAMES','#59302f','#f1ca89',('comp_threshold_db','comp_ratio'),('Threshold','Ratio')),
 )
-WET_FIELDS=(('fuzz_mix',),('tremolo_depth',),('delay',),('reverb','bloom','drift','mist'),('comp_mix',))
-WET_DEFAULTS=({'fuzz_mix':.45},{'tremolo_depth':.55},{'delay':.2},{'reverb':.3,'bloom':0.,'drift':0.,'mist':0.},{'comp_mix':1.})
+WET_FIELDS=(('fuzz_mix',),('tremolo_depth',),('delay',),('reverb','bloom','drift','mist','reverse','prism'),('comp_mix',))
+WET_DEFAULTS=({'fuzz_mix':.45},{'tremolo_depth':.55},{'delay':.2},{'reverb':.3,'bloom':0.,'drift':0.,'mist':0.,'reverse':0.,'prism':0.},{'comp_mix':1.})
 
 
 def format_value(name,value):

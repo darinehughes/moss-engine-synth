@@ -1,3 +1,4 @@
+from synth_workshop.fx_format import _DREAM_DEFAULTS
 """Silent drum DSP, clock, transport, persistence, grid and export checks."""
 from dataclasses import replace
 from pathlib import Path
@@ -85,6 +86,7 @@ class DrumTests(TestCase):
     def test_state_strictness_and_legacy_pipeline_recall(self):
         sound=factory_sounds()[0].pipeline
         old=sound.to_dict();old['schema_version']=10;old.pop('drums');old['duet'].pop('continuation');old['duet'].pop('behavior');old['duet'].pop('meter')
+        for field in _DREAM_DEFAULTS:old['effects'].pop(field)
         self.assertEqual(Pipeline.from_dict(old).drums,DrumPattern())
         for pattern in drum_patterns().values():
             self.assertEqual(DrumPattern.from_dict(pattern.to_dict()),pattern)

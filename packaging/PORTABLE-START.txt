@@ -1,4 +1,4 @@
-MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.26.0
+MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.27.0
 Powered by MOSS!
 
 MAKE SOME MUSIC
@@ -20,6 +20,15 @@ resume in this session. Your music stays safe. See WHAT IS NEW.md.
 
 Nothing plays until you play a note or press a Play button. STOP / Esc stops
 all parts and effects; your MIDI keyboard stays ready for the next idea.
+
+TRY A TRIPPIER LANDSCAPE
+
+On Play, choose a Soundscape. Try Moss Dreamwalk for reversed swells or Night
+Lens Prism for octave fragments. Play a short phrase, then pause. Depth blends
+the space; Undo soundscape restores your previous effects. No autoplay.
+Four new landscapes and four original atmospheres are ready to explore.
+Listening examples / Dream soundscapes contains WAV demos and matching sounds.
+Save my sound remembers the full setup; KEEP THAT! remembers the performance.
 
 MAKE A SONG
 

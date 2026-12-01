@@ -2,7 +2,8 @@
 from .effects import FXSettings
 from .compressor import DEFAULTS as _COMP_DEFAULTS
 
-FX_FORMAT_VERSION = 5
+FX_FORMAT_VERSION = 6
+_DREAM_DEFAULTS = {'reverse': 0.0, 'prism': 0.0}
 _PEDAL_DEFAULTS = {'fuzz_mix': 0., 'fuzz_drive': .35, 'fuzz_tone_hz': 5000., 'fuzz_level_db': -6.,
                    'tremolo_depth': 0., 'tremolo_hz': 4., 'tremolo_stereo': 0.,
                    'delay_right_ratio': 1., 'delay_crossfeed': 0., 'delay_duck': 0.}
@@ -11,14 +12,16 @@ _ATMOSPHERE_DEFAULTS = {'bloom': 0.0, 'drift': 0.0, 'mist': 0.0}
 
 
 def decode_effects(value, version):
-    """Read complete v1/v2/v3/v4/v5 settings; old sounds retain their existing audio.
+    """Read complete v1/v2/v3/v4/v5/v6 settings; old sounds retain their existing audio.
 
     Only explicitly introduced fields are migrated. Partial documents, unknown
     parameters, and newer fields claiming to be an older version are rejected.
     """
-    if type(version) is not int or version not in (1, 2, 3, 4, FX_FORMAT_VERSION):
-        raise ValueError('Unsupported effects format; expected version 1, 2, 3, 4 or 5.')
+    if type(version) is not int or version not in (1, 2, 3, 4, 5, FX_FORMAT_VERSION):
+        raise ValueError('Unsupported effects format; expected versions 1 through 6.')
     expected = set(FXSettings.__dataclass_fields__)
+    if version < 6:
+        expected -= _DREAM_DEFAULTS.keys()
     if version < 5:
         expected -= _COMP_DEFAULTS.keys()
     if version < 4:
@@ -30,6 +33,8 @@ def decode_effects(value, version):
     if not isinstance(value, dict) or set(value) != expected:
         raise ValueError('Incomplete or unsupported effects parameters.')
     migrated = dict(value)
+    if version < 6:
+        migrated.update(_DREAM_DEFAULTS)
     if version < 5:
         migrated.update(_COMP_DEFAULTS)
     if version < 4:

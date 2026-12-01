@@ -443,7 +443,9 @@ class GenerativeController:
                         effective = replace(effective,
                             reverb=effective.reverb * (1 - .25 * anticipation) if not self._settings.lock_reverb else effective.reverb,
                             delay=effective.delay * (1 - .20 * anticipation) if not self._settings.lock_delay else effective.delay,
-                            bloom=effective.bloom * (1 - .25 * anticipation) if not self._settings.lock_reverb else effective.bloom)
+                            bloom=effective.bloom * (1 - .25 * anticipation) if not self._settings.lock_reverb else effective.bloom,
+                            reverse=effective.reverse * (1 - .25 * anticipation) if not self._settings.lock_reverb else effective.reverse,
+                            prism=effective.prism * (1 - .25 * anticipation) if not self._settings.lock_reverb else effective.prism)
                 else:
                     forecast = 'Predictive FX: waiting for a clearer pattern'
         self._snapshot = GenerativeSnapshot(
@@ -594,6 +596,7 @@ def make_awesome(base_fx, settings, snapshot, arp_enabled, *, bpm=96, variation=
     changes = {}
     if not settings.lock_reverb:
         changes.update(zip(('bloom','drift','mist'), atmosphere))
+        changes.update(zip(('reverse','prism'), ((.38,.18),(.12,.68),(.72,.32),(.28,.78))[index]))
     if not settings.lock_delay:
         depth,beats,stereo,ratio,cross,duck = motion
         changes.update(tremolo_depth=depth,tremolo_hz=bpm/60*beats,
@@ -613,10 +616,10 @@ def make_awesome(base_fx, settings, snapshot, arp_enabled, *, bpm=96, variation=
         seed=(settings.seed + (index + 1) * 0x9E3779B9) % (2**32),
     )
     explanation = f'{recipe.name}: {recipe.description}. {context}, variation {variation % 4 + 1}/4.'
-    layers = ('soft Moss Fuzz, blooming atmosphere and a slow stereo sway',
-              'grainy Moss Fuzz, eighth-note tremolo and ducked asymmetric echoes',
-              'mist, drifting bloom and slow submerged pulses',
-              'triplet tremolo, moving atmosphere and crossfed polyrhythmic echoes')
+    layers = ('soft Moss Fuzz, reversed blooms and a slow stereo sway',
+              'octave prisms, eighth-note tremolo and ducked asymmetric echoes',
+              'reverse swells, drifting bloom and slow submerged pulses',
+              'octave fragments, triplet tremolo and crossfed polyrhythmic echoes')
     explanation += ' ' + layers[index].capitalize() + '. Compression uses no makeup gain. Adaptive and predictive FX follow your playing.'
     if not settings.lock_delay and delay_ms != 60_000 / bpm * recipe.beats:
         explanation += ' Echo time is capped at 900 ms.'

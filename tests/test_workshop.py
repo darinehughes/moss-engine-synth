@@ -394,7 +394,7 @@ class HeadlessUIWiringTests(unittest.TestCase):
             workshop.editor_page.grid_remove.assert_not_called()
             workshop.editor_canvas.yview_moveto.assert_called_with(0)
             self.assertEqual(len(workshop.effects.dials),10)
-            self.assertEqual(len(workshop.effects.labels),18)
+            self.assertEqual(len(workshop.effects.labels),20)
             self.assertEqual(len(workshop.effects.boxes),5)
             stop = next(b for b in buttons if 'STOP' in b['text'])
             stop['command']()

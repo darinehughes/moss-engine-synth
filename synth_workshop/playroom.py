@@ -50,6 +50,8 @@ class PlayRoom:
         self.level_text = tk.StringVar(root, '')
         from .performance_panel import PerformancePanel
         self.performance=PerformancePanel(root,self)
+        from .soundscape_panel import SoundscapePanel
+        self.soundscapes=SoundscapePanel(root,app)
 
     def build(self, colors):
         self.frame = ttk.Frame(self.root)
@@ -148,6 +150,7 @@ class PlayRoom:
             info=child.grid_info()
             if info and int(info['row'])>=1:child.grid_configure(row=int(info['row'])+1)
         self.performance.build(card,colors)
+        self.soundscapes.build(self.performance.frame)
         self.refresh()
 
     def set_theme(self, colors):
@@ -234,6 +237,7 @@ class PlayRoom:
         self.undo.configure(state='normal' if self.app._awesome_undo is not None else 'disabled')
         self.restore_button.configure(state='normal' if getattr(self.app,'_recovery_sound',None) is not None else 'disabled')
         self.performance.refresh()
+        self.soundscapes.refresh()
         self.level_text.set(f"{10**((self.app.values['output_db'].get()+6)/20)*100:.0f}%")
         live=self.app.live
         visible=live.duet_settings.enabled

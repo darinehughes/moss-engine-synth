@@ -1,3 +1,4 @@
+from synth_workshop.fx_format import _DREAM_DEFAULTS
 from synth_workshop.compressor import DEFAULTS as COMP_DEFAULTS
 from dataclasses import replace
 from pathlib import Path
@@ -130,7 +131,7 @@ class SequencerTests(unittest.TestCase):
             self.assertEqual(load_pipeline(path),sound)
         old=sound.to_dict();old['schema_version']=4;old.pop('sequence');old.pop('duet')
         old.pop('drums')
-        for field in COMP_DEFAULTS:old['effects'].pop(field)
+        for field in COMP_DEFAULTS | _DREAM_DEFAULTS:old['effects'].pop(field)
         self.assertEqual(Pipeline.from_dict(old).sequence,SequencePattern())
         for mutation in (lambda d:d['steps'].pop(),lambda d:d.update(playing=True),
                          lambda d:d['steps'][0].update(note=True),lambda d:d.update(swing=float('nan')),

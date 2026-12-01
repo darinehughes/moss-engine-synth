@@ -1,3 +1,4 @@
+from synth_workshop.fx_format import _DREAM_DEFAULTS
 """Long replies keep generating after release, with deterministic Stop/rearm."""
 from dataclasses import replace
 from tempfile import TemporaryDirectory
@@ -103,6 +104,7 @@ class ContinuationTests(TestCase):
 
     def test_v11_migration_keeps_short_reply_and_current_sound_recall_is_silent(self):
         base=duet_sounds()[0].pipeline;old=base.to_dict();old['schema_version']=11;old['duet'].pop('continuation');old['duet'].pop('behavior');old['duet'].pop('meter')
+        for field in _DREAM_DEFAULTS:old['effects'].pop(field)
         self.assertEqual(Pipeline.from_dict(old),base)
         bad=base.to_dict();bad['duet'].pop('continuation')
         with self.assertRaises(ValueError):Pipeline.from_dict(bad)
