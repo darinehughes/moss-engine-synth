@@ -1,5 +1,5 @@
 """The optional Deep Sea space rack; visual themes never enable it implicitly."""
-from dataclasses import asdict
+from dataclasses import asdict, replace
 import json
 from pathlib import Path
 import tkinter as tk
@@ -8,6 +8,7 @@ from .effects import FXSettings, deep_sea
 from .fx_recipes import RECIPES
 from .fx_format import FX_FORMAT_VERSION, decode_effects
 from .presets import atomic_write
+from .fx_pedal import build_box, format_value, WET_FIELDS, WET_DEFAULTS
 
 GROUPS = (
     ('FUZZ', (('fuzz_mix', 'Fuzz mix', 0, 1), ('fuzz_drive', 'Fuzz drive', 0, 1),
@@ -34,13 +35,14 @@ class EffectsPanel:
         defaults = FXSettings()
         self.echo_pattern = tk.StringVar(root, defaults.echo_pattern)
         self.values = {name: tk.DoubleVar(root, getattr(defaults, name)) for name, *_ in ROWS}
-        self.labels = {}
+        self.labels = {};self.dials={};self.switches={};self.boxes=[]
+        self._wet_memory=[dict(values) for values in WET_DEFAULTS]
 
     def build(self, parent, row=3):
         frame = ttk.Frame(parent, padding=14, style='Card.TFrame')
         frame.grid(row=row, column=0, sticky='ew', pady=(12, 0))
-        frame.columnconfigure(0, weight=1)
-        frame.columnconfigure(1, weight=1)
+        frame.columnconfigure(0, weight=1, uniform='pedals')
+        frame.columnconfigure(1, weight=1, uniform='pedals')
         top = ttk.Frame(frame, style='Card.TFrame')
         top.grid(row=0, column=0, columnspan=2, sticky='ew', pady=(0, 10))
         ttk.Label(top, text='FX PEDALS', style='CardHeading.TLabel').pack(side='left', padx=(0, 14))
@@ -56,35 +58,9 @@ class EffectsPanel:
         ttk.Label(recipes, text='Try a sound', style='Card.TLabel').pack(side='left', padx=(0, 10))
         for name, settings in RECIPES.items():
             ttk.Button(recipes, text=name, command=lambda settings=settings: self.apply(settings)).pack(side='left', padx=4)
-        timing = ttk.Frame(frame, style='Card.TFrame')
-        timing.grid(row=2, column=0, columnspan=2, sticky='w', pady=4)
-        ttk.Label(timing, text='Set delay from current BPM', style='Card.TLabel').pack(side='left', padx=(0, 10))
-        for label, beats in (('1/8', .5), ('Dotted 1/8', .75), ('1/4', 1.), ('1/2', 2.)):
-            ttk.Button(timing, text=label, command=lambda beats=beats: self.set_delay_beats(beats)).pack(side='left', padx=4)
-        next_row = 3
-        for heading, rows in GROUPS:
-            ttk.Label(frame, text=heading, style='CardHeading.TLabel').grid(
-                row=next_row, column=0, columnspan=2, sticky='w', pady=(12, 4))
-            next_row += 1
-            for index, (name, title, low, high) in enumerate(rows):
-                row, col = next_row+index//2, index%2
-                cell = ttk.Frame(frame, style='Card.TFrame')
-                cell.grid(row=row, column=col, sticky='ew', padx=(0, 18 if col == 0 else 0), pady=5)
-                cell.columnconfigure(1, weight=1)
-                ttk.Label(cell, text=title, style='Card.TLabel', width=16).grid(row=0, column=0, sticky='w')
-                ttk.Scale(cell, from_=low, to=high, variable=self.values[name], command=lambda v: self.changed()).grid(row=0, column=1, sticky='ew', padx=8)
-                self.labels[name] = ttk.Label(cell, text='', style='CardAccent.TLabel', width=10, anchor='e')
-                self.labels[name].grid(row=0, column=2, sticky='e')
-            next_row += (len(rows)+1)//2
-        pattern = ttk.Frame(frame, style='Card.TFrame')
-        pattern.grid(row=next_row, column=0, columnspan=2, sticky='ew', pady=(8, 0))
-        ttk.Label(pattern, text='Echo pattern', style='Card.TLabel').pack(side='left', padx=(0, 10))
-        choices = ttk.Combobox(pattern, textvariable=self.echo_pattern,
-                               values=('pingpong', 'cascade', 'orbit', 'scatter', 'dub'), state='readonly', width=12)
-        choices.pack(side='left', padx=(0, 12))
-        choices.bind('<<ComboboxSelected>>', lambda event: self.changed())
-        ttk.Label(pattern, text='Pattern mix at zero uses the stereo delay directly.', style='Hint.TLabel').pack(side='left')
-        ttk.Label(frame, text='Signal order: Fuzz > Tremolo > Reverb / Delay / Atmosphere. Zero Fuzz mix or Tremolo depth bypasses that pedal. Feedback above 70% creates long trails. Save Sound keeps the complete setup.', style='Hint.TLabel', wraplength=860).grid(row=next_row+1, column=0, columnspan=2, sticky='w', pady=(8, 0))
+        for index,(_,rows) in enumerate(GROUPS):
+            self.boxes.append(build_box(self,frame,index,rows))
+        ttk.Label(frame,text="Signal order: Moss Fuzz > Bram's Breakfast > Space / Delay / Atmosphere. Each footswitch bypasses its wet amount. The rack switch bypasses all FX. Save Sound keeps the entire setup.",style='Hint.TLabel',wraplength=860).grid(row=4,column=0,columnspan=2,sticky='w',pady=(8,0))
         self.loading = False
         self.update_labels()
 
@@ -104,23 +80,31 @@ class EffectsPanel:
                           **{name: var.get() for name, var in self.values.items()})
 
     def update_labels(self):
-        for name, var in self.values.items():
-            value = var.get()
-            if name == 'decay_seconds':
-                label = f'{value:.1f} s'
-            elif name == 'delay_ms':
-                label = f'{value:.0f} ms'
-            elif name in ('tone_hz', 'fuzz_tone_hz'):
-                label = f'{value:.0f} Hz'
-            elif name == 'tremolo_hz':
-                label = f'{value:.1f} Hz'
-            elif name == 'delay_right_ratio':
-                label = f'{value:.2f}x'
-            elif name in ('noise_cut_db', 'fuzz_level_db'):
-                label = f'{value:.0f} dB'
-            else:
-                label = f'{value*100:.0f}%'
-            self.labels[name].configure(text=label)
+        for name,label in self.labels.items():label.configure(text=format_value(name,self.values[name].get()))
+        for index,switch in self.switches.items():
+            active=self.enabled.get()=='Enabled' and any(self.values[name].get()>0 for name in WET_FIELDS[index])
+            switch.configure(text='On / bypass' if active else 'Off / engage',active=active)
+
+    def toggle_box(self,index):
+        fields=WET_FIELDS[index]
+        current={name:self.values[name].get() for name in fields}
+        active=self.enabled.get()=='Enabled' and any(current.values())
+        self.loading=True
+        if active:
+            self._wet_memory[index]=current
+            for name in fields:self.values[name].set(0.)
+        else:
+            self.enabled.set('Enabled')
+            if not any(current.values()):
+                for name,value in self._wet_memory[index].items():self.values[name].set(value)
+        self.loading=False;self.changed()
+
+    def pitgoat(self):
+        self.apply(replace(self.current(),enabled=True,fuzz_mix=.7,fuzz_drive=.85,fuzz_tone_hz=3000,fuzz_level_db=-10))
+        self.on_status('PitGoat Drive! More grit with a conservative fuzz output trim. Other pedals stay as set.')
+
+    def breakfast(self,hz,depth):
+        self.apply(replace(self.current(),enabled=True,tremolo_hz=hz,tremolo_depth=depth))
 
     def changed(self):
         if self.loading:

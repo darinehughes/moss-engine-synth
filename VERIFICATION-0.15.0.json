@@ -1,0 +1,219 @@
+{
+  "version": "0.15.0",
+  "native_launcher_check": {
+    "application": "Moss Engine Synth",
+    "version": "0.15.0",
+    "python": "3.12.10",
+    "numpy": "2.4.3",
+    "distribution_mode": "portable",
+    "python_isolated": true,
+    "soundfile": "0.13.1",
+    "tk": 8.6,
+    "windows_playback_available": true,
+    "factory_presets": 7,
+    "factory_sounds": 27,
+    "sequence_patterns": 13,
+    "sequence_meters": [
+      "4/4",
+      "3/4",
+      "6/8",
+      "5/4",
+      "7/8"
+    ],
+    "scrolling_pedalboard": true,
+    "art_files_verified": 5,
+    "custom_app_icon": true,
+    "live_midi_backend": "Windows WinMM; devices not opened",
+    "live_audio_backends": [
+      "Windows WASAPI shared (default)",
+      "Windows WinMM compatibility"
+    ],
+    "arpeggiator": true,
+    "sequencer": true,
+    "duet": true,
+    "deep_sea_effects": true,
+    "generative_panel": true,
+    "adaptive_effects": true,
+    "predictive_arp": true,
+    "pipeline_presets": true,
+    "gui_opened": false,
+    "audio_played": false
+  },
+  "runtime_isolation": {
+    "isolated": true,
+    "user_site_disabled": true,
+    "external_paths_rejected": true,
+    "all_dependency_modules_bundled": true,
+    "private_tcl_loaded_without_tk": true,
+    "presets_outside_app": true,
+    "no_bytecode_writes": true
+  },
+  "offline_export": {
+    "rate": 48000,
+    "channels": 2,
+    "frames": 239448,
+    "subtype": "PCM_24",
+    "peak_dbfs": -23.46750259399414,
+    "midi_header_valid": true
+  },
+  "bundled_runtime_tests": {
+    "run": 418,
+    "passed": 416,
+    "skipped": 2,
+    "seconds": 32.229,
+    "failures": 0
+  },
+  "personal_data_excluded": true,
+  "owner_profile_paths_excluded": true,
+  "unchanged_manifest_files": 2173,
+  "gui_opened": false,
+  "devices_accessed": false,
+  "audio_played": false,
+  "limits": "Same workstation, isolated private runtime and poisoned Python environment; not a clean-machine or native GUI/listening test.",
+  "patterns_meters_and_factory_compatibility": {
+    "all_27_factory_settings_unchanged": true,
+    "three_existing_4_4_duet_exports_sample_exact": true,
+    "metered_duet_partition_invariance_passed": true,
+    "patterns": [
+      {
+        "pattern": "Original coastal / 4/4",
+        "frames": 336000,
+        "peak_dbfs": -26.654285430908203
+      },
+      {
+        "pattern": "Lantern Waltz / 3/4",
+        "frames": 384000,
+        "peak_dbfs": -27.413307189941406
+      },
+      {
+        "pattern": "Moonlit Waltz / 3/4",
+        "frames": 528000,
+        "peak_dbfs": -26.99481773376465
+      },
+      {
+        "pattern": "Moss Mazurka / 3/4",
+        "frames": 384000,
+        "peak_dbfs": -27.56201171875
+      },
+      {
+        "pattern": "Glass Carousel / 3/4",
+        "frames": 312000,
+        "peak_dbfs": -27.148670196533203
+      },
+      {
+        "pattern": "Harbor Jig / 6/8",
+        "frames": 384000,
+        "peak_dbfs": -27.317142486572266
+      },
+      {
+        "pattern": "Tidal Lantern / 6/8",
+        "frames": 384000,
+        "peak_dbfs": -25.84356117248535
+      },
+      {
+        "pattern": "Root Pulse / 4/4",
+        "frames": 336000,
+        "peak_dbfs": -25.91310691833496
+      },
+      {
+        "pattern": "Moss Shuffle / 4/4",
+        "frames": 432000,
+        "peak_dbfs": -26.73213005065918
+      },
+      {
+        "pattern": "Glass Spiral / 4/4",
+        "frames": 336000,
+        "peak_dbfs": -26.54901695251465
+      },
+      {
+        "pattern": "Quiet Tide / 4/4",
+        "frames": 624000,
+        "peak_dbfs": -28.73741340637207
+      },
+      {
+        "pattern": "Five Footsteps / 5/4",
+        "frames": 480000,
+        "peak_dbfs": -27.230758666992188
+      },
+      {
+        "pattern": "Seven Fireflies / 7/8",
+        "frames": 408000,
+        "peak_dbfs": -27.46084213256836
+      }
+    ],
+    "audio_played": false,
+    "devices_accessed": false
+  },
+  "hidden_gui_checks": {
+    "minimum": [
+      1288,
+      620
+    ],
+    "sections": {
+      "Effects": {
+        "y": 589,
+        "height": 1390,
+        "width": 1246,
+        "requested_width": 1144
+      },
+      "Sound": {
+        "y": 1991,
+        "height": 516,
+        "width": 1246,
+        "requested_width": 599
+      },
+      "Sequencer": {
+        "y": 2519,
+        "height": 746,
+        "width": 1246,
+        "requested_width": 1017
+      },
+      "Duet": {
+        "y": 3277,
+        "height": 706,
+        "width": 1246,
+        "requested_width": 847
+      },
+      "Generative": {
+        "y": 3995,
+        "height": 515,
+        "width": 1246,
+        "requested_width": 886
+      },
+      "MIDI": {
+        "y": 4522,
+        "height": 323,
+        "width": 1246,
+        "requested_width": 1032
+      }
+    },
+    "pedals": [
+      {
+        "width": 597,
+        "requested": 380,
+        "height": 462
+      },
+      {
+        "width": 597,
+        "requested": 380,
+        "height": 462
+      },
+      {
+        "width": 597,
+        "requested": 546,
+        "height": 706
+      },
+      {
+        "width": 597,
+        "requested": 380,
+        "height": 706
+      }
+    ],
+    "one_board_all_sections_and_navigation_passed": true,
+    "pattern_library_silent_load_undo_and_sound_roundtrip_passed": true,
+    "fixed_keyboard_stop_prediction_awesome_and_theme_passed": true
+  },
+  "subjective_listening_done": false,
+  "verification_stage": "Clean portable payload, before restoring personal files to the local extracted copy.",
+  "local_only_preset_files_to_carry_forward": 5
+}

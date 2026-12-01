@@ -8,6 +8,7 @@ import numpy as np
 from .engine import SR
 from .presets import factory
 from .realtime import RealtimeSynth
+from .time_signatures import checked_meter
 
 PARENT_SCALES={'Major pentatonic':(0,2,4,5,7,9,11),'Major':(0,2,4,5,7,9,11),
                'Minor pentatonic':(0,2,3,5,7,8,10),'Minor':(0,2,3,5,7,8,10),
@@ -19,7 +20,7 @@ class Backing:
     def __init__(self,synth,settings,on_generated=None,bass=None):
         self.synth=synth;self.settings=settings;self.on_generated=on_generated
         self.bass=bass if bass is not None else RealtimeSynth(self._bass_preset(),max_voices=4)
-        self._bpm=96.;self._clock=0;self.phrase=deque(maxlen=32)
+        self._bpm=96.;self._clock=0;self._meter='4/4';self.phrase=deque(maxlen=32)
         self.panic()
 
     def _bass_preset(self):
@@ -95,31 +96,38 @@ class Backing:
         if self.on_generated is not None:self.on_generated(note,self._clock,duration,velocity)
 
     def _tick(self,beat,held,plan):
-        tick=self._index%8
+        groups=checked_meter(self._meter).bass_groups
+        starts=tuple(sum(groups[:i]) for i in range(len(groups)))
+        pickups=tuple(start+max(1,group//2) for start,group in zip(starts,groups))
+        ticks=sum(groups);tick=self._index%ticks
         refreshed=self._refresh
         if tick==0 or refreshed:
             self._refresh=False
             self._release_chord()
             self._root,self._pcs,notes=self._harmony(beat,held,plan)
             self._voicing=self._previous=notes
-            duration=max(1,round(max(.25,3.75-tick*.5)*beat));self._chord_off=self._clock+duration
+            duration=max(1,round(max(.25,(ticks-tick)*.5-.25)*beat));self._chord_off=self._clock+duration
             velocity=max(25,min(68,round(self._velocity*.55)))
             for note in notes:self._emit(self.synth,note,velocity,duration)
         busy=sum(frame>self._clock-round(.5*beat) for _,_,frame in self.phrase)>=3
-        optional=tick in (2,6) and self.settings.density>.65 and not busy and self._rand()<self.settings.density
-        if tick in (0,4) or optional or refreshed:
+        optional=tick in pickups and self.settings.density>.65 and not busy and self._rand()<self.settings.density
+        if tick in starts or optional or refreshed:
             self._release_bass()
-            pc=self._root if tick==0 or refreshed else (self._pcs[2] if tick==4 else self._pcs[1])
+            pc=self._root if tick==0 or refreshed else (self._pcs[2] if tick in starts else self._pcs[1])
             pool=[n for n in range(36,61) if n%12==pc]
             target=min(self._melody-19,45) if self._previous_bass is None else self._previous_bass
             note=min(pool,key=lambda n:(abs(n-target)+max(0,n-self._melody+7),n))
-            duration=max(1,round(beat*(1.55 if tick in (0,4) else .65)))
+            duration=max(1,round(beat*(.3875*groups[starts.index(tick)] if tick in starts else .65)))
             self._bass_note=self._previous_bass=note;self._bass_off=self._clock+duration
             self._emit(self.bass,note,max(30,min(78,round(self._velocity*.7))),duration)
         self._index+=1;self._next+=max(1,round(.5*beat))
 
-    def render(self,frames,clock,bpm,held,plan):
+    def render(self,frames,clock,bpm,held,plan,meter='4/4'):
         self._clock=clock
+        checked_meter(meter)
+        if meter!=self._meter:
+            self._meter=meter;self._index=0
+            if self._next is not None:self._next=clock
         if plan is not self._plan:
             was_enabled=self._plan is not None and any(self._plan.use)
             now_enabled=plan is not None and any(plan.use)

@@ -6,10 +6,11 @@ Powered by MOSS!
 3. Play MIDI notes or click the keyboard. Stop / Escape clears notes and effects.
 4. Press Make Awesome, compare with your original, then Save Sound to keep everything.
 
-The main view is one floor pedal. Tone, Space, Motion and Level are your everyday
-controls. Arp and tempo are beside the keyboard. Edit opens detailed instrument,
-effects, generative and MIDI settings in the same window. Returning to the pedal
-keeps your sound. Make Awesome chooses a treatment; pressing again explores another.
+The main view is one scrolling pedalboard. Tone, Space, Motion and Level are your
+everyday controls. Scroll down to all details, including the branded FX pedals:
+Moss Fuzz, Bram's Breakfast (tremolo), Angler's Delay and Deep Sea Space. PitGoat
+Drive! is a recipe inside Moss Fuzz. The top buttons jump to sections; Pedal
+returns to the top. Keyboard, tempo, arp and Stop remain fixed below. Make Awesome chooses a treatment; pressing again explores another.
 Awesome mix fades that treatment from Dry to Full; Compare restores Original FX.
 Save Sound also adds a complete copy to the Sound Library selector for quick recall.
 Instrument-only presets remain under Edit / Sound.
@@ -20,7 +21,11 @@ The hint below the pedal tells you how to try each sound. Factory and Saved entr
 stay separate; saving your own version never overwrites the factory original.
 Loading a sound clears the previous notes and tails and never starts playback.
 
-Sequence opens a graphical 16-step piano roll. Click to add notes, drag to move
+Sequence jumps to the graphical piano roll. Choose one of 13 patterns, then
+Load pattern. Try Lantern Waltz / 3/4 first. Loading is silent and undoable.
+Meters: 4/4 (16 steps), 3/4 or 6/8 (12), 5/4 (20), 7/8 (14). The selected step
+division sets loop length in bars; BPM always counts quarter notes. MIDI export
+includes the time signature. Changing meter trims/pads steps; Undo recovers them. Click to add notes, drag to move
 them, right-click to erase, and drag the velocity bars. Undo/Redo restore edits.
 Fit notes and the octave buttons change the view. Editing is silent. Play Sequence starts its loop; Stop / Esc stops
 it. Moss Motor and Glass Constellation include showcase patterns. Save Sound keeps
@@ -42,11 +47,12 @@ the main BPM and leaves more space during busy playing. Stop / Esc clears both
 parts and keeps MIDI ready. Try Wood and Lantern, Glass and Moss, or Reed and Tide.
 WAV preview export includes both instruments; MIDI export is a melody guide only.
 For fuller backing choose Mode: Chords & bass, or load Lantern Ensemble / Midnight
-Ensemble. Chords follow your recent melody once per four-beat bar, with smooth
-voicings and an independent bass. Higher How busy adds bass pickups; Adventure
+Ensemble. Chords follow your recent melody, with smooth
+voicings and an independent bass. Follow: Sequencer uses its meter; My playing
+uses four quarter-note beats per bar. Higher How busy adds bass pickups; Adventure
 lets learned interval forecasts influence harmony. Choose the key yourself.
-Save Sound includes all duet settings. New sounds use format 8; older MES versions
-cannot read them. Formats 1-7 still load with their previous behavior and Follow: My playing.
+Save Sound includes all duet settings. New sounds use format 9; older MES versions
+cannot read them. Formats 1-8 still load; old sequences become 4/4.
 
 Try the three examples in Duet. Play this example loads and loops its pattern.
 Compare Lead only / Partner only / Together, then change controls as it plays.
@@ -65,7 +71,7 @@ device preferences from the developer's workstation are included.
 
 The first launch uses the default audio output and first available MIDI input.
 No notes are played automatically. The app does not change system audio settings.
-Under Edit / MIDI you can select a different input or sound output.
+Under MIDI you can select a different input or sound output.
 
 To check this package without a window, audio or devices, run from PowerShell:
     & '.\Moss Engine Synth.exe' --check

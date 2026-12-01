@@ -573,13 +573,13 @@ class MidiRuntime:
 
     def _sequence_partner(self,frames,sequencer):
         # Same audio owner, exact offsets. These events bypass the human learner.
-        note,velocity,bpm=sequencer.block_start
+        note,velocity,bpm,meter=sequencer.block_start
         held=set() if note is None else {note}
         if note is not None and self.duet._input is None:self.duet.observe(note,velocity,self.duet._clock)
         result=np.empty((frames,2),np.float32);offset=0
-        for boundary,kind,note,velocity,tempo in (*sequencer.block_events,(frames,'end',None,0,bpm)):
+        for boundary,kind,note,velocity,tempo,new_meter in (*sequencer.block_events,(frames,'end',None,0,bpm,meter)):
             if boundary>offset:
-                result[offset:boundary]=self.duet.render(boundary-offset,bpm=bpm,held=held,
+                result[offset:boundary]=self.duet.render(boundary-offset,bpm=bpm,held=held,meter=meter,
                     prediction=self.prediction,master_db=self.preset.output_db)
                 offset=boundary
             if kind=='reset':
@@ -587,7 +587,7 @@ class MidiRuntime:
             elif kind=='on':
                 held.add(note);self.duet.observe(note,velocity,self.duet._clock)
             elif kind=='off':held.discard(note)
-            bpm=tempo
+            bpm,meter=tempo,new_meter
         return result
 
     def _render_main(self, frames):

@@ -1,0 +1,78 @@
+"""Branded pedal enclosures around the existing FX variables and controls."""
+import tkinter as tk
+from tkinter import ttk
+from .pedal_ui import RotaryDial, PedalSwitch
+
+BRANDS=(
+    ('Moss Fuzz','FUZZ / GROW SOME GRIT','#264931','#e2da8b',('fuzz_drive','fuzz_mix'),('Drive','Mix')),
+    ("Bram's Breakfast",'TREMOLO / CHOP & PULSE','#654125','#ffd59b',('tremolo_hz','tremolo_depth'),('Rate','Depth')),
+    ("Angler's Delay",'STEREO DELAY / CAST AN ECHO','#174451','#83e5dd',('delay_ms','delay'),('Time','Mix')),
+    ('Deep Sea Space','REVERB / DRIFT INTO THE DEEP','#35324e','#c5baf3',('decay_seconds','reverb'),('Decay','Depth')),
+)
+WET_FIELDS=(('fuzz_mix',),('tremolo_depth',),('delay',),('reverb','bloom','drift','mist'))
+WET_DEFAULTS=({'fuzz_mix':.45},{'tremolo_depth':.55},{'delay':.2},{'reverb':.3,'bloom':0.,'drift':0.,'mist':0.})
+
+
+def format_value(name,value):
+    if name=='decay_seconds':return f'{value:.1f} s'
+    if name=='delay_ms':return f'{value:.0f} ms'
+    if name in ('tone_hz','fuzz_tone_hz'):return f'{value:.0f} Hz'
+    if name=='tremolo_hz':return f'{value:.1f} Hz'
+    if name=='delay_right_ratio':return f'{value:.2f}x'
+    if name in ('noise_cut_db','fuzz_level_db'):return f'{value:.0f} dB'
+    return f'{value*100:.0f}%'
+
+
+def build_box(panel,parent,index,rows):
+    title,subtitle,finish,accent,primary,knob_names=BRANDS[index]
+    colors=dict(bg=finish,panel=finish,inset='#101b1b',hover='#46544e',border='#82928a',
+                accent=accent,text='#fff5de',muted='#d2d7c8')
+    box=tk.Frame(parent,bg=finish,relief='ridge',borderwidth=3,padx=12,pady=10)
+    box.grid(row=2+index//2,column=index%2,sticky='nsew',padx=6,pady=8)
+    box.columnconfigure(0,weight=1)
+    heading=tk.Canvas(box,height=65,width=350,bg=finish,highlightthickness=0)
+    heading.grid(row=0,column=0,sticky='ew')
+    def draw(event=None):
+        width=heading.winfo_width();width=width if type(width) is int and width>1 else 350
+        heading.delete('all')
+        heading.create_text(width/2,23,text=title,fill=accent,font=('Georgia',21,'bold'))
+        heading.create_text(width/2,51,text=subtitle,fill=colors['text'],font=('Segoe UI',9))
+        for x in (3,width-3):
+            heading.create_oval(x-2,1,x+2,5,fill=colors['muted'],outline=colors['border'])
+            heading.create_line(x-2,3,x+2,3,fill=colors['inset'])
+    heading.bind('<Configure>',draw);draw()
+    knobs=tk.Frame(box,bg=finish);knobs.grid(row=1,column=0,sticky='ew')
+    lookup={row[0]:row for row in rows}
+    for col,(name,label) in enumerate(zip(primary,knob_names)):
+        _,detail,low,high=lookup[name];knobs.columnconfigure(col,weight=1)
+        dial=RotaryDial(knobs,label,detail,panel.values[name],low,high,panel.values[name].get(),
+                        lambda value:panel.changed(),colors,lambda value,name=name:format_value(name,value))
+        dial.grid(row=0,column=col,sticky='ew');panel.dials[name]=dial
+    controls=tk.Frame(box,bg=finish);controls.grid(row=2,column=0,sticky='ew',pady=6)
+    controls.columnconfigure(1,weight=1)
+    for row,(name,label,low,high) in enumerate(r for r in rows if r[0] not in primary):
+        tk.Label(controls,text=label,bg=finish,fg=colors['text'],font=('Segoe UI',9),anchor='w').grid(row=row,column=0,sticky='w',pady=5)
+        ttk.Scale(controls,from_=low,to=high,variable=panel.values[name],command=lambda value:panel.changed()).grid(row=row,column=1,sticky='ew',padx=8)
+        panel.labels[name]=tk.Label(controls,bg=finish,fg=accent,width=8,anchor='e',font=('Consolas',10))
+        panel.labels[name].grid(row=row,column=2,sticky='e')
+    extras=tk.Frame(box,bg=finish);extras.grid(row=3,column=0,sticky='ew',pady=4)
+    if index==0:
+        ttk.Button(extras,text='PitGoat Drive!',command=panel.pitgoat).pack(side='left')
+        tk.Label(extras,text='A fiercer fuzz recipe',bg=finish,fg=colors['muted']).pack(side='left',padx=8)
+    elif index==1:
+        for label,hz,depth in (('Soft pulse',2.5,.35),('Breakfast chop',6.,.9)):
+            ttk.Button(extras,text=label,command=lambda hz=hz,depth=depth:panel.breakfast(hz,depth)).pack(side='left',padx=4)
+    elif index==2:
+        tk.Label(extras,text='Set time from BPM',bg=finish,fg=colors['muted']).pack(anchor='w')
+        timing=tk.Frame(extras,bg=finish);timing.pack(anchor='w',pady=4)
+        for label,beats in (('1/8',.5),('Dotted 1/8',.75),('1/4',1.),('1/2',2.)):
+            ttk.Button(timing,text=label,command=lambda beats=beats:panel.set_delay_beats(beats)).pack(side='left',padx=2)
+        pattern=tk.Frame(extras,bg=finish);pattern.pack(anchor='w',pady=4)
+        tk.Label(pattern,text='Echo pattern',bg=finish,fg=colors['text']).pack(side='left',padx=(0,8))
+        combo=ttk.Combobox(pattern,textvariable=panel.echo_pattern,values=('pingpong','cascade','orbit','scatter','dub'),state='readonly',width=12)
+        combo.pack(side='left');combo.bind('<<ComboboxSelected>>',lambda event:panel.changed())
+        tk.Label(extras,text='Pattern mix at zero uses the direct stereo delay.',bg=finish,fg=colors['muted'],wraplength=370,justify='left').pack(anchor='w')
+    box.rowconfigure(4,weight=1)
+    switch=PedalSwitch(box,'Engage',lambda:panel.toggle_box(index),colors,width=210)
+    switch.grid(row=5,column=0,pady=(8,0));panel.switches[index]=switch
+    return box

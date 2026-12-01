@@ -1,4 +1,4 @@
-MOSS ENGINE SYNTH (MES) - 0.5.1
+MOSS ENGINE SYNTH (MES) - 0.15.0
 Powered by MOSS!
 Make a little musical mess.
 
@@ -6,6 +6,18 @@ A standalone Python synth workshop with Pantheon roots. This application lives
 entirely in its own folder; it does not load or edit Pantheon worlds, saves,
 assets, or the tutorial. No account, network connection, music service, or
 credentials are used.
+
+NEW: SCROLLING PEDALBOARD AND PATTERNS
+
+Scroll down from the main pedal to every control, or use the top buttons as
+section shortcuts. The keyboard and Stop stay fixed below. Moss Fuzz (including
+PitGoat Drive!), Bram's Breakfast tremolo, Angler's Delay and Deep Sea Space each
+have a branded enclosure and individual bypass switch. Save Sound keeps the FX.
+
+Sequence includes 13 patterns with 4/4, 3/4, 6/8, 5/4 and 7/8 meters. Try Lantern
+Waltz / 3/4 > Load pattern > Play Sequence. Load/edit is silent and undoable.
+Duet chords and bass follow this meter when Follow is Sequencer. See
+PATTERNS-PEDALBOARD-0.15.0.md for the current guide and compatibility notes.
 
 START WHEN YOU ARE READY
 
@@ -51,7 +63,7 @@ Space and Motion turn on the effects return when adjusted.
 Make Awesome is the central footswitch. Press once for a complete treatment,
 again for another take. Compare with the original effects, bypass FX to hear
 the dry instrument, or Undo to restore the starting effect controls. Stop and
-Escape clear notes/tails and disconnect live sound. Save Sound / Load Sound
+Escape clear notes/tails and keep MIDI ready. Save Sound / Load Sound
 on the pedal keep the entire pipeline, including learned patterns.
 
 Awesome mix fades the chosen treatment from Dry to Full. Echo timing, pattern,
@@ -61,12 +73,11 @@ moving Mix prepares the next Awesome audition without changing Original.
 Mix at Dry bypasses the extra effects and clears their tails. Cycling Awesome
 keeps the mix amount; Undo, factory reset or manual FX edits end that session.
 
-The keyboard, voice, theme, arp toggle and tempo are on the pedal. Edit opens
-Sound, Effects, Generative and MIDI details in the same window; return to the
-pedal without losing edits. The theme changes the finish only.
+The top buttons scroll to Sound, FX, Generative, Sequence, Duet and MIDI details.
+All sections share one board. The theme changes the main finish only.
 
 
-* Four instruments: approved wooden marimba, soft keys, glass tones, warm pad.
+* Seven instruments: wooden marimba, soft keys, glass, pad, pluck, bass and reed.
 * Moss, Pantheon, and Deep Sea visual themes with unchanged Pantheon artwork.
 * Attack, decay/tail, overtone brightness, mallet body, room, and master level.
   Mallet body applies to the marimba. Decay controls the body of percussive notes

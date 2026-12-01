@@ -49,7 +49,7 @@ class PianoRoll:
     def geometry(self):
         width=self.canvas.winfo_width()
         width=max(580,width if type(width) is int else 760)
-        return width,(width-self.LEFT-8)/16,self.GRID/self.ROWS
+        return width,(width-self.LEFT-8)/len(self.pattern.steps),self.GRID/self.ROWS
 
     def hit(self,x,y):
         width,column,row=self.geometry()
@@ -98,7 +98,7 @@ class PianoRoll:
     def key(self,key):
         self.release()
         if key in ('Left','Right'):
-            self.on_select(max(0,min(15,self.selected+(-1 if key=='Left' else 1))))
+            self.on_select(max(0,min(len(self.pattern.steps)-1,self.selected+(-1 if key=='Left' else 1))))
         else:
             self.on_begin()
             if key=='delete':self.on_edit('erase',self.selected,None)
@@ -126,7 +126,7 @@ class PianoRoll:
         self.colors=dict(colors);self.draw()
 
     def set_pattern(self,pattern):
-        self.pattern=pattern;self.draw()
+        self.pattern=pattern;self.selected=min(self.selected,len(pattern.steps)-1);self.draw()
 
     def set_selected(self,step):
         self.selected=step;self.draw()
@@ -136,7 +136,7 @@ class PianoRoll:
 
     def _playhead(self):
         c=self.canvas;c.delete('playhead')
-        if self.playing<0:return
+        if not 0<=self.playing<len(self.pattern.steps):return
         _,cw,_=self.geometry();x=self.LEFT+self.playing*cw
         c.create_rectangle(x+1,self.TOP,x+cw-1,self.VTOP+self.VHEIGHT,
                            outline=self.colors['accent'],width=2,tags=('playhead',))
@@ -153,11 +153,14 @@ class PianoRoll:
             c.create_rectangle(0,y,self.LEFT-2,y+rh,fill=p['inset'] if black else p['hover'],outline=p['border'])
             c.create_text(self.LEFT-6,y+rh/2,text=note_label(note),anchor='e',fill=p['muted'],font=('Segoe UI',7))
             c.create_line(self.LEFT,y,width-8,y,fill=p['border'] if note%12==0 else p['panel'])
-        for step in range(17):
+        for step in range(len(self.pattern.steps)+1):
             x=self.LEFT+step*cw
-            c.create_line(x,self.TOP,x,self.VTOP+self.VHEIGHT,fill=p['border'] if step%4==0 else p['panel'],width=2 if step%4==0 else 1)
-            if step<16:
-                c.create_text(x+cw/2,12,text=str(step+1),fill=p['accent'] if step==self.selected else p['muted'],font=('Segoe UI',9,'bold' if step%4==0 else 'normal'))
+            c.create_line(x,self.TOP,x,self.VTOP+self.VHEIGHT,fill=p['panel'],width=1)
+            if step<len(self.pattern.steps):
+                c.create_text(x+cw/2,12,text=str(step+1),fill=p['accent'] if step==self.selected else p['muted'],font=('Segoe UI',9,'bold' if step==self.selected else 'normal'))
+        for position,is_bar,_ in self.pattern.grid_lines():
+            x=self.LEFT+position*cw
+            c.create_line(x,self.TOP,x,self.VTOP+self.VHEIGHT,fill=p['muted'] if is_bar else p['border'],width=2 if is_bar else 1,tags=('barline' if is_bar else 'beatline',))
         c.create_text(3,self.VTOP+22,text='VEL',anchor='w',fill=p['muted'],font=('Segoe UI',8))
         for i,step in enumerate(self.pattern.steps):
             x=self.LEFT+i*cw+3

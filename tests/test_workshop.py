@@ -281,8 +281,12 @@ class HeadlessUIWiringTests(unittest.TestCase):
             setattr(workshop, name, widget)
         workshop._fit_window()
         workshop.root.update_idletasks.assert_called_once()
-        workshop.root.minsize.assert_called_once_with(1104, 830)
+        workshop.root.minsize.assert_called_once_with(1104, 620)
         workshop.root.geometry.assert_called_once_with('1104x830')
+        workshop.root.winfo_screenheight.return_value = 768
+        workshop._fit_window()
+        workshop.root.minsize.assert_called_with(1104, 620)
+        workshop.root.geometry.assert_called_with('1104x688')
 
     def test_build_theme_presets_controls_and_stop_without_window(self):
         # Mock native widgets but retain real headless Tcl variables. This checks
@@ -380,12 +384,16 @@ class HeadlessUIWiringTests(unittest.TestCase):
             self.assertFalse(any(b['text'] == 'Save Pipeline...' for b in buttons))
             self.assertEqual(set(workshop.pedal_dials), {'tone', 'space', 'echo', 'level'})
             workshop.show_page('edit')
-            workshop.pedal_page.grid_remove.assert_called()
+            workshop.pedal_page.grid_remove.assert_not_called()
             workshop.editor_section.set('MIDI')
             workshop.show_editor_section()
             workshop.editor_pages['MIDI'].grid.assert_called()
             workshop.show_page('pedal')
-            workshop.editor_page.grid_remove.assert_called()
+            workshop.editor_page.grid_remove.assert_not_called()
+            workshop.editor_canvas.yview_moveto.assert_called_with(0)
+            self.assertEqual(len(workshop.effects.dials),8)
+            self.assertEqual(len(workshop.effects.labels),13)
+            self.assertEqual(len(workshop.effects.boxes),4)
             stop = next(b for b in buttons if 'STOP' in b['text'])
             stop['command']()
             workshop.bpm.set('bad input')

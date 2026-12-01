@@ -1,10 +1,11 @@
-"""Bounded, device-free 16-step sequencer. UI requests; audio owns the clock."""
+"""Bounded, device-free metered sequencer. UI requests; audio owns the clock."""
 from dataclasses import dataclass, asdict
 import math
 import threading
 import numpy as np
 from .engine import SR, NoteEvent
 from .realtime import RealtimeSynth
+from .time_signatures import checked_meter
 
 DIVISIONS = {'1/4': 1., '1/8': .5, '1/16': .25}
 
@@ -28,10 +29,12 @@ class SequencePattern:
     division: str = '1/16'
     gate: float = .65
     swing: float = 0.
+    meter: str = '4/4'
 
     def __post_init__(self):
-        if type(self.steps) is not tuple or len(self.steps) != 16 or any(not isinstance(s, Step) for s in self.steps):
-            raise ValueError('A sequence must contain exactly 16 validated steps.')
+        size=checked_meter(self.meter).steps
+        if type(self.steps) is not tuple or len(self.steps) != size or any(not isinstance(s, Step) for s in self.steps):
+            raise ValueError(f'A {self.meter} sequence must contain exactly {size} validated steps.')
         if type(self.division) is not str or self.division not in DIVISIONS:
             raise ValueError('Unknown sequencer step division.')
         for name, low, high in (('gate', .1, .95), ('swing', 0, .45)):
@@ -43,21 +46,39 @@ class SequencePattern:
         return round((index + (self.swing if index % 2 else 0))*SR*60/bpm*DIVISIONS[self.division])
 
     def to_dict(self):
-        return {'version': 1, 'steps': [asdict(s) for s in self.steps],
-                'division': self.division, 'gate': self.gate, 'swing': self.swing}
+        return {'version': 2, 'steps': [asdict(s) for s in self.steps],
+                'division': self.division, 'gate': self.gate, 'swing': self.swing,'meter':self.meter}
+
+    @property
+    def bars(self):return round(len(self.steps)*DIVISIONS[self.division]/checked_meter(self.meter).quarters)
+
+    def grid_lines(self):
+        """Step positions of bar and musical beat lines, including split steps."""
+        meter=checked_meter(self.meter);positions=[]
+        unit=.5/DIVISIONS[self.division]
+        for bar in range(self.bars):
+            position=bar*meter.quarters/DIVISIONS[self.division]
+            for beat,group in enumerate(meter.beat_groups):
+                positions.append((position,beat==0,bar+1))
+                position+=group*unit
+        positions.append((float(len(self.steps)),True,self.bars+1))
+        return tuple(positions)
 
     @classmethod
     def from_dict(cls, value):
-        if type(value) is not dict or set(value) != {'version','steps','division','gate','swing'} or type(value['version']) is not int or value['version'] != 1:
+        fields={'version','steps','division','gate','swing'}
+        if type(value) is dict and value.get('version')==2:fields.add('meter')
+        if type(value) is not dict or set(value)!=fields or type(value['version']) is not int or value['version'] not in (1,2):
             raise ValueError('Unknown or incomplete sequence format.')
-        if type(value['steps']) is not list or len(value['steps']) != 16:
-            raise ValueError('Expected 16 sequence steps.')
+        meter=value.get('meter','4/4')
+        if type(value['steps']) is not list or len(value['steps']) != checked_meter(meter).steps:
+            raise ValueError('Sequence length does not match its meter.')
         steps=[]
         for step in value['steps']:
             if type(step) is not dict or set(step) != {'note','velocity'}:
                 raise ValueError('Invalid sequence step.')
             steps.append(Step(**step))
-        return cls(tuple(steps), value['division'], value['gate'], value['swing'])
+        return cls(tuple(steps), value['division'], value['gate'], value['swing'],meter)
 
 
 def checked_tempo(bpm):
@@ -96,7 +117,8 @@ class Sequencer:
         self._off = self._note = None
         self.snapshot = (False, -1, False)
         self.block_events=()
-        self.block_start=(None,72,96.)
+        self.block_start=(None,72,96.,'4/4')
+        self.playing_steps=16
         self._velocity=72
 
     def configure(self, pattern, bpm):
@@ -141,32 +163,32 @@ class Sequencer:
         if type(frames) is not int or not 1 <= frames <= 16384:
             raise ValueError('Sequence blocks must contain 1–16384 frames.')
         request=self._commands()
-        events=[(0,'reset',None,0,self.bpm)] if request else []
-        self.block_start=(self._note,self._velocity,self.bpm)
+        events=[(0,'reset',None,0,self.bpm,self.pattern.meter)] if request else []
+        self.block_start=(self._note,self._velocity,self.bpm,self.pattern.meter)
         if preset is not None and preset != self.synth.preset:
             self.synth.set_preset(preset)
         result=np.empty((frames,2),np.float32)
         offset=0
         while offset < frames:
             if self._off is not None and self._clock >= self._off:
-                events.append((offset,'off',self._note,0,self.bpm))
+                events.append((offset,'off',self._note,0,self.bpm,self.pattern.meter))
                 self.synth.note_off(self._note)
                 self._off = self._note = None
             if self._running and self._clock >= self.pattern.boundary(self._index,self.bpm):
-                if self._index and self._index % 16 == 0:
+                if self._index and self._index % len(self.pattern.steps) == 0:
                     if not self._loop:
                         self._running = False
                     elif self._pending:
                         self.pattern,self.bpm = self._pending
-                        events.append((offset,'tempo',None,0,self.bpm))
+                        events.append((offset,'tempo',None,0,self.bpm,self.pattern.meter))
                         self._pending = None
                         self._clock = self._index = 0
                 if self._running:
-                    step=self.pattern.steps[self._index%16]
+                    step=self.pattern.steps[self._index%len(self.pattern.steps)]
                     begin=self.pattern.boundary(self._index,self.bpm)
                     end=self.pattern.boundary(self._index+1,self.bpm)
                     if step.note is not None:
-                        events.append((offset,'on',step.note,step.velocity,self.bpm))
+                        events.append((offset,'on',step.note,step.velocity,self.bpm,self.pattern.meter))
                         self._velocity=step.velocity
                         self.synth.note_on(step.note,step.velocity)
                         self._note=step.note
@@ -180,6 +202,7 @@ class Sequencer:
             result[offset:offset+count]=self.synth.render(count)
             self._clock+=count
             offset+=count
-        self.snapshot=(self._running,(self._index-1)%16 if self._running else -1,self._pending is not None)
+        self.playing_steps=len(self.pattern.steps)
+        self.snapshot=(self._running,(self._index-1)%self.playing_steps if self._running else -1,self._pending is not None)
         self.block_events=tuple(events)
         return result

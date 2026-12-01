@@ -6,6 +6,21 @@ A standalone synth with a single floor-pedal interface and the original sounds
 created for Pantheon. Choose a voice, play, press Make Awesome, and save the
 whole sound. It runs independently of the game.
 
+## New in 0.15.0
+
+One scrolling pedalboard now holds every control. The top buttons jump to a
+section; the keyboard, BPM, arp toggle and Stop stay visible. Scroll below the
+main pedal to **Moss Fuzz**, **Bram's Breakfast** (tremolo), **Angler's Delay** and
+**Deep Sea Space**. Each has its own knobs, finish and bypass footswitch.
+**PitGoat Drive!** is a stronger recipe inside Moss Fuzz.
+
+The sequence library adds twelve phrases to the recoverable original, with
+**4/4, 3/4, 6/8, 5/4 and 7/8** meters, correctly sized grids and MIDI signatures.
+Try Sequence > Lantern Waltz / 3/4 > Load pattern > Play Sequence. Loading is
+silent and undoable; while playing, changes wait for the next loop. Duet's
+chords and bass follow the meter when Follow is Sequencer. See the
+[pattern and pedal guide](PATTERNS-PEDALBOARD-0.15.0.md).
+
 ## New in 0.14.0
 
 Duet now explicitly follows **My playing** or **Sequencer**. Choose Sequencer and
@@ -49,9 +64,10 @@ Save Sound also keeps a local copy in **Saved Sound** for quick recall; the
 instrument-only preset shelf is in Edit / Sound.
 Stop / Escape clears notes and tails and keeps MIDI ready for your next note.
 
-Voice, theme, piano, arp and tempo stay on the pedal. **Edit** opens detailed
-Sound, Effects, Generative and MIDI settings in the same window. Returning to the
-pedal keeps every edit. Themes change the finish, not the sound.
+Voice and theme stay at the top; piano, arp and tempo stay at the bottom.
+Scroll for all controls, or use **Edit**, **FX**, **Generative**, **Sequence**,
+**Duet** and **MIDI** as section shortcuts. **Pedal** returns to the top.
+Themes change the main finish; the four branded FX retain their own colors.
 
 ## Inside the workshop
 
@@ -75,7 +91,7 @@ tested notes. The workshop adds a conservative master level.
 
 ## Run
 
-Version 0.5.1 has a **Windows x64 portable preview** with a native MES EXE
+Version 0.15.0 has a **Windows x64 portable preview** with a native MES EXE
 and its own Python dependencies. Extract the entire portable ZIP and launch
 `Moss Engine Synth.exe`; keep `app/` and `runtime/` beside it. The recipient's
 presets live in `user_presets/` beside the EXE, and no owner presets/device

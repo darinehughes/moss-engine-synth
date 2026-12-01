@@ -124,7 +124,7 @@ def render_performance(preset, events, cancel=None):
         bpm = checked_tempo(events.bpm)
         sequencer = Sequencer(preset)
         sequencer.play(events.pattern,bpm,loop=False)
-        frames = events.pattern.boundary(16,bpm)+5*SR
+        frames = events.pattern.boundary(len(events.pattern.steps),bpm)+5*SR
         runtime=None
         if events.duet is not None:
             runtime=MidiRuntime(preset)

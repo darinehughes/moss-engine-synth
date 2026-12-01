@@ -153,8 +153,7 @@ class Workshop:
             self.live.schedule_auto_connect()
 
     def _build(self):
-        # Only the selected page participates in geometry. The advanced pages
-        # are constructed eagerly so MIDI and parameter updates remain valid.
+        # One continuous pedalboard; navigation scrolls to sections. Transport stays fixed.
         from .pedal_ui import RotaryDial, PedalSwitch
         colors = THEMES[self.theme.get()]
         self.root.columnconfigure(0, weight=1)
@@ -174,12 +173,9 @@ class Workshop:
         self.page_buttons['sequence'].pack(side='left', padx=(6, 0))
         self.page_buttons['duet'] = ttk.Button(navigation,text='Duet',command=lambda:self.show_page('duet'))
         self.page_buttons['duet'].pack(side='left',padx=(6,0))
-        ttk.Label(navigation, text='Prediction', style='Muted.TLabel').pack(side='left', padx=(10, 4))
-        self.prediction_combo = ttk.Combobox(navigation,
-            textvariable=self.generative_panel.toggles['predictive'], values=('Off', 'On'),
-            state='readonly', width=4)
-        self.prediction_combo.pack(side='left')
-        self.prediction_combo.bind('<<ComboboxSelected>>', lambda event: self.generative_panel.changed())
+        for key,label in (('effects','FX'),('midi','MIDI')):
+            button=ttk.Button(navigation,text=label,command=lambda key=key:self.show_page(key))
+            button.pack(side='left',padx=(6,0));self.page_buttons[key]=button
         theme_choice = ttk.Combobox(navigation, textvariable=self.theme, values=tuple(THEMES), state='readonly', width=11)
         theme_choice.pack(side='right')
         theme_choice.bind('<<ComboboxSelected>>', lambda event: self.apply_theme())
@@ -189,13 +185,26 @@ class Workshop:
         self.pedal_page.grid(row=1, column=0, sticky='nsew', padx=12)
         self.pedal_page.columnconfigure(0, weight=1)
         self.pedal_page.rowconfigure(0, weight=1)
-        self.pedal_surface = tk.Canvas(self.pedal_page, highlightthickness=0)
-        self.pedal_surface.grid(row=0, column=0, sticky='nsew')
-        self.viewport = self.pedal_surface
+        self.editor_page=self.pedal_page
+        self.editor_canvas=tk.Canvas(self.pedal_page,highlightthickness=0,yscrollincrement=24)
+        self.editor_canvas.grid(row=0,column=0,sticky='nsew')
+        self.board_scroll=ttk.Scrollbar(self.pedal_page,orient='vertical',command=self.editor_canvas.yview)
+        self.board_scroll.grid(row=0,column=1,sticky='ns')
+        self.editor_canvas.configure(yscrollcommand=self.board_scroll.set)
+        self.editor_host=ttk.Frame(self.editor_canvas)
+        self.editor_host.columnconfigure(0,weight=1)
+        self._board_window=self.editor_canvas.create_window(0,0,window=self.editor_host,anchor='nw')
+        self.editor_canvas.bind('<Configure>',lambda event:self.editor_canvas.itemconfigure(self._board_window,width=event.width))
+        self.editor_host.bind('<Configure>',lambda event:self.editor_canvas.configure(scrollregion=self.editor_canvas.bbox('all')))
+        self.root.bind('<MouseWheel>',self._scroll_board,add='+')
+        self.pedal_surface = tk.Canvas(self.editor_host, highlightthickness=0)
+        self.pedal_surface.grid(row=0, column=0, sticky='ew')
+        self.viewport = self.editor_canvas
         self.pedal_content = ttk.Frame(self.pedal_surface, style='Card.TFrame')
         self.pedal_content.columnconfigure(0, weight=1)
         self._pedal_window = self.pedal_surface.create_window(18, 15, window=self.pedal_content, anchor='nw')
         self.pedal_surface.bind('<Configure>', self._resize_pedal)
+        self.pedal_content.bind('<Configure>',lambda event:self.pedal_surface.configure(height=event.height+30))
         selectors = ttk.Frame(self.pedal_content, style='Card.TFrame')
         selectors.grid(row=0, column=0, sticky='ew', padx=12, pady=(3, 6))
         selectors.columnconfigure(3, weight=1)
@@ -273,32 +282,11 @@ class Workshop:
                                           style='Hint.TLabel')
         self.sound_hint_label.grid(row=6, column=0, sticky='w', padx=32, pady=(4, 2))
 
-        self.editor_page = ttk.Frame(self.root, padding=(14, 4))
-        self.editor_page.grid(row=1, column=0, sticky='nsew')
-        self.editor_page.columnconfigure(0, weight=1)
-        self.editor_page.rowconfigure(1, weight=1)
-        edit_choices = ttk.Frame(self.editor_page)
-        edit_choices.grid(row=0, column=0, sticky='ew', pady=(0, 6))
         self.editor_section = tk.StringVar(self.root, 'Sound')
-        editor_choice = ttk.Combobox(edit_choices, textvariable=self.editor_section,
-                                     values=('Sound', 'Effects', 'Generative', 'Sequencer', 'Duet', 'MIDI'), state='readonly', width=16)
-        editor_choice.pack(side='left')
-        editor_choice.bind('<<ComboboxSelected>>', lambda event: self.show_editor_section())
-        ttk.Label(edit_choices, text='Detailed controls for this same sound', style='Muted.TLabel').pack(side='left', padx=12)
-        self.editor_canvas = tk.Canvas(self.editor_page, highlightthickness=0)
-        self.editor_canvas.grid(row=1, column=0, sticky='nsew')
-        editor_scroll = ttk.Scrollbar(self.editor_page, orient='vertical', command=self.editor_canvas.yview)
-        editor_scroll.grid(row=1, column=1, sticky='ns')
-        self.editor_canvas.configure(yscrollcommand=editor_scroll.set)
-        self.editor_host = ttk.Frame(self.editor_canvas)
-        self.editor_host.columnconfigure(0, weight=1)
-        editor_window = self.editor_canvas.create_window(0, 0, window=self.editor_host, anchor='nw')
-        self.editor_canvas.bind('<Configure>', lambda event: self.editor_canvas.itemconfigure(editor_window, width=event.width))
-        self.editor_host.bind('<Configure>', lambda event: self.editor_canvas.configure(scrollregion=self.editor_canvas.bbox('all')))
-        self.editor_pages = {name: ttk.Frame(self.editor_host) for name in ('Sound', 'Effects', 'Generative', 'Sequencer', 'Duet', 'MIDI')}
-        for page in self.editor_pages.values():
+        self.editor_pages = {name: ttk.Frame(self.editor_host) for name in ('Effects','Sound','Sequencer','Duet','Generative','MIDI')}
+        for row,page in enumerate(self.editor_pages.values(),1):
             page.columnconfigure(0, weight=1)
-            page.grid(row=0, column=0, sticky='nsew')
+            page.grid(row=row, column=0, sticky='ew',pady=(12,0))
         sound = ttk.Frame(self.editor_pages['Sound'], padding=14, style='Card.TFrame')
         sound.grid(row=0, column=0, sticky='ew')
         sound.columnconfigure(1, weight=1)
@@ -334,7 +322,12 @@ class Workshop:
         self.generative_panel.build(self.editor_pages['Generative'], row=0, show_actions=False)
         self.live.build_midi(self.editor_pages['MIDI'], row=0)
         self.live.build_arp(self.editor_pages['Generative'], row=1)
-        self.show_editor_section()
+        prediction=ttk.Frame(self.editor_pages['Generative'],padding=10,style='Card.TFrame')
+        prediction.grid(row=2,column=0,sticky='ew')
+        ttk.Label(prediction,text='Predictive notes',style='Card.TLabel').pack(side='left',padx=(0,8))
+        self.prediction_combo=ttk.Combobox(prediction,textvariable=self.generative_panel.toggles['predictive'],values=('Off','On'),state='readonly',width=5)
+        self.prediction_combo.pack(side='left')
+        self.prediction_combo.bind('<<ComboboxSelected>>',lambda event:self.generative_panel.changed())
 
         # Transport and emergency Stop remain visible in both views.
         transport = ttk.Frame(self.root, padding=(16, 7), style='PedalTransport.TFrame')
@@ -384,40 +377,39 @@ class Workshop:
         navigation, pedal, transport, status = requested
         width = max(880, navigation[0], pedal[0] + 60, transport[0] + 24)
         height = max(700, navigation[1] + pedal[1] + 30 + transport[1] + 4 + status[1] + 8)
-        self.root.minsize(width, height)
-        self.root.geometry(f'{max(980, width)}x{max(760, height)}')
+        screen_height=self.root.winfo_screenheight()
+        available=max(520,screen_height-80) if type(screen_height) is int else height
+        self.root.minsize(width,min(620,available))
+        self.root.geometry(f'{max(980, width)}x{min(max(760,height),available)}')
 
     def show_page(self, page):
-        if page not in ('pedal', 'edit', 'generative', 'sequence', 'duet'):
-            raise ValueError('Unknown MES page.')
-        self._visible_page = page
-        if page != 'pedal':
-            self.editor_section.set({'generative':'Generative', 'sequence':'Sequencer', 'duet':'Duet', 'edit':'Sound'}[page])
-            self.show_editor_section()
-        self.pedal_page.grid() if page == 'pedal' else self.pedal_page.grid_remove()
-        self.editor_page.grid_remove() if page == 'pedal' else self.editor_page.grid()
+        sections={'edit':'Sound','effects':'Effects','generative':'Generative','sequence':'Sequencer','duet':'Duet','midi':'MIDI'}
+        if page!='pedal' and page not in sections:raise ValueError('Unknown MES page.')
+        self._visible_page=page
+        if page=='pedal':self.editor_canvas.yview_moveto(0)
+        else:
+            self.editor_section.set(sections[page]);self.show_editor_section()
         self._sync_navigation()
 
     def _sync_navigation(self):
-        page = getattr(self, '_visible_page', 'pedal')
-        section = self.editor_section.get()
-        selected = ('pedal' if page == 'pedal' else
-                    'sequence' if section == 'Sequencer' else
-                    'duet' if section == 'Duet' else
-                    'generative' if section == 'Generative' else
-                    'edit' if section == 'Sound' else None)
-        for name, button in self.page_buttons.items():
-            button.configure(state='disabled' if name == selected else 'normal')
+        # A shortcut must remain clickable after the user scrolls away from it.
+        for button in self.page_buttons.values():button.configure(state='normal')
 
     def show_generative(self):
         self.show_page('generative')
 
     def show_editor_section(self):
-        selected = self.editor_section.get()
-        for name, frame in self.editor_pages.items():
-            frame.grid() if name == selected else frame.grid_remove()
-        self.editor_canvas.yview_moveto(0)
+        frame=self.editor_pages[self.editor_section.get()]
+        self.root.update_idletasks()
+        y,height=frame.winfo_y(),self.editor_host.winfo_reqheight()
+        if type(y) is int and type(height) is int and height>0:
+            self.editor_canvas.yview_moveto(max(0,y-8)/height)
         self._sync_navigation()
+
+    def _scroll_board(self,event):
+        # Dials and the piano roll consume their own wheel events first.
+        if event.delta:self.editor_canvas.yview_scroll(-int(event.delta/120) or (-1 if event.delta>0 else 1),'units')
+        return 'break'
 
     def show_atmosphere(self):
         from .atmosphere_presets import SCENES
@@ -435,7 +427,7 @@ class Workshop:
         from .atmosphere_presets import SCENES, DESCRIPTIONS
         self.effects.apply(SCENES[name])
         self.awesome_take.set(name)
-        self.status.set(DESCRIPTIONS[name] + ' Fine-tune in Edit / Effects.')
+        self.status.set(DESCRIPTIONS[name] + ' Fine-tune in the FX pedals below.')
 
     def show_exports(self):
         menu = getattr(self, '_export_menu', None)
@@ -1002,7 +994,7 @@ class Workshop:
             if path:
                 if kind=='wav':self.start_render(('wav',path),(preset,performance,bpm))
                 else:
-                    write_midi(path,notes,preset.instrument,bpm,end_beats=16*DIVISIONS[pattern.division])
+                    write_midi(path,notes,preset.instrument,bpm,end_beats=len(pattern.steps)*DIVISIONS[pattern.division],meter=pattern.meter)
                     self.status.set('Sequence MIDI saved: one cycle, including rests, velocity, gate and swing.')
                     if self.live.duet_settings.enabled and self.live.duet_settings.follow=='Sequencer':
                         self.status.set('Sequence MIDI saved: lead pattern only. Sequence WAV includes the Duet partner.')
@@ -1152,7 +1144,7 @@ class Workshop:
         if self.live.poll():
             self.draw_keyboard()
         self.generative_panel.update_status(self.live.generative.snapshot())
-        self.sequence_panel.update_status(self.live.sequencer.snapshot)
+        self.sequence_panel.update_status(self.live.sequencer.snapshot,self.live.sequencer.playing_steps)
         self.duet_panel.update_status(self.live.runtime.duet.snapshot,self.live.runtime.duet.backing.harmony_label,
                                       self.live.runtime.duet.feedback,self.live.sequencer.snapshot[0])
         self.duet_panel.prediction.set('On' if self.live.generative_settings.predictive else 'Off')

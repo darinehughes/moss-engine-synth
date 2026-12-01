@@ -12,21 +12,26 @@ class RecoveryTests(TestCase):
         import tkinter as tk
         interpreter = tk.Tcl()  # No Tk window or native devices.
         app = Workshop.__new__(Workshop)
+        app.root=Mock();app.editor_host=Mock()
+        app.editor_host.winfo_reqheight.return_value=5000
         app.editor_section = tk.StringVar(interpreter, 'Sound')
         app.editor_pages = {name: Mock() for name in ('Sound', 'Effects', 'Generative', 'MIDI')}
+        for index,frame in enumerate(app.editor_pages.values()):frame.winfo_y.return_value=500+index*600
         app.page_buttons = {name: Mock() for name in ('pedal', 'edit', 'generative')}
         app.pedal_page, app.editor_page, app.editor_canvas = Mock(), Mock(), Mock()
         for _ in range(3):
             app.show_generative()
             self.assertEqual(app.editor_section.get(), 'Generative')
             app.page_buttons['edit'].configure.assert_called_with(state='normal')
-            app.page_buttons['generative'].configure.assert_called_with(state='disabled')
+            app.page_buttons['generative'].configure.assert_called_with(state='normal')
+            app.editor_canvas.yview_moveto.assert_called_with((1700-8)/5000)
             app.show_page('edit')
             self.assertEqual(app.editor_section.get(), 'Sound')
-            app.editor_pages['Sound'].grid.assert_called()
+            app.editor_canvas.yview_moveto.assert_called_with((500-8)/5000)
             app.page_buttons['generative'].configure.assert_called_with(state='normal')
             app.show_page('pedal')
-            app.editor_page.grid_remove.assert_called()
+            app.editor_page.grid_remove.assert_not_called()
+            app.editor_canvas.yview_moveto.assert_called_with(0)
             app.page_buttons['edit'].configure.assert_called_with(state='normal')
         # Selecting a subsection directly must also update the top buttons.
         app.show_page('edit')

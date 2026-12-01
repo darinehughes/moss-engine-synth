@@ -93,7 +93,7 @@ class DuetPanel:
         backing=self.mode.get()=='Chords & bass'
         if 'bass_db' in self.value_widgets:self.value_widgets['bass_db'].configure(state='normal' if backing else 'disabled')
         self.help.set(('Activity adds bass pickups; Variation lets the forecast influence chord choices. Levels ramp immediately; '
-                       'key / voice edits resume the active part. New chords normally follow at each four-beat bar.' if backing else
+                       'key / voice edits resume the active part. New chords follow the sequencer meter, or four beats for My playing.' if backing else
                        'Activity changes how often the partner plays. Variation changes its melodic movement. '
                        'Levels ramp immediately; key / voice edits resume the active part.')+
                       '\nMy playing = MIDI and screen keys. Sequencer = the drawn pattern; it never trains your predictor. '

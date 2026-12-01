@@ -7,6 +7,7 @@ from .engine import SR
 from .presets import factory, INSTRUMENTS
 from .realtime import RealtimeSynth
 from .backing import Backing
+from .time_signatures import checked_meter
 
 SCALES = {'Major pentatonic': (0,2,4,7,9), 'Minor pentatonic': (0,3,5,7,10),
           'Major': (0,2,4,5,7,9,11), 'Minor': (0,2,3,5,7,8,10), 'Dorian': (0,2,3,5,7,9,10)}
@@ -166,7 +167,8 @@ class Duet:
         if not self._gain_remaining:self._gain=target
         return audio
 
-    def render(self,frames,*,bpm=96.,held=(),prediction=None,master_db=-18.):
+    def render(self,frames,*,bpm=96.,held=(),prediction=None,master_db=-18.,meter='4/4'):
+        checked_meter(meter)
         if type(frames) is not int or not 1<=frames<=16384:raise ValueError('Invalid duet block.')
         if type(bpm) not in (int,float) or not math.isfinite(bpm) or not 60<=bpm<=160:
             raise ValueError('Duet tempo must be 60-160 BPM.')
@@ -181,7 +183,7 @@ class Duet:
             return self._master(np.zeros((frames,2),np.float32),master_db)
         beat=SR*60/bpm
         if self.settings.mode=='Chords & bass':
-            result=self.backing.render(frames,self._clock,bpm,held,prediction)
+            result=self.backing.render(frames,self._clock,bpm,held,prediction,meter)
             self._clock+=frames;self.snapshot=self.backing.snapshot
             self.feedback=(None if self._input is None else self._input[0],self.backing._voicing,
                            self.backing._bass_note,self.backing.harmony_label,self.backing.forecast)

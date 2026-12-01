@@ -108,13 +108,15 @@ def midi_track(events, end_tick=None):
     return b'MTrk' + struct.pack('>I', len(data)) + data
 
 
-def write_midi(path, events, instrument, bpm=96, *, end_beats=None):
+def write_midi(path, events, instrument, bpm=96, *, end_beats=None, meter='4/4'):
     """Editable notes only. A GM guide cannot carry MES synthesis parameters."""
     import math
     if not isinstance(bpm, (int, float)) or not math.isfinite(bpm) or not 60 <= bpm <= 160:
         raise ValueError('Tempo must be 60–160 BPM.')
     if end_beats is not None and (type(end_beats) not in (int, float) or not math.isfinite(end_beats) or not 0 < end_beats <= 1024):
         raise ValueError('MIDI length must be between 0 and 1024 beats.')
+    from .time_signatures import checked_meter
+    signature=checked_meter(meter)
     programs = {'marimba': 12, 'key': 4, 'glass': 8, 'pad': 89, 'pluck': 24, 'bass': 38, 'reed': 71}
     if instrument not in programs:
         raise ValueError('Unknown MIDI instrument.')
@@ -125,7 +127,8 @@ def write_midi(path, events, instrument, bpm=96, *, end_beats=None):
     tempo = round(60000000/bpm)
     ticks_per_second = ppq*1000000/tempo
     name = b'Moss Engine Synth - editable note guide'
-    meta = [(0, 0, b'\xff\x51\x03' + tempo.to_bytes(3, 'big')),
+    meta = [(0, 0, bytes((255,88,4,signature.numerator,signature.denominator.bit_length()-1,signature.midi_clicks,8))),
+            (0, 0, b'\xff\x51\x03' + tempo.to_bytes(3, 'big')),
             (0, 1, b'\xff\x03' + vlq(len(name)) + name)]
     notes = [(0, 0, bytes([0xc0, programs[instrument]]))]
     # Deduplicate simultaneous repeated keys, since MIDI note-off is per key/channel.
