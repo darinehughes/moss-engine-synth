@@ -47,6 +47,17 @@ class LivePanel:
         self.runtime = MidiRuntime(preset, on_note=self.generative.observe, on_advance=self.generative.advance)
         self.sequencer = Sequencer(preset)
         self.drums=DrumMachine();self._rhythm_start=None;self._together=False;self._rhythm_bpm=96.
+        from .keep_that import RollingCapture, CapturedVoice
+        self.capture = RollingCapture()
+        owners = ((self.runtime, 'synth'), (self.sequencer, 'synth'),
+                  (self.runtime.duet, 'synth'), (self.runtime.duet.backing, 'bass'))
+        self._captured_voices = []
+        for group, (owner, attribute) in enumerate(owners):
+            voice = CapturedVoice(getattr(owner, attribute), self.capture, group)
+            setattr(owner, attribute, voice)
+            self._captured_voices.append(voice)
+        self.runtime.duet.backing.synth = self.runtime.duet.synth
+        self.drums.bank.capture = self.capture
         self.duet_settings = DuetSettings()
         self.on_duet_state = lambda settings: None
         self.preset = preset
@@ -583,6 +594,9 @@ class LivePanel:
         return self._prediction_plan
 
     def _render_audio(self, frames):
+        for voice in self._captured_voices:
+            voice.frame = self.capture.clock
+        self.drums.bank.capture_frame = self.capture.clock
         with self._effects_lock:
             if self._rhythm_start is not None:
                 melody,pattern,bpm=self._rhythm_start;self._rhythm_start=None
@@ -596,7 +610,9 @@ class LivePanel:
             self._effects.set_settings(settings)
         audio = self.runtime.render(frames,sequencer=self.sequencer)
         audio+=self.drums.render(frames)
-        return self._effects.process(audio)
+        audio = self._effects.process(audio)
+        self.capture.finish(audio)
+        return audio
 
     def begin_learn(self):
         if self.input is None:

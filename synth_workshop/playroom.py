@@ -118,13 +118,25 @@ class PlayRoom:
         self.awesome.grid(row=1,column=0,columnspan=2,sticky='w',pady=5)
         self.undo=ttk.Button(shape,text='Undo Awesome',command=self.app.undo_awesome)
         self.undo.grid(row=1,column=2)
-        ttk.Label(card,text='Make Awesome changes the effects. Play again to hear it; Undo brings them back.',style='Hint.TLabel',wraplength=740).grid(row=9,column=0,sticky='w')
+        awesome_controls=ttk.Frame(card,style='Card.TFrame')
+        awesome_controls.grid(row=9,column=0,sticky='ew');awesome_controls.columnconfigure(1,weight=1)
+        directions=ttk.Frame(awesome_controls,style='Card.TFrame');directions.grid(row=0,column=0,columnspan=3,sticky='w')
+        for index,title in enumerate(('Moss Bloom','Fallen Chime Pulse','Drowned Horizon','Night Lens Orbit')):
+            ttk.Button(directions,text=title,command=lambda i=index:self.app.make_awesome(i)).pack(side='left',padx=(0,6))
+        self.compare=ttk.Button(awesome_controls,text='Compare original',command=self.app.compare_awesome)
+        self.compare.grid(row=1,column=0,pady=5,padx=(0,8))
+        self.awesome_mix=ttk.Scale(awesome_controls,from_=0,to=100,variable=self.app.awesome_amount,
+                                  command=lambda value:self.app.set_awesome_amount(float(value)))
+        self.awesome_mix.grid(row=1,column=1,sticky='ew')
+        ttk.Label(awesome_controls,textvariable=self.app.awesome_amount_label,style='Card.TLabel').grid(row=1,column=2,padx=8)
+        ttk.Label(awesome_controls,textvariable=self.app.awesome_take,style='CardAccent.TLabel').grid(row=2,column=0,columnspan=3,sticky='w')
+        ttk.Label(awesome_controls,text='Bloom, grit, pulse and space. Compare, adjust the mix, then KEEP THAT! below the piano.',style='Hint.TLabel',wraplength=740).grid(row=3,column=0,columnspan=3,sticky='w')
         keep=ttk.Frame(card,style='Card.TFrame'); keep.grid(row=10,column=0,sticky='w',pady=(12,8))
         for title,command in (('Save my sound...',self.app.save_pipeline),('Load sound...',self.load),('Undo setup change',self.restore),('Open full workshop',lambda:self.app.set_workspace('Workshop'))):
             button=ttk.Button(keep,text=title,command=command)
             button.pack(side='left',padx=(0,8))
             if title=='Undo setup change':self.restore_button=button
-        ttk.Label(card,text='Save my sound keeps your instrument, effects and patterns. Audio export is in Full workshop.',style='Hint.TLabel',wraplength=740).grid(row=11,column=0,sticky='w',pady=4)
+        ttk.Label(card,text='Save my sound keeps the setup. KEEP THAT! saves your recent playing into user_presets/takes. No recording to arm.',style='Hint.TLabel',wraplength=740).grid(row=11,column=0,sticky='w',pady=4)
         ttk.Label(card,textvariable=self.connection,style='Hint.TLabel',wraplength=740).grid(row=12,column=0,sticky='w',pady=4)
         ttk.Button(card,text='No sound? / Connect a keyboard',command=self.toggle_help).grid(row=13,column=0,sticky='w')
         self.help=ttk.Frame(card,style='Card.TFrame')
@@ -214,6 +226,10 @@ class PlayRoom:
         else:self.help.grid_remove()
 
     def refresh(self):
+        if hasattr(self,'compare'):
+            available=self.app._awesome_undo is not None
+            self.compare.configure(text='Return to Awesome' if self.app._awesome_original_active else 'Compare original',state='normal' if available else 'disabled')
+            self.awesome_mix.state(['!disabled'] if available else ['disabled'])
         if not hasattr(self,'undo'):return
         self.undo.configure(state='normal' if self.app._awesome_undo is not None else 'disabled')
         self.restore_button.configure(state='normal' if getattr(self.app,'_recovery_sound',None) is not None else 'disabled')

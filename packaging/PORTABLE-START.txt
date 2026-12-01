@@ -1,3 +1,14 @@
+MAKE AWESOME + KEEP THAT! / 0.23.0
+
+MAKE AWESOME and KEEP THAT! stay below the piano in both views.
+Awesome now explores bloom, drive, pulse and space. In Playroom choose a named
+direction, compare the original and adjust the mix. Undo restores the original.
+KEEP THAT! / Ctrl+K saves up to 60 seconds of recent playing as WAV, multitrack
+MIDI and a sound snapshot in user_presets/takes. No recording to arm. Stop
+preserves the recent moment; closing discards anything you haven't saved.
+Keep the entire user_presets folder, including takes, when updating.
+See WHAT IS NEW.md for capture limits and MIDI import details.
+
 PERFORMANCE SCENES / 0.22.0
 
 Choose a scene at the top of Hearth Playroom, then play a key. Try Pip Answers:

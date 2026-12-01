@@ -159,6 +159,7 @@ def assemble(destination, launcher):
     (destination / 'user_presets').mkdir()
     (destination / 'user_presets/README.txt').write_text(
         'Your saved instruments and MIDI preferences live here. Keep this folder when updating MES.\n'
+        'Keep that! saves recent performances as WAV, MIDI and sound snapshots under takes/.\n'
         'Save Pipeline can also write a complete sound to any location you choose.\n', encoding='utf-8')
     from synth_workshop import __version__
     provenance = {'application': 'Moss Engine Synth', 'version': __version__,

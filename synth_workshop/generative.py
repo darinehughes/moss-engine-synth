@@ -584,13 +584,40 @@ def make_awesome(base_fx, settings, snapshot, arp_enabled, *, bpm=96, variation=
         stereo_spread=base_fx.stereo_spread if settings.lock_delay else recipe.stereo_spread,
         echo_pattern=base_fx.echo_pattern if settings.lock_delay else recipe.echo_pattern,
     )
+    # Four whole-pedal treatments. Absolute targets remain repeatable; family
+    # locks also protect the newer controls. No instrument gain or notes change.
+    atmosphere = ((.58,.28,.12), (.04,.06,0.), (.72,.46,.32), (.30,.62,.18))[index]
+    motion = ((.12,.5,.45,1.5,.20,.35), (.46,2.,.85,1.5,.50,.65),
+              (.15,.25,.65,2.,.45,.48), (.38,3.,1.,4/3,.65,.45))[index]
+    drive = ((.16,.28,3400,-14,.20), (.30,.52,7500,-12,.45),
+             (.08,.22,1800,-16,.15), (.22,.42,5500,-14,.32))[index]
+    changes = {}
+    if not settings.lock_reverb:
+        changes.update(zip(('bloom','drift','mist'), atmosphere))
+    if not settings.lock_delay:
+        depth,beats,stereo,ratio,cross,duck = motion
+        changes.update(tremolo_depth=depth,tremolo_hz=bpm/60*beats,
+                       tremolo_stereo=stereo,delay_right_ratio=ratio,
+                       delay_crossfeed=cross,delay_duck=duck)
+    if not settings.lock_tone:
+        mix,drive_amount,tone,level,compression=drive
+        changes.update(fuzz_mix=mix,fuzz_drive=drive_amount,fuzz_tone_hz=tone,
+                       fuzz_level_db=level,comp_mix=compression,
+                       comp_threshold_db=-27,comp_ratio=2.5,comp_attack_ms=14,
+                       comp_release_ms=180,comp_knee_db=9,comp_makeup_db=0)
+    proposal=replace(proposal,**changes)
     updated = replace(
-        settings, adaptive=True, predictive=settings.predictive or arp_enabled,
+        settings, adaptive=True, predictive_fx=True, predictive=settings.predictive or arp_enabled,
         fx_influence=max(settings.fx_influence, .72),
         arp_influence=max(settings.arp_influence, .80),
         seed=(settings.seed + (index + 1) * 0x9E3779B9) % (2**32),
     )
     explanation = f'{recipe.name}: {recipe.description}. {context}, variation {variation % 4 + 1}/4.'
+    layers = ('soft Moss Fuzz, blooming atmosphere and a slow stereo sway',
+              'grainy Moss Fuzz, eighth-note tremolo and ducked asymmetric echoes',
+              'mist, drifting bloom and slow submerged pulses',
+              'triplet tremolo, moving atmosphere and crossfed polyrhythmic echoes')
+    explanation += ' ' + layers[index].capitalize() + '. Compression uses no makeup gain. Adaptive and predictive FX follow your playing.'
     if not settings.lock_delay and delay_ms != 60_000 / bpm * recipe.beats:
         explanation += ' Echo time is capped at 900 ms.'
     locked = [label for lock, label in (

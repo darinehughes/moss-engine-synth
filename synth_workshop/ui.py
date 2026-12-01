@@ -23,6 +23,8 @@ from .drum_panel import DrumPanel
 from .performance import DrumPerformance
 from .generative import GenerativeSettings, make_awesome
 from .awesome_blend import scale_awesome
+from .keep_that import TakeWriter
+from .generative import _awesome_start
 from .generative_panel import GenerativePanel
 from .pipeline import Pipeline, load_pipeline, save_pipeline
 from .sound_library import SoundLibrary
@@ -78,6 +80,10 @@ class Workshop:
         self.sound_options = {}
         self.controller = RenderController(render_performance)
         self.player = WindowsPlayer()
+        self.take_writer = TakeWriter()
+        self.keep_status = tk.StringVar(root, 'Keeps up to 60 seconds - audio + MIDI + sound')
+        self.root.bind('<Control-k>', lambda event: self.keep_that())
+        self.root.bind('<Control-K>', lambda event: self.keep_that())
         self.base_preset = factory()
         self.loading = True
         self.last_audio = None
@@ -382,6 +388,15 @@ class Workshop:
         self.performance_label.grid(row=1,column=0,sticky='ew',pady=(5,0))
         self.performance_label.bind('<Configure>',lambda event:self.performance_label.configure(wraplength=max(1,event.width)))
         self.keyboard.grid(row=2, column=0, sticky='ew', pady=(5, 0))
+        keep_row=ttk.Frame(transport,style='Card.TFrame')
+        keep_row.grid(row=3,column=0,sticky='ew',pady=(5,0));keep_row.columnconfigure(1,weight=1)
+        keep_actions=ttk.Frame(keep_row,style='Card.TFrame');keep_actions.grid(row=0,column=0,sticky='w',padx=(0,10))
+        ttk.Button(keep_actions,text='MAKE AWESOME',style='Play.TButton',command=self.make_awesome).pack(side='left',padx=(0,8))
+        self.keep_button=ttk.Button(keep_actions,text='KEEP THAT! / Ctrl+K',style='Play.TButton',command=self.keep_that)
+        self.keep_button.pack(side='left')
+        self.keep_label=ttk.Label(keep_row,textvariable=self.keep_status,style='Hint.TLabel',wraplength=370)
+        self.keep_label.grid(row=0,column=1,sticky='ew')
+        self.keep_label.bind('<Configure>',lambda event:self.keep_label.configure(wraplength=max(1,event.width)))
         self.keyboard.bind('<Configure>', lambda event: self.draw_keyboard())
         self.keyboard.bind('<Button-1>', self.click_key)
         self.keyboard.bind('<Left>',lambda event:self.keyboard_select(-1))
@@ -862,13 +877,15 @@ class Workshop:
         self.status.set('Generative controls updated. Play notes to teach the model; Freeze keeps what it learned.')
         self._sync_pedal()
 
-    def make_awesome(self):
+    def make_awesome(self, direction=None):
         try:
             bpm = float(self.bpm.get())
             snapshot = self.live.generative.process_pending()
             original = self._awesome_undo or (self.effects.current(), self.generative_panel.current())
             variation = self._awesome_variant + 1 if self._awesome_undo else 0
             context = self._awesome_context if self._awesome_undo else snapshot
+            if direction is not None:
+                variation = (direction-_awesome_start(context)[0]) % 4
             enhanced, generated, explanation = make_awesome(*original, context, self.live.arp_on,
                                                            bpm=bpm, variation=variation)
             # Audition variations from one stable original, never cumulative boosts.
@@ -977,7 +994,7 @@ class Workshop:
         self._awesome_context = None
         self._awesome_original_active = False
         self._awesome_description = ''
-        self._show_awesome_state('Make Awesome explores four distinct spaces and tempo-linked stereo echoes. Click again for another take.')
+        self._show_awesome_state('Make Awesome explores four full pedal treatments: atmosphere, drive, pulse and echoes. Compare, adjust the mix, then Keep that!')
 
     def compare_awesome(self):
         if self._awesome_undo is None or self._awesome_result is None:
@@ -1000,6 +1017,33 @@ class Workshop:
     def forget_learning(self):
         self.live.forget_learning()
         self.status.set('Learned patterns cleared. Play a phrase to teach a new pattern.')
+
+    def keep_that(self):
+        if self.take_writer.future is not None:
+            return
+        try:
+            if self.take_writer.pending is not None:
+                self.take_writer.submit(*self.take_writer.pending)
+            else:
+                capture=self.live.capture.snapshot()
+                self.take_writer.submit(self.store.directory/'takes',capture,self.pipeline_snapshot())
+            self.keep_button.state(['disabled'])
+            self.keep_status.set('Saving your moment... you can keep playing.')
+        except (ValueError, OSError, RuntimeError) as error:
+            self.keep_status.set(str(error))
+
+    def _poll_keep(self):
+        result=self.take_writer.poll()
+        if result is None:return
+        path,error=result
+        self.keep_button.state(['!disabled'])
+        if error is not None:
+            self.keep_button.configure(text='Retry Keep that!')
+            self.keep_status.set('Save failed; your frozen take is retained. Click Retry. '+str(error))
+        else:
+            self.keep_button.configure(text='KEEP THAT! / Ctrl+K')
+            self.keep_status.set('Saved '+path.name+' - WAV + MIDI + sound')
+            self.status.set('Moment saved to '+str(path))
 
     def pipeline_snapshot(self):
         self.live.generative.process_pending()
@@ -1415,6 +1459,7 @@ class Workshop:
                 self.root.after(50, self.poll)
 
     def _poll_once(self):
+        self._poll_keep()
         if self.live.poll():
             self.draw_keyboard()
         self.drum_panel.update_status(self.live.drums.snapshot,self.live.drums.clock.playing_steps,self.live._together)
@@ -1536,7 +1581,21 @@ class Workshop:
                 except Exception:
                     self._log_error(*sys.exc_info())
         finally:
-            self.root.destroy()
+            self._finish_close()
+
+    def _finish_close(self):
+        # Leave Tk alive on its owning thread until an accepted save finishes.
+        # Poll rather than blocking the UI on filesystem work. Joining the idle
+        # worker before destroying Tk also prevents late worker garbage
+        # collection from finalizing thread-affine Tk objects during shutdown.
+        future=self.take_writer.future
+        if future is not None and not future.done():
+            self.keep_status.set('Finishing your kept moment before closing...')
+            self.root.withdraw()
+            self.root.after(50,self._finish_close)
+            return
+        self.take_writer.close(wait=True)
+        self.root.destroy()
 
 
 def main(silent=False, data_dir=None):

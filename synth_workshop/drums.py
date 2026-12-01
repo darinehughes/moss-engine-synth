@@ -97,6 +97,7 @@ class DrumBank:
         self.samples=make_samples();self.voices=[];self.preset=factory()
         self.pattern=self.pending=DrumPattern();self.level=self.target=10**(-18/20)
         self.muted=self.pattern.muted;self.gain_remaining=0;self.gain_step=0.
+        self.capture=None;self.capture_frame=0
 
     def configure_mix(self,pattern):
         self.muted=pattern.muted
@@ -113,6 +114,8 @@ class DrumBank:
 
     def hit(self,lane,velocity):
         if self.muted[lane]:return
+        if self.capture is not None:
+            self.capture.event(self.capture_frame,4,'hit',9,VOICES[lane][2],velocity)
         if lane==3:self.voices=[v for v in self.voices if v[0]!=4] # closed hat chokes open
         pan=(0,-.1,.12,-.2,.2,-.15,.25)[lane]
         gains=np.array([math.sqrt((1-pan)/2),math.sqrt((1+pan)/2)],np.float32)*(velocity/127)**1.3
@@ -122,6 +125,7 @@ class DrumBank:
     def panic(self):self.voices.clear()
 
     def render(self,frames):
+        self.capture_frame+=frames
         out=np.zeros((frames,2),np.float32);alive=[]
         for lane,pos,gains in self.voices:
             sample=self.samples[lane];count=min(frames,len(sample)-pos)

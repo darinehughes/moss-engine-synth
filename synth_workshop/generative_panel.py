@@ -10,8 +10,8 @@ from .generative import GenerativeSettings
 
 SLIDERS = (('fx_influence', 'FX influence'), ('arp_influence', 'Prediction influence'),
            ('surprise', 'Surprise'))
-LOCKS = (('lock_reverb', 'Reverb / tail'), ('lock_delay', 'Echo / time / stereo'),
-         ('lock_tone', 'Tone'), ('lock_feedback', 'Feedback'))
+LOCKS = (('lock_reverb', 'Space / atmosphere'), ('lock_delay', 'Echo / pulse / stereo'),
+         ('lock_tone', 'Tone / drive / compression'), ('lock_feedback', 'Feedback'))
 TOGGLES = ('adaptive', 'predictive', 'predictive_fx', 'freeze_learning') + tuple(name for name, _ in LOCKS)
 
 
@@ -41,7 +41,7 @@ class GenerativePanel:
         self.controls = {}
         self.undo_button = None
         self._undo_available = False
-        self.awesome_status = tk.StringVar(root, 'Make Awesome explores four distinct spaces and tempo-linked echoes. Click again for another take.')
+        self.awesome_status = tk.StringVar(root, 'Make Awesome explores atmosphere, drive, pulse and echoes. Compare, adjust the mix, then Keep that!')
         self.status = tk.StringVar(root, 'Ready to learn as you play. Adaptive FX and note prediction start off.')
         self.effective_status = tk.StringVar(root, 'Effective effects appear here while you play.')
 

@@ -380,7 +380,7 @@ class HeadlessUIWiringTests(unittest.TestCase):
                 workshop.select_instrument()
                 self.assertEqual(workshop.current(), factory(kind))
             self.assertTrue(any('STOP' in b['text'] for b in buttons))
-            self.assertEqual(sum(b['text'] == 'MAKE AWESOME' for b in buttons), 2)  # One per mutually exclusive view.
+            self.assertEqual(sum(b['text'] == 'MAKE AWESOME' for b in buttons), 3)  # Each view plus the fixed transport.
             self.assertEqual(sum(b['text'] == 'Save sound...' for b in buttons), 1)
             self.assertFalse(any(b['text'] == 'Save Pipeline...' for b in buttons))
             self.assertEqual(set(workshop.pedal_dials), {'tone', 'space', 'echo', 'level'})

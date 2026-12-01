@@ -11,7 +11,7 @@ melodies, build drum grooves and improvise with a generative partner, all on one
 scrolling stomp-pedal board. MESI runs independently of Pantheon and never edits
 the game's worlds, saves or assets.
 
-**[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.22.0](PERFORMANCE-SCENES-0.22.0.md)**
+**[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.23.0](AWESOME-AND-KEEP-0.23.0.md)**
 
 ## Start making music
 
@@ -22,8 +22,10 @@ Choose **Answer me**, **Support me** or **Build with me** for a clear musical ro
 
 Press **Play a phrase**, click the
 piano, or try the four chord buttons. No MIDI keyboard is required. Explore seven
-voices with **Your instrument**; try **Make Awesome** and keep what you like with
-**Save my sound**.
+voices with **Your instrument**; try **Make Awesome**, compare the original and
+adjust its mix. Press **KEEP THAT! / Ctrl+K** below the piano to save the last
+60 seconds as WAV, editable multitrack MIDI and a complete sound snapshot.
+**Save my sound** saves the setup without a performance.
 
 Choose **Build a groove** for a ready-made 3/4 melody and drums, or **Meet your
 duet** to hear a complementary part and then hand it your own melody. Setup
@@ -52,8 +54,11 @@ Windows guide for source installation, device choices, updates and diagnostics.
   short reply, one/four bars after release, or Until Stop for continuing improvisation.
 - **Night Lens:** local pattern learning, predictive arp/Duet influence and
   adaptive effects. Forecasts are estimates learned from your performance.
-- **Make Awesome:** reversible spatial treatments with a wet-mix control and
-  original-FX comparison.
+- **Make Awesome:** four full pedal treatments combining atmosphere, fuzz,
+  compression, rhythmic tremolo and stereo echoes, with mix, compare and undo.
+- **Keep that!:** retrospective capture of your actual post-FX performance,
+  including arp, sequence, companion, bass and drums. Saves locally in the
+  background; Stop preserves the recent moment. No recorder to arm.
 - Save complete sounds, individual voices or FX; export 48 kHz stereo WAV and
   MIDI note guides. No paid synthesis/AI service is used.
 
