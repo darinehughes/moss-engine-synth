@@ -11,9 +11,10 @@ from .pedal_ui import RotaryDial
 class PerformancePanel:
     def __init__(self, root, room):
         self.room, self.app = room, room.app
-        self.scenes = performance_scenes()
+        from .first_light import first_light_presets
+        self.scenes = first_light_presets() + performance_scenes()
         self.choice = tk.StringVar(root, 'Choose a scene...')
-        self.description = tk.StringVar(root, 'Twelve musical starting points. Choosing a scene is silent; play a key when ready.')
+        self.description = tk.StringVar(root, 'Choose a preset. Play a key.')
         self.status = tk.StringVar(root, '')
         self.values = {key: tk.DoubleVar(root, 0.) for key in MACROS}
         self.dials = []
@@ -24,8 +25,8 @@ class PerformancePanel:
         self.frame.grid(row=1,column=0,sticky='ew')
         self.frame.columnconfigure(0,weight=1)
         top=ttk.Frame(self.frame,style='Card.TFrame');top.grid(row=0,column=0,sticky='ew')
-        ttk.Label(top,text='FIND YOUR SOUND',style='CardHeading.TLabel').pack(side='left',padx=(0,12))
-        self.combo=ttk.Combobox(top,values=tuple(s.name for s in self.scenes),textvariable=self.choice,state='readonly',width=26)
+        ttk.Label(top,text='PRESETS',style='CardHeading.TLabel').pack(side='left',padx=(0,12))
+        self.combo=ttk.Combobox(top,values=tuple(s.name for s in self.scenes),textvariable=self.choice,state='readonly',width=30)
         self.combo.pack(side='left');self.combo.bind('<<ComboboxSelected>>',self.load)
         ttk.Button(top,text='Hear this scene',command=self.hear).pack(side='left',padx=8)
         ttk.Label(self.frame,textvariable=self.description,style='Hint.TLabel',wraplength=740).grid(row=1,column=0,sticky='w',pady=5)

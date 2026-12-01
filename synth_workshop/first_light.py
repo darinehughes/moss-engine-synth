@@ -1,0 +1,62 @@
+"""The opening listening collection: original, editable, silent-load sounds.
+
+No samples or hidden layers. Each is a complete ordinary Pipeline; the first
+four follow exactly the player's notes. Companion presets name their harmony.
+"""
+from dataclasses import replace
+from .performance_scenes import PerformanceScene, performance_scenes
+from .presets import factory
+from .effects import FXSettings
+from .duet import DuetSettings
+from .sequencer import SequencePattern, Step
+
+
+def first_light_presets():
+    base = performance_scenes()[0].pipeline
+    specs = (
+        ('Hearth First Light', 'Warm keys / floating halo', 'key',
+         dict(attack_ms=14, decay=1.65, brightness=.72, mallet=.55),
+         dict(reverb=.43, decay_seconds=4.8, delay=.19, delay_ms=480, feedback=.32,
+              tone_hz=4200, bloom=.38, reverse=.22, prism=.28, drift=.12), None),
+        ('Moss Velvet', 'Soft pad / slow breathing', 'pad',
+         dict(attack_ms=190, decay=1.65, brightness=.56, mallet=.5),
+         dict(reverb=.48, decay_seconds=6.2, delay=.12, delay_ms=720, feedback=.28,
+              tone_hz=2800, bloom=.50, reverse=.16, prism=.12, drift=.34), None),
+        ('Fallen Chime Starlight', 'Glass / orbiting sparks', 'glass',
+         dict(attack_ms=12, decay=1.45, brightness=.65, mallet=.45),
+         dict(reverb=.38, decay_seconds=4.4, delay=.26, delay_ms=360, feedback=.38,
+              tone_hz=6200, bloom=.24, reverse=.12, prism=.62, drift=.16, echo_pattern='orbit'), None),
+        ('Drowned Horizon Blue Hour', 'Plucked strings / underwater echoes', 'pluck',
+         dict(attack_ms=9, decay=1.55, brightness=.56, mallet=.65),
+         dict(reverb=.46, decay_seconds=5.6, delay=.27, delay_ms=640, feedback=.42,
+              tone_hz=2400, bloom=.36, reverse=.62, prism=.20, drift=.28, echo_pattern='cascade'), None),
+        ('Voyager Afterimage', 'Reed / an answering glass voice', 'reed',
+         dict(attack_ms=38, decay=1.25, brightness=.64, mallet=.5),
+         dict(reverb=.36, decay_seconds=3.8, delay=.16, delay_ms=520, feedback=.28,
+              tone_hz=3600, bloom=.24, reverse=.26, prism=.24, drift=.20), 'Answer me'),
+        ('Hearth Kindred', 'Warm wood / soft keys and bass', 'marimba',
+         dict(attack_ms=7, decay=1.25, brightness=.7, mallet=.7),
+         dict(reverb=.32, decay_seconds=3.4, delay=.14, delay_ms=450, feedback=.27,
+              tone_hz=3900, bloom=.22, reverse=.15, prism=.18, drift=.12), 'Support me'),
+    )
+    result=[]
+    for index,(name,mood,kind,voice,space,role) in enumerate(specs):
+        fx=FXSettings(**dict(dict(enabled=True, stereo_spread=.82, delay_duck=.75,
+                                  delay_crossfeed=.22), **space))
+        duet=DuetSettings(enabled=role is not None, behavior=role or 'Together',
+            mode='Chords & bass' if role=='Support me' else 'Countermelody',
+            instrument='key' if role=='Support me' else 'glass', follow='My playing',
+            key=0,scale='Major pentatonic',density=.55,adventure=.18,
+            output_db=-27,bass_db=-32,continuation='1 bar',seed=3100+index)
+        # A sparse audition leaves space for the returns; selection never starts it.
+        notes=(60,None,67,None,72,None,None,None,64,None,69,None,67,None,None,None)
+        sequence=SequencePattern(tuple(Step(n,78 if i==0 else 70) for i,n in enumerate(notes)), '1/8',.8,0,'4/4')
+        pipeline=replace(base,name=name,instrument=factory(kind).changed(name=name,room=.12,output_db=-23,**voice),
+            effects=fx,duet=duet,sequence=sequence,
+            generative=replace(base.generative,predictive=role is not None,arp_influence=.5,surprise=.12),
+            arp=replace(base.arp,bpm=80))
+        tip=('Play any notes. Leave a little space.' if role is None else
+             'Play in C major; pause to hear the companion.' if role=='Answer me' else
+             'Play in C major; soft keys and bass support your melody.')
+        result.append(PerformanceScene(name,mood,tip,pipeline))
+    return tuple(result)

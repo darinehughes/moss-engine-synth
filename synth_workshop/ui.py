@@ -172,13 +172,15 @@ class Workshop:
         self.refresh_sounds()
         self.loading = False
         self.update_controls()
+        self.playroom.performance.choice.set('Hearth First Light')
+        self.playroom.performance.load()
         if silent:
             self.status.set('Silent mode. Keys and Play render a waveform only; audio playback is disabled.')
         self.root.after(50, self.poll)
         # User preference: normal GUI launches reconnect automatically. The
         # silent/headless paths never enumerate or open native MIDI/audio devices.
         if not silent:
-            self.live.schedule_auto_connect()
+            self.live.schedule_auto_connect(resume=True)
 
     def _build(self):
         # One continuous pedalboard; navigation scrolls to sections. Transport stays fixed.
