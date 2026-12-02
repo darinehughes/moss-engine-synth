@@ -6,7 +6,8 @@ or block-local oscillator phase. The existing four voices remain untouched.
 import numpy as np
 
 
-def palette_voice(preset, t, frequency, phase=.4):
+def palette_voice(preset, t, frequency, phase=.4, *, phase_time=None):
+    osc_t=t if phase_time is None else phase_time
     y = np.zeros_like(t)
     if preset.instrument == 'pluck':
         modes = ((1, 1, 1.5), (2, .38, .8), (3, .20, .4),
@@ -23,7 +24,7 @@ def palette_voice(preset, t, frequency, phase=.4):
         color = 1 if ratio == 1 else preset.brightness
         # Mallet doubles as articulation: upper partials decay more quickly.
         articulation = 1 if ratio == 1 else .65 + .35*preset.mallet
-        y += amplitude*color*np.sin(2*np.pi*frequency*ratio*t+phase) * np.exp(
+        y += amplitude*color*np.sin(2*np.pi*frequency*ratio*osc_t+phase) * np.exp(
             -t*articulation/(decay*preset.decay))
     if preset.instrument == 'reed':
         y *= .94 + .06*np.sin(2*np.pi*.73*t)

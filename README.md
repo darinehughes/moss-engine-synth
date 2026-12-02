@@ -15,6 +15,8 @@ the game's worlds, saves or assets.
 
 Current development: [Nine character performances, 0.44.0](CHARACTERS-0.44.0.md).
 Startup fix **0.43.1** always opens in Basic with safe keys enabled, including after using Advanced.
+**0.44.1** adds automatic MIDI pitch-wheel support: smooth bends up/down two
+semitones, including in Basic, with gestures preserved by Keep That!.
 Play one note and let an arrangement grow: open chords, a bassline, melodic
 figures and deep effects. Three new complete presets lead the Play page, with
 a visible growth stage, developing drums and a final listening Volume beside the keyboard. The Pantheon artwork,

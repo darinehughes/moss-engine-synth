@@ -42,7 +42,7 @@ def midi_messages(payload):
                 kind=data[pos];pos+=1;length,pos=number(data,pos)
                 value=data[pos:pos+length];pos+=length;rows.append((tick,status,kind,value))
             else:
-                assert status&0xf0 in (0x80,0x90,0xb0)
+                assert status&0xf0 in (0x80,0x90,0xb0,0xe0)
                 rows.append((tick,status,*data[pos:pos+2]));pos+=2
         assert rows[-1][1:3]==(255,47)
         result.append(rows)

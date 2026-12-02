@@ -36,6 +36,10 @@ MIDI input, or the first available input, and uses the default/remembered sound
 output. Select **MIDI / Listening Gate** to choose another input or output.
 Use **Refresh**, then **Connect MIDI** if automatic connection has not completed.
 Stop keeps MIDI ready; the connection controls can disconnect devices explicitly.
+The MIDI pitch wheel works automatically from 0.44.1, bending your lead or arp
+up/down two semitones. It also works in Basic; no Learn assignment is needed.
+Returning the wheel to center restores pitch. Stop resets the bend, and Keep
+That! includes the gesture in its audio and MIDI files.
 
 Audio is stereo **48 kHz**. WASAPI shared is the default backend. If it is
 unavailable, select **WinMM compatibility** and a stable buffer. Device and driver

@@ -18,6 +18,7 @@ import numpy as np
 from .engine import SR
 from .audio import write_wav, midi_track, vlq
 from .pipeline import save_pipeline
+from .pitch_bend import valid_bend
 
 GROUPS = ('Your playing + arp', 'Sequence', 'Companion', 'Companion bass', 'Drums')
 
@@ -33,6 +34,8 @@ def _state_event(state, event):
             state[key] = (state[key][0], False)
         else:
             state.pop(key, None)
+    elif kind == 'bend':
+        state[(group,channel,-2)] = value
     elif kind == 'pedal':
         state[pedal] = bool(value)
         if not value:
@@ -41,7 +44,7 @@ def _state_event(state, event):
                     del state[held]
     elif kind == 'clear':
         for held in tuple(state):
-            if held[0] == group and (channel == -1 or held[1] == channel):
+            if held[0] == group and held[2] != -2 and (channel == -1 or held[1] == channel):
                 del state[held]
 
 
@@ -74,7 +77,9 @@ class Capture:
                     events.append((event[0]-self.start, *event[1:]))
         initial = []
         for (group, channel, note), value in sorted(state.items()):
-            if note == -1 and value:
+            if note == -2:
+                initial.append((0, group, 'bend', channel, 0, value))
+            elif note == -1 and value:
                 initial.append((0, group, 'pedal', channel, 64, 127))
             elif note >= 0:
                 initial.append((0, group, 'on', channel, note, value[0]))
@@ -154,6 +159,7 @@ class CapturedVoice:
     def __init__(self, synth, recorder, group):
         self.synth, self.recorder, self.group = synth, recorder, group
         self.frame = 0
+        self._bends = {}
 
     def __getattr__(self, name):
         return getattr(self.synth, name)
@@ -171,6 +177,13 @@ class CapturedVoice:
         if type(note) is int and 36 <= note <= 96 and type(channel) is int and 0 <= channel < 16:
             self._event('off', channel, note)
 
+    def pitch_bend(self,value,channel=0):
+        if not valid_bend(value,channel):return
+        self.synth.pitch_bend(value,channel)
+        if self._bends.get(channel,8192)!=value:
+            self._bends[channel]=value
+            self._event('bend',channel,0,value)
+
     def sustain(self, channel, down):
         self.synth.sustain(channel, down)
         self._event('pedal', channel, 64, 127 if down else 0)
@@ -182,6 +195,9 @@ class CapturedVoice:
     def panic(self):
         self.synth.panic()
         self._event('clear', -1)
+        for channel,value in self._bends.items():
+            if value!=8192:self._event('bend',channel,0,8192)
+        self._bends.clear()
 
     def render(self, frames):
         audio = self.synth.render(frames)
@@ -208,6 +224,10 @@ def captured_midi(events, frames, bpm=96):
         # Preserve event ordering at identical sample positions (including
         # boundary retriggers and sustain); note-off before a repeated note-on.
         messages = []
+        bent_channels=sorted({channel for _,source,kind,channel,_,_ in events if source==group and kind=='bend'})
+        # Declare this instrument's fixed +/-2-semitone range on bend tracks.
+        for channel in bent_channels:
+            messages.extend((0,bytes((176+channel,cc,value))) for cc,value in ((101,0),(100,0),(6,2),(38,0),(101,127),(100,127)))
         drum_ends = {}
         for frame, source, kind, channel, note, value in events:
             if source != group:
@@ -232,6 +252,8 @@ def captured_midi(events, frames, bpm=96):
             elif kind == 'off':
                 messages.append((position, bytes((128+channel, note, 0))))
                 active.discard(key)
+            elif kind == 'bend':
+                messages.append((position,bytes((224+channel,value&127,(value>>7)&127))))
             elif kind == 'pedal':
                 messages.append((position, bytes((176+channel, 64, value))))
             elif kind == 'clear':
@@ -242,6 +264,7 @@ def captured_midi(events, frames, bpm=96):
             messages.append((end, bytes((128+channel, note, 0))))
         for channel in sorted(channels):
             messages += [(end, bytes((176+channel, 64, 0))), (end, bytes((176+channel, 123, 0)))]
+        messages.extend((end,bytes((224+channel,0,64))) for channel in bent_channels)
         data.extend((when, index+1, message) for index, (when, message) in enumerate(messages))
         tracks.append(midi_track(data, end))
     return b'MThd'+struct.pack('>IHHH', 6, 1, len(tracks), 960)+b''.join(tracks)

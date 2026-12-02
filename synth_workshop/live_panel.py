@@ -432,7 +432,7 @@ class LivePanel:
             self._save_device_preferences()
             self.connect_button.configure(text='Disconnect MIDI')
             self.midi_status.set('Connected. Stop clears notes and latch; your next keypress still plays.')
-            self.on_status('MIDI ready. Notes, velocity, sustain (CC64), and learned controls are active.')
+            self.on_status('MIDI ready. Notes, pitch wheel (+/-2 semitones), sustain (CC64), and learned controls are active.')
         except (OSError, RuntimeError, ValueError) as error:
             if had_output and self.input is not None:
                 try:

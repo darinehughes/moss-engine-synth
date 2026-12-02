@@ -490,6 +490,12 @@ class MidiRuntime:
         if self.arp.enabled:
             self._reset_arp()
 
+    def _bend(self,channel,value):
+        # Keep lightweight injected synth/test adapters compatible. Production
+        # RealtimeSynth and its capture observer both implement pitch_bend.
+        bend=getattr(self.synth,'pitch_bend',None)
+        if bend is not None:bend(value,channel)
+
     def _cc(self, channel, cc, value):
         if cc == 64 or cc >= 120:
             with self._mapping_lock:
@@ -513,6 +519,7 @@ class MidiRuntime:
         if cc >= 120:
             if cc == 121:
                 self._cc(channel, 64, 0)
+                self._bend(channel,8192)
             elif cc == 120 or cc >= 123:
                 self._release_channel(channel, immediate=cc == 120)
             if cc != 122:
@@ -583,6 +590,8 @@ class MidiRuntime:
             self._note(channel, first, 0)
         elif kind == 0xb0:
             self._cc(channel, first, second)
+        elif kind == 0xe0:
+            self._bend(channel,first | (second<<7))
 
     def _commands_now(self):
         with self._queue_lock:
@@ -634,7 +643,9 @@ class MidiRuntime:
                 if settings.enabled and self.duet.settings.enabled:
                     self.duet.configure(replace(self.duet.settings, enabled=False))
                 if settings != self.arp:
-                    self.synth.panic()
+                    # Restart the arp's voices, preserving the musician's
+                    # current wheel position across tempo/mode changes.
+                    self.synth.all_notes_off(immediate=True)
                     self._reset_arp()
                     self.arp = settings
                     if not settings.enabled or not settings.latch:

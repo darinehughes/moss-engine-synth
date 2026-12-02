@@ -13,6 +13,7 @@ import numpy as np
 from .engine import SR, PEAK_CEILING, MARIMBA_TRIM_DB, ROOM_TAPS, hz
 from .presets import Preset, factory
 from .palette import palette_voice
+from .pitch_bend import PitchWheel,valid_bend
 
 _BLOCK = 1024
 _MAX_RENDER = 16384
@@ -39,6 +40,7 @@ class _Voice:
     release_frames: int = 0
     release_level: float = 1.0
     pending: '_Voice | None' = None
+    pitch_origin: float | None = None
 
     @property
     def family(self):
@@ -69,6 +71,7 @@ class RealtimeSynth:
         self._voices = []
         self._serial = 0
         self._sustain = [False]*16
+        self._pitch = [PitchWheel() for _ in range(16)]
         self._room = np.zeros((16, 2, _ROOM_FRAMES), dtype=np.float32)
         self._room_remaining = np.zeros((16, 2), dtype=np.int64)
         self._room_position = 0
@@ -158,6 +161,10 @@ class RealtimeSynth:
                 if not self._sustain[channel]:
                     voice.pending = None
 
+    def pitch_bend(self, value, channel=0):
+        if valid_bend(value,channel):
+            self._pitch[channel].set(value)
+
     def sustain(self, channel, down):
         if not self._valid_channel(channel):
             return
@@ -198,36 +205,41 @@ class RealtimeSynth:
 
     def panic(self):
         self.all_notes_off(immediate=True)
+        for wheel in self._pitch:wheel.reset()
         self._room_position = 0
         self.last_peak_limited = False
 
-    def _voice_audio(self, voice, frames):
+    def _voice_audio(self, voice, frames, pitch=None):
         p = voice.preset
         # Percussive voices have a bounded age and retain the original float32
         # arithmetic. Sustained pads use float64 time to avoid long-hold precision loss.
         dtype = np.float64 if p.instrument == 'pad' else np.float32
         ages = np.arange(voice.age, voice.age+frames, dtype=dtype)
         t = ages/SR
+        osc_t=t
+        if pitch is not None:
+            if voice.pitch_origin is None:voice.pitch_origin=float(pitch[0])-voice.age
+            osc_t=(pitch-voice.pitch_origin)/SR
         f, phase = hz(voice.note), .4
         attack = p.attack_ms/1000
         if p.instrument == 'marimba':
             decay = .78*(261.6256/f)**.45*p.decay
-            y = np.sin(2*np.pi*f*t)*np.exp(-t/decay)
-            y += .16*p.brightness*np.sin(2*np.pi*f*4.0*t+phase)*np.exp(-t/.045)
-            y += .015*p.brightness*np.sin(2*np.pi*f*10.2*t+phase*.3)*np.exp(-t/.014)
-            y += .08*p.mallet*np.sin(2*np.pi*f*.53*t)*np.exp(-t/.022)
-            y += .05*p.brightness*np.sin(2*np.pi*f*2*t+phase*.2)*np.exp(-t/.055)
+            y = np.sin(2*np.pi*f*osc_t)*np.exp(-t/decay)
+            y += .16*p.brightness*np.sin(2*np.pi*f*4.0*osc_t+phase)*np.exp(-t/.045)
+            y += .015*p.brightness*np.sin(2*np.pi*f*10.2*osc_t+phase*.3)*np.exp(-t/.014)
+            y += .08*p.mallet*np.sin(2*np.pi*f*.53*osc_t)*np.exp(-t/.022)
+            y += .05*p.brightness*np.sin(2*np.pi*f*2*osc_t+phase*.2)*np.exp(-t/.055)
             y *= (1-np.exp(-t/attack))/1.22
             y *= 10**(MARIMBA_TRIM_DB/20)
         elif p.instrument in ('pluck', 'bass', 'reed'):
-            y = palette_voice(p, t, f, phase)
+            y = palette_voice(p, t, f, phase,phase_time=osc_t)
         elif p.instrument in ('key', 'glass'):
             key = p.instrument == 'key'
             modes = (((1, 1, 2.65), (2, .21, 1.45), (3, .065, .8), (4, .018, .45)) if key else
                      ((1, 1, 3.2), (2.756, .17, 1.7), (5.404, .035, .9), (8.933, .008, .45)))
             y = np.zeros_like(t)
             for ratio, level, decay in modes:
-                y += level*(1 if ratio == 1 else p.brightness)*np.sin(2*np.pi*f*ratio*t+phase)*np.exp(-t/(decay*p.decay))
+                y += level*(1 if ratio == 1 else p.brightness)*np.sin(2*np.pi*f*ratio*osc_t+phase)*np.exp(-t/(decay*p.decay))
             onset = np.clip(t/(.006 if key else .003), 0, 1)
             y *= (1-np.exp(-t/attack))*(.5-.5*np.cos(np.pi*onset))/(1.294 if key else 1.213)
         else:
@@ -235,7 +247,7 @@ class RealtimeSynth:
             for harmonic, level in ((1, 1.0), (2, .115), (3, .065), (4, .022), (5, .012)):
                 for detune, gain in ((-.00115, .32), (0, .36), (.00091, .32)):
                     movement = .045*np.sin(2*np.pi*(.045+harmonic*.002)*t+phase)
-                    y += level*(1 if harmonic == 1 else p.brightness)*gain*np.sin(2*np.pi*f*harmonic*(1+detune)*t+phase+movement)
+                    y += level*(1 if harmonic == 1 else p.brightness)*gain*np.sin(2*np.pi*f*harmonic*(1+detune)*osc_t+phase+movement)
             breath = .83+.12*np.sin(2*np.pi*.031*t+phase)+.05*np.sin(2*np.pi*.077*t+phase/2)
             onset = np.clip(t/attack, 0, 1)
             y *= (.5-.5*np.cos(np.pi*onset))*breath/1.214
@@ -262,6 +274,7 @@ class RealtimeSynth:
         return result
 
     def _render_block(self, frames):
+        pitch = [wheel.curve(frames) for wheel in self._pitch]
         dry = {}
         retained = []
         for voice in self._voices:
@@ -273,7 +286,8 @@ class RealtimeSynth:
                     bus = (voice.channel, voice.family)
                     if bus not in dry:
                         dry[bus] = np.zeros(frames, dtype=np.float32)
-                    dry[bus][offset:offset+count] += self._voice_audio(voice, count)
+                    curve=pitch[voice.channel]
+                    dry[bus][offset:offset+count] += self._voice_audio(voice, count, None if curve is None else curve[offset:offset+count])
                     voice.age += count
                     offset += count
                 if end is not None and voice.age >= end:

@@ -57,7 +57,7 @@ def main():
                           'soundfile': soundfile.__version__, 'tk': tkinter.TkVersion,
                           'windows_playback_available': importlib.util.find_spec('winsound') is not None,
                           'factory_presets': 7, 'factory_sounds': len(factory_sounds()),
-                          'sequence_patterns':len(factory_patterns()),'sequence_meters':list(METERS),'scrolling_pedalboard':True,'compressor':True,'drum_machine':True,'drum_voices':7,'drum_patterns':13,'percussion_kits':7,'organic_percussion':True,'keyboard_scale_guide':True,'basic_safe_keys':True,'opening_presets':8,'far_out_presets':6,'character_presets':9,'complete_opening_presets':48,
+                          'sequence_patterns':len(factory_patterns()),'sequence_meters':list(METERS),'scrolling_pedalboard':True,'compressor':True,'drum_machine':True,'drum_voices':7,'drum_patterns':13,'percussion_kits':7,'organic_percussion':True,'keyboard_scale_guide':True,'basic_safe_keys':True,'midi_pitch_bend':True,'pitch_bend_semitones':2,'opening_presets':8,'far_out_presets':6,'character_presets':9,'complete_opening_presets':48,
                           'art_files_verified': 6, 'guided_start': True, 'first_song_walkthrough': True, 'dream_soundscapes': 4, 'soundscape_choices': 12, 'ambient_presets': 4, 'ambient_pedals': 2, 'knob_animation': True, 'reverse_trails': True, 'octave_prism': True, 'playroom': True, 'graphical_song_timeline': True, 'non_destructive_trims': True, 'clip_repeats': True,
                             'song_timeline_format': 2, 'moments_browser': True, 'song_sketch': True, 'song_sketch_max_seconds': 600,
                             'soundscape_journey': True, 'journey_preserves_echo_rhythm': True, 'named_song_projects': True,
