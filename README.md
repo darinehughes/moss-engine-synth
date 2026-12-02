@@ -13,11 +13,11 @@ the game's worlds, saves or assets.
 
 **[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.30.0](MIDI-LANTERN-0.30.0.md)**
 
-Current development: [Twelve Loafian performances and three new pedals, 0.46.0](LOAFIAN-PEDALS-0.46.0.md).
-Choose **Loafian Bible** in the preset collections for the new sounds. Great Bloodclatt,
-Seven Crumbs and Free Willies add wavefolding, bitcrushing and stereo movement.
-There are now 60 complete performances; the earlier 48 remain unchanged.
-Basic now opens directly on your preset browser and nine compact effects pedals.
+Current development: [Six new instruments and twelve performances, 0.47.0](INSTRUMENTS-0.47.0.md).
+Choose **New instruments** for electric tines, drawbar organ, vowel choir, bowed
+strings, brass and a moving pulse synth. There are now 13 instrument families
+and 72 complete performances; all previous sounds are preserved.
+Basic opens directly on your preset browser and twelve compact effects pedals.
 Presets stay visible while you scroll; choose a collection to narrow the list.
 Save/load sound is always at the top, and deeper controls remain in Advanced.
 Startup fix **0.43.1** always opens in Basic with safe keys enabled, including after using Advanced.
@@ -62,7 +62,7 @@ starts a single-note demonstration. Open **Atmosphere & companion** for more
 soundscapes and companion roles.
 
 Click the piano, or open **Playing tools** for **Play a phrase** and four chord
-buttons. No MIDI keyboard is required. Explore seven
+buttons. No MIDI keyboard is required. Explore thirteen
 voices with **Your instrument**; try **Make Awesome**, compare the original and
 adjust its mix. Press **KEEP THAT! / Ctrl+K** below the piano to save the last
 60 seconds as WAV, editable multitrack MIDI and a complete sound snapshot.
@@ -103,8 +103,9 @@ Windows guide for source installation, device choices, updates and diagnostics.
 
 ## On the pedalboard
 
-- Seven synthesized voices: the approved wooden marimba, soft keys, glass, pad,
-  plucked strings, bass and reed. The original marimba remains recoverable.
+- Thirteen synthesized voices: the approved wooden marimba, soft keys, glass, pad,
+  plucked strings, bass, reed, electric tines, drawbar organ, vowel choir, bowed
+  strings, brass and moving pulse. The original marimba remains recoverable.
 - **Pantheon Pedalworks:** Mamajuloosa's Pressure Cooker compressor, Moss Fuzz,
   Bram's Breakfast tremolo, Angler's Delay and Drowned Horizon reverb/atmosphere.
 - **The Broken Choir:** seven percussion kits across seven lanes, including

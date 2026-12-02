@@ -10,12 +10,13 @@ import json
 
 
 def main():
+    from synth_workshop.presets import INSTRUMENTS
     parser = argparse.ArgumentParser(description='Moss Engine Synth — Powered by MOSS!')
     parser.add_argument('--check', action='store_true', help='Check dependencies and factories; no GUI or sound')
     parser.add_argument('--silent', action='store_true', help='Open GUI with all playback disabled (still opens a window)')
     parser.add_argument('--export-wav', type=Path, help='Render a preview quietly to 48 kHz / 24-bit stereo WAV')
     parser.add_argument('--export-midi', type=Path, help='Export the same note selection as an editable MIDI guide')
-    parser.add_argument('--instrument', choices=('marimba', 'key', 'glass', 'pad', 'pluck', 'bass', 'reed'), default='marimba')
+    parser.add_argument('--instrument', choices=tuple(INSTRUMENTS), default='marimba')
     parser.add_argument('--preset', type=Path, help='Load a saved MES JSON preset')
     parser.add_argument('--phrase', action='store_true', help='Use the short coastal phrase for offline export')
     parser.add_argument('--note', type=int, default=60)
@@ -41,7 +42,7 @@ def main():
         for name in ('moss.jpg', 'pantheon-title.png', 'deep-sea.jpg', 'moss-engine.png', 'moss-engine.ico', 'pantheon-companions.png'):
             with Image.open(root/'art'/name) as art:
                 art.verify()
-        for instrument in ('marimba', 'key', 'glass', 'pad', 'pluck', 'bass', 'reed'):
+        for instrument in INSTRUMENTS:
             factory(instrument)
         from synth_workshop import __version__
         from synth_workshop.factory_sounds import factory_sounds
@@ -56,8 +57,8 @@ def main():
                           'python_isolated': bool(sys.flags.isolated),
                           'soundfile': soundfile.__version__, 'tk': tkinter.TkVersion,
                           'windows_playback_available': importlib.util.find_spec('winsound') is not None,
-                          'factory_presets': 7, 'factory_sounds': len(factory_sounds()),
-                          'sequence_patterns':len(factory_patterns()),'sequence_meters':list(METERS),'scrolling_pedalboard':True,'compressor':True,'drum_machine':True,'drum_voices':7,'drum_patterns':13,'percussion_kits':7,'organic_percussion':True,'keyboard_scale_guide':True,'basic_safe_keys':True,'front_pedalboard':True,'loafian_presets':12,'loafian_pedals':3,'midi_key_feedback':True,'midi_pitch_bend':True,'pitch_bend_semitones':2,'opening_presets':8,'far_out_presets':6,'character_presets':9,'complete_opening_presets':60,
+                          'factory_presets': len(INSTRUMENTS), 'factory_sounds': len(factory_sounds()),
+                          'sequence_patterns':len(factory_patterns()),'sequence_meters':list(METERS),'scrolling_pedalboard':True,'compressor':True,'drum_machine':True,'drum_voices':7,'drum_patterns':13,'percussion_kits':7,'organic_percussion':True,'keyboard_scale_guide':True,'basic_safe_keys':True,'front_pedalboard':True,'loafian_presets':12,'loafian_pedals':3,'midi_key_feedback':True,'midi_pitch_bend':True,'pitch_bend_semitones':2,'opening_presets':8,'far_out_presets':6,'character_presets':9,'complete_opening_presets':72,'new_instrument_presets':12,'expanded_instruments':6,
                           'art_files_verified': 6, 'guided_start': True, 'first_song_walkthrough': True, 'dream_soundscapes': 4, 'soundscape_choices': 12, 'ambient_presets': 4, 'ambient_pedals': 2, 'knob_animation': True, 'reverse_trails': True, 'octave_prism': True, 'playroom': True, 'graphical_song_timeline': True, 'non_destructive_trims': True, 'clip_repeats': True,
                             'song_timeline_format': 2, 'moments_browser': True, 'song_sketch': True, 'song_sketch_max_seconds': 600,
                             'soundscape_journey': True, 'journey_preserves_echo_rhythm': True, 'named_song_projects': True,

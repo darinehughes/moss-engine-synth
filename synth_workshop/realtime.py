@@ -13,6 +13,7 @@ import numpy as np
 from .engine import SR, PEAK_CEILING, MARIMBA_TRIM_DB, ROOM_TAPS, hz
 from .presets import Preset, factory
 from .palette import palette_voice
+from .expanded_voices import VOICES, SUSTAINED, RELEASES, expanded_voice
 from .pitch_bend import PitchWheel,valid_bend
 
 _BLOCK = 1024
@@ -48,7 +49,7 @@ class _Voice:
 
     @property
     def end(self):
-        natural = None if self.preset.instrument == 'pad' else _PERCUSSIVE_LIFETIME
+        natural = None if self.preset.instrument in SUSTAINED else _PERCUSSIVE_LIFETIME
         explicit = None if self.release_at is None else self.release_at + self.release_frames
         if natural is None:
             return explicit
@@ -123,7 +124,7 @@ class RealtimeSynth:
             return
         level = self._release_gain(voice)
         seconds = {'marimba': .20, 'key': .35, 'glass': .4,
-                   'pad': 1.2*voice.preset.decay, 'pluck': .25, 'bass': .25, 'reed': .4}[voice.preset.instrument]
+                   'pad': 1.2*voice.preset.decay, 'pluck': .25, 'bass': .25, 'reed': .4, **RELEASES}[voice.preset.instrument]
         voice.release_level = level
         voice.release_at = voice.age
         voice.release_frames = _STEAL_FADE if steal else max(1, round(seconds*SR))
@@ -213,7 +214,7 @@ class RealtimeSynth:
         p = voice.preset
         # Percussive voices have a bounded age and retain the original float32
         # arithmetic. Sustained pads use float64 time to avoid long-hold precision loss.
-        dtype = np.float64 if p.instrument == 'pad' else np.float32
+        dtype = np.float64 if p.instrument == 'pad' or p.instrument in VOICES else np.float32
         ages = np.arange(voice.age, voice.age+frames, dtype=dtype)
         t = ages/SR
         osc_t=t
@@ -231,6 +232,8 @@ class RealtimeSynth:
             y += .05*p.brightness*np.sin(2*np.pi*f*2*osc_t+phase*.2)*np.exp(-t/.055)
             y *= (1-np.exp(-t/attack))/1.22
             y *= 10**(MARIMBA_TRIM_DB/20)
+        elif p.instrument in VOICES:
+            y = expanded_voice(p, t, f, phase, phase_time=osc_t, velocity=voice.velocity)
         elif p.instrument in ('pluck', 'bass', 'reed'):
             y = palette_voice(p, t, f, phase,phase_time=osc_t)
         elif p.instrument in ('key', 'glass'):
@@ -251,7 +254,7 @@ class RealtimeSynth:
             breath = .83+.12*np.sin(2*np.pi*.031*t+phase)+.05*np.sin(2*np.pi*.077*t+phase/2)
             onset = np.clip(t/attack, 0, 1)
             y *= (.5-.5*np.cos(np.pi*onset))*breath/1.214
-        if p.instrument != 'pad':
+        if p.instrument not in SUSTAINED:
             remaining = np.clip((_PERCUSSIVE_LIFETIME-ages)/(SR*.25), 0, 1)
             y *= .5-.5*np.cos(np.pi*remaining)
         if voice.release_at is not None:

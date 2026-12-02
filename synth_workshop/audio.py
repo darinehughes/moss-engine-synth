@@ -117,7 +117,8 @@ def write_midi(path, events, instrument, bpm=96, *, end_beats=None, meter='4/4')
         raise ValueError('MIDI length must be between 0 and 1024 beats.')
     from .time_signatures import checked_meter
     signature=checked_meter(meter)
-    programs = {'marimba': 12, 'key': 4, 'glass': 8, 'pad': 89, 'pluck': 24, 'bass': 38, 'reed': 71}
+    programs = {'marimba': 12, 'key': 4, 'glass': 8, 'pad': 89, 'pluck': 24, 'bass': 38, 'reed': 71,
+                'tine': 4, 'organ': 16, 'choir': 52, 'bowed': 48, 'brass': 62, 'pulse': 80}
     if instrument not in programs:
         raise ValueError('Unknown MIDI instrument.')
     events = sorted(events, key=lambda e: e.start)

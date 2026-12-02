@@ -67,3 +67,11 @@ Fen, Nella, Last Knot, Warm Seam, Choir Bell, Second Bell and White Shell.
 The ocean cycle is explicitly proposed scripture in that edition. These are
 original MESI musical interpretations, not additional Pantheon canon. Source
 hashes are in reference/loafian-bible-sources.json. The Bible itself is not bundled.
+
+## The expanded instruments (0.47.0)
+
+Bram, Dr. Barely, Sacred Riddim, Sable, Nella, Fen, Utgrad, Great Bloodclatt,
+Free Willies, Broken Choir, Voyager, Mamalosa and Night Lens provide the names
+for the new instrument collection. The musical roles (drawbars, electric tines,
+bowed rigging, brassworks and pulse gardens) are original MESI wordplay. Sources
+remain the existing lore and Loafian Bible references; no new canon is asserted.

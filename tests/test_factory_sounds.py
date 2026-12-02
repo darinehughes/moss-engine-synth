@@ -17,7 +17,13 @@ class FactorySoundTests(unittest.TestCase):
         entries = factory_sounds()
         self.assertEqual(len(entries), 27)
         self.assertEqual(len({e.label for e in entries}), 27)
-        self.assertEqual({e.pipeline.instrument.instrument for e in entries}, set(INSTRUMENTS))
+        # The original bank stays recoverable. New families have their own
+        # complete collection in the front preset browser.
+        from synth_workshop.new_instrument_presets import new_instrument_presets
+        legacy = {e.pipeline.instrument.instrument for e in entries}
+        self.assertEqual(legacy, {'marimba','key','glass','pad','pluck','bass','reed'})
+        expanded = {e.pipeline.instrument.instrument for e in new_instrument_presets()}
+        self.assertEqual(legacy | expanded, set(INSTRUMENTS))
         original = entries[0].pipeline
         self.assertEqual(original.instrument, factory())
         self.assertFalse(original.effects.enabled or original.arp.enabled)

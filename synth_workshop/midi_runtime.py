@@ -11,6 +11,7 @@ import numpy as np
 from .engine import NoteEvent, SR, PEAK_CEILING
 from .duet import Duet, DuetSettings, SCALES
 from .presets import BOUNDS, Preset, factory
+from .expanded_voices import SUSTAINED
 
 DIVISIONS = {'1/4': 1.0, '1/8': .5, '1/16': .25}
 DIRECTIONS = ('Up', 'Down', 'Up & down', 'As played')
@@ -570,7 +571,7 @@ class MidiRuntime:
             self._hold_cc(value)
         elif target is not None:
             low, high = BOUNDS[target]
-            if target == 'attack_ms' and self.preset.instrument != 'pad':
+            if target == 'attack_ms' and self.preset.instrument not in SUSTAINED:
                 high = 120
             mapped = low + (high-low)*value/127
             self.preset = self.preset.changed(**{target: mapped})

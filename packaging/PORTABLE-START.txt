@@ -1,4 +1,4 @@
-MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.46.0
+MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.47.0
 Powered by MOSS!
 
 Return your audio system to its NORMAL listening level before playing.
@@ -154,3 +154,10 @@ Choose Loafian Bible beside the preset arrows: twelve new complete performances.
 Three new pedals occupy row two: Great Bloodclatt (wavefolder), Seven Crumbs
 (bitcrusher), and Free Willies (auto pan). All pedal controls reveals their
 drive, bit depth and movement rate. Save my sound remembers the entire rack.
+
+NEW INSTRUMENTS
+
+Choose New instruments in the collection menu for twelve performances built
+on electric tines, organ, choir, bowed strings, brass and moving pulse. The
+companion can use them too. Hold a key to hear the sustained voices open.
+See WHAT IS NEW.md. All sixty earlier performances remain unchanged.

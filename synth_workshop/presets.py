@@ -7,9 +7,11 @@ from pathlib import Path
 import re
 import os
 import tempfile
+from .expanded_voices import VOICES, SUSTAINED
 
 INSTRUMENTS = {'marimba': 'Hearth marimba', 'key': "Bram's soft keys",
                'glass': 'Fallen Chime glass', 'pad': 'Mamalosa pad', 'pluck': 'Moss strings', 'bass': 'PitGoat bass', 'reed': 'Voyager reed'}
+INSTRUMENTS.update({key: value[0] for key,value in VOICES.items()})
 BOUNDS = {'attack_ms': (1, 5000), 'decay': (.25, 2.5),
           'brightness': (0, 2), 'mallet': (0, 2), 'room': (0, 2),
           'output_db': (-48, -6)}
@@ -42,7 +44,7 @@ class Preset:
                 raise ValueError(f'{field} must be a number.')
             if not math.isfinite(value) or not low <= value <= high:
                 raise ValueError(f'{field} must be between {low} and {high}.')
-        if self.instrument != 'pad' and self.attack_ms > 120:
+        if self.instrument not in SUSTAINED and self.attack_ms > 120:
             raise ValueError('Percussive instruments use a 1–120 ms attack.')
 
     def changed(self, **values):
@@ -71,6 +73,7 @@ def factory(instrument='marimba'):
         'bass': ('Root bass', 12.0),
         'reed': ('Breathing reed', 65.0),
     }
+    defaults.update(VOICES)
     if instrument not in defaults:
         raise ValueError('Unknown instrument.')
     name, attack = defaults[instrument]

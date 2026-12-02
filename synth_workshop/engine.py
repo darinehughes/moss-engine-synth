@@ -9,12 +9,14 @@ import threading
 import numpy as np
 from .presets import Preset
 from .palette import palette_voice
+from .expanded_voices import VOICES, expanded_voice
 
 SR = 48000
 MAX_SECONDS = 30
 PEAK_CEILING = 10 ** (-6 / 20)
 MARIMBA_TRIM_DB = -3.0
 DURATIONS = {'marimba': 2.5, 'key': 4.0, 'glass': 4.0, 'pad': 6.0, 'pluck': 3.0, 'bass': 3.0, 'reed': 5.0}
+DURATIONS.update({key: 4. if key=='tine' else 6. for key in VOICES})
 ROOM_TAPS = ((.113, .11, False), (.191, .09, True), (.307, .075, True),
              (.449, .055, False), (.683, .04, True), (.997, .027, False), (1.413, .018, True))
 
@@ -68,10 +70,15 @@ def envelope(t, duration, attack, release):
 
 
 def render_voice(preset: Preset, event: NoteEvent):
-    t = np.arange(round(event.duration * SR), dtype=np.float32) / SR
+    dtype = np.float64 if preset.instrument in VOICES else np.float32
+    t = np.arange(round(event.duration * SR), dtype=dtype) / SR
     f, phase, duration = hz(event.note), event.phase, event.duration
     attack = preset.attack_ms / 1000
     b, d = preset.brightness, preset.decay
+    if preset.instrument in VOICES:
+        y = expanded_voice(preset, t, f, phase, velocity=event.velocity)
+        release = np.clip((duration-t)/min(.4,duration*.35), 0, 1)
+        return (y*(.5-.5*np.cos(np.pi*release))).astype(np.float32)
     if preset.instrument in ('pluck', 'bass', 'reed'):
         y = palette_voice(preset, t, f, phase)
         release = np.clip((duration-t)/.25, 0, 1)
