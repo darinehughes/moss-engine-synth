@@ -8,8 +8,9 @@ to a different pitch. The keyboard legend shows the active harmony.
 **Advanced** opens the detailed pedalboard and allows every note. Returning to
 **Basic** restores the guard and the compact playing surface. Songs, moments,
 and other navigation preserve your chosen mode. The explicit Basic/Advanced
-choice is remembered with the existing startup-view preference. Selecting a
-preset never changes this preference. New installations start in Basic.
+choice lasts for the session. From the 0.43.1 startup fix, every launch opens
+in Basic with safe keys enabled, ignoring older saved Advanced preferences.
+Selecting a preset never changes the current mode.
 
 Note releases, sustain, MIDI channel selection, Stop, and reconnect remain
 available. Changing harmony or enabling Basic releases newly excluded held

@@ -35,7 +35,7 @@ from .branding import set_app_user_model_id, apply_window_icon
 from .paths import app_root, resolve_data_dir
 from .lore_ui import panel_heading, SCENE_NAMES, awesome_caption
 from .access_panel import AccessPanel
-from .playroom import PlayRoom, load_view, save_view
+from .playroom import PlayRoom
 from .getting_started import PATHS, starter_pipeline, performance_summary
 
 APP_ROOT = app_root()
@@ -105,9 +105,10 @@ class Workshop:
         self.theme = tk.StringVar(root, 'Pantheon')
         self.text_size=tk.StringVar(root,'Standard')
         self.workspace_view='Workshop'
-        self.view_path=self.store.directory/'interface.json'
-        self.startup_view=load_view(self.view_path)
-        self.basic_mode=self.startup_view=='Playroom'
+        # Always begin with the musical front panel and safe keys, even when
+        # an older release saved Workshop as the last-used view.
+        self.startup_view='Playroom'
+        self.basic_mode=True
         self.performance_status=tk.StringVar(root,'Drums: stopped | Sequence: stopped | Arp: off | Duet: off')
         self._recovery_sound=None
         self.instrument = tk.StringVar(root, INSTRUMENTS['marimba'])
@@ -460,9 +461,6 @@ class Workshop:
             selected='Playroom' if self.basic_mode else 'Workshop'
             button.configure(style='Selected.Nav.TButton' if key==selected else 'Nav.TButton')
         self._fit_window()
-        if remember:
-            try:save_view(self.view_path,view)
-            except OSError:self.status.set('View changed for this session; the startup preference could not be saved.')
 
     def _fit_window(self):
         """Keep the fixed pedal and transport usable at the current font scale."""

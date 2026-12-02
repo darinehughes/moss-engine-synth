@@ -17,7 +17,8 @@ the filename **Moss Engine Synth.exe**. This is a standalone development preview
    **Basic**, choose a **Preset**, and play a piano key. **Hear preset** plays an
    example. **Playing tools** opens chords and saved sounds;
    **Advanced** opens every editor and allows all notes. In Basic, gray keys
-   stay silent on both the screen and USB MIDI keyboard. In older versions,
+   stay silent on both the screen and USB MIDI keyboard. From 0.43.1, every
+   launch starts in Basic, regardless of the last-used view. In older versions,
    these views are labeled **Play** and **Pedalboard** (or **More controls**).
    Setup selection itself is silent. **STOP / fade** eases out; **Esc** silences immediately.
 

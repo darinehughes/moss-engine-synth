@@ -1,0 +1,39 @@
+{
+  "version": "0.43.1",
+  "change": "Always open Basic with safe keys, ignoring legacy last-used view. Advanced remains available during the session.",
+  "targeted_packaged_tests": {
+    "run": 28,
+    "failures": 0
+  },
+  "private_desktop_ui": {
+    "saved_advanced_preference_ignored_at_startup": true,
+    "legacy_preference_left_intact": true,
+    "advanced_still_available": true,
+    "private_desktop_only": true,
+    "owner_desktop_activated": false,
+    "audio_played": false,
+    "devices_accessed": false,
+    "presets_select_correct_kits": true,
+    "kit_selector_undo_redo_preserves_groove": true,
+    "keyboard_minor_sharps_tonic_and_midi_highlight": true,
+    "markers_are_clickable": true,
+    "standard_and_large_kit_controls_fit": true,
+    "screenshots": 13,
+    "new_presets_recall_tonic_and_pipeline": true,
+    "basic_gray_keys_blocked_advanced_allows": true,
+    "navigation_preserves_safe_keys": true
+  },
+  "native_launcher_check_passed": true,
+  "source_matches_packaged_runtime": true,
+  "previous_full_suite": {
+    "version": "0.43.0",
+    "run": 818,
+    "passed": 813,
+    "skipped": 5,
+    "rerun_for_this_startup_only_fix": false
+  },
+  "devices_accessed": false,
+  "audio_played": false,
+  "owner_desktop_activated": false,
+  "native_vst3_updated": false
+}

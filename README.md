@@ -14,6 +14,7 @@ the game's worlds, saves or assets.
 **[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.30.0](MIDI-LANTERN-0.30.0.md)**
 
 Current development: [Fourteen opening performances and safe keys, 0.43.0](OPENING-COLLECTION-0.43.0.md).
+Startup fix **0.43.1** always opens in Basic with safe keys enabled, including after using Advanced.
 Play one note and let an arrangement grow: open chords, a bassline, melodic
 figures and deep effects. Three new complete presets lead the Play page, with
 a visible growth stage, developing drums and a final listening Volume beside the keyboard. The Pantheon artwork,
