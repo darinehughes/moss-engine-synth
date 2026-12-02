@@ -13,7 +13,7 @@ the game's worlds, saves or assets.
 
 **[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.30.0](MIDI-LANTERN-0.30.0.md)**
 
-Current development: [Ambient worlds and living knobs, 0.41.0](AMBIENT-0.41.0.md).
+Current development: [Shakers, shells and a helpful keyboard, 0.42.0](PERCUSSION-0.42.0.md).
 Play one note and let an arrangement grow: open chords, a bassline, melodic
 figures and deep effects. Three new complete presets lead the Play page, with
 a visible growth stage, developing drums and a final listening Volume beside the keyboard. The Pantheon artwork,
@@ -43,6 +43,9 @@ The default **Hearth Unfolding** grows from a single note through **Seed, Roots,
 Bloom and Breathe**. Play in C major, then add notes to steer it. **Moss Moon
 Waltz** dances in 3/4; **Lanterns Below** explores C minor in 6/8.
 The matching drums grow and pull back with them; **Drums grow** switches that layer off.
+Moss Moon Waltz uses shakers; Lanterns Below uses shells. Change **Percussion kit**
+under Drums to keep your groove but give it different hands. Marked piano keys
+follow the sound's key and scale; diamonds mark its home note.
 These three continue after release until **STOP / Esc**. Click **Keeps growing /
 until Stop** for a shorter four-bar reply. Browsing is silent; **Hear preset**
 starts a single-note demonstration. Open **Atmosphere & companion** for more
@@ -92,8 +95,9 @@ Windows guide for source installation, device choices, updates and diagnostics.
   plucked strings, bass and reed. The original marimba remains recoverable.
 - **Pantheon Pedalworks:** Mamajuloosa's Pressure Cooker compressor, Moss Fuzz,
   Bram's Breakfast tremolo, Angler's Delay and Drowned Horizon reverb/atmosphere.
-- **The Broken Choir:** seven original drum voices, graphical and text step
-  editors, accents, swing, mutes and six starter rhythms.
+- **The Broken Choir:** three percussion kits across seven lanes, including
+  Hearth Shakers and Voyager Shells; graphical and text step editors, accents,
+  swing, mutes and nine starter rhythms.
 - **Voyager's Chart:** a melodic piano roll and 13 phrases in 4/4, 3/4, 6/8, 5/4
   and 7/8. Play Together shares a downbeat with the drum machine.
 - **Hearth Companion:** an answering melody or chords and bass, following your

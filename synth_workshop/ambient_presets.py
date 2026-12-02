@@ -24,7 +24,7 @@ def ambient_presets():
             continuation='Until Stop' if behavior=='Grow a song' else '1 bar',seed=4100+index)
         pipeline=replace(p,name=name,effects=fx,duet=duet,
             instrument=p.instrument.changed(name=name,attack_ms=16,brightness=.64,decay=1.65),
-            arp=replace(p.arp,bpm=bpm),drums=replace(p.drums,grow=behavior=='Grow a song',level_db=-26),
+            arp=replace(p.arp,bpm=bpm),drums=replace(p.drums,kit='Voyager Shells' if index in (1,2) else 'Hearth Shakers',grow=behavior=='Grow a song',level_db=-26),
             generative=replace(p.generative,fx_influence=.38,surprise=.12,seed=4100+index))
         tip=AMBIENT_TIPS[name]+' Play in C '+duet.scale.lower()+'.'
         if behavior=='Grow a song':tip+=' The band grows until STOP.'

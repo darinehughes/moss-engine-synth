@@ -408,9 +408,11 @@ class Workshop:
         self.performance_label=tk.Label(transport,textvariable=self.performance_status,height=2,anchor='w',justify='left',wraplength=850)
         self.performance_label.grid(row=1,column=0,sticky='ew',pady=(5,0))
         self.performance_label.bind('<Configure>',lambda event:self.performance_label.configure(wraplength=max(1,event.width)))
-        self.keyboard.grid(row=2, column=0, sticky='ew', pady=(5, 0))
+        self.keyboard_guide_text=tk.StringVar(self.root,'')
+        ttk.Label(transport,textvariable=self.keyboard_guide_text,style='CardAccent.TLabel').grid(row=2,column=0,sticky='w',pady=(3,0))
+        self.keyboard.grid(row=3, column=0, sticky='ew', pady=(5, 0))
         keep_row=ttk.Frame(transport,style='Card.TFrame')
-        keep_row.grid(row=3,column=0,sticky='ew',pady=(5,0));keep_row.columnconfigure(1,weight=1)
+        keep_row.grid(row=4,column=0,sticky='ew',pady=(5,0));keep_row.columnconfigure(1,weight=1)
         keep_actions=ttk.Frame(keep_row,style='Card.TFrame');keep_actions.grid(row=0,column=0,sticky='w',padx=(0,10))
         ttk.Button(keep_actions,text='MAKE AWESOME',style='Play.TButton',command=self.make_awesome).pack(side='left',padx=(0,8))
         self.keep_button=ttk.Button(keep_actions,text='KEEP THAT! / Ctrl+K',style='Play.TButton',command=self.keep_that)
@@ -1162,6 +1164,7 @@ class Workshop:
         self.live._arp_was_enabled = pipeline.arp.enabled
         self.live.runtime.set_arp(pipeline.arp)
         self.live.set_duet(pipeline.duet)
+        self.draw_keyboard()
         self.generative_panel.apply(pipeline.generative, notify=False)
         self.live.set_generative(pipeline.generative)
         self.live.sync_generative()
@@ -1304,6 +1307,7 @@ class Workshop:
             if settings.enabled and not self.live.duet_settings.enabled:
                 self.generative_panel.apply(replace(self.generative_panel.current(),predictive=True))
             self.live.set_duet(settings)
+            self.draw_keyboard()
             if not settings.enabled:self.duet_audition('Together')
             self._mark_sound_edited()
             self.status.set(('Duet follows the sequencer. Press Play Sequence; edits follow at the next loop.'
@@ -1399,23 +1403,13 @@ class Workshop:
         self.draw_keyboard()
 
     def draw_keyboard(self):
-        c = self.keyboard
-        c.delete('all')
-        width = max(c.winfo_width(), 400)
-        height = max(c.winfo_height(), 48)
-        base = keyboard_base(self.octave.get())
-        unit = width/8
-        white = (0, 2, 4, 5, 7, 9, 11, 12)
-        for index, semitone in enumerate(white):
-            note = base + semitone
-            color = self.colors['accent'] if note == self.root_note or any(n == note for ch, n in self.active_midi_notes) else '#efeada'
-            c.create_rectangle(index*unit+1, 0, (index+1)*unit-1, height-2, fill=color, outline='#afaf9d', tags=(f'note:{note}',))
-            c.create_text((index+.5)*unit, height-13, text=note_name(note), fill='#273429', font=('Segoe UI', 9), tags=(f'note:{note}',))
-        for boundary, semitone in ((1, 1), (2, 3), (4, 6), (5, 8), (6, 10)):
-            note = base+semitone
-            color = '#778e51' if note == self.root_note or any(n == note for ch, n in self.active_midi_notes) else '#1b2723'
-            c.create_rectangle((boundary-.30)*unit, 0, (boundary+.30)*unit, height*.60, fill=color, outline='#506053', tags=(f'note:{note}',))
-            c.create_text(boundary*unit, height*.60-9, text=note_name(note), fill='#e8e8d3', font=('Segoe UI', 7), tags=(f'note:{note}',))
+        from .keyboard_guide import draw_keys,legend
+        settings=self.live.duet_settings
+        self._keyboard_harmony=(settings.key,settings.scale)
+        draw_keys(self.keyboard,keyboard_base(self.octave.get()),self.root_note,
+                  {note for channel,note in self.active_midi_notes},settings,note_name)
+        guide=getattr(self,'keyboard_guide_text',None)
+        if guide is not None and guide.get()!=legend(settings):guide.set(legend(settings))
 
     def click_key(self, event):
         items = self.keyboard.find_overlapping(event.x, event.y, event.x, event.y)
@@ -1545,6 +1539,8 @@ class Workshop:
             self.drum_panel.update_status((True,rhythm.step,False),len(rhythm.pattern.tracks[0]))
         else:self.drum_panel.update_status(self.live.drums.snapshot,self.live.drums.clock.playing_steps,self.live._together)
         self.effects.update_meter(self.live._effects.gain_reduction_db)
+        harmony=(self.live.duet_settings.key,self.live.duet_settings.scale)
+        if getattr(self,'_keyboard_harmony',None)!=harmony:self.draw_keyboard()
         self.effects.animate(time.monotonic(), bool(self.active_midi_notes) or
             self.live.sequencer.snapshot[0] or self.live.drums.snapshot[0] or
             self.live.runtime.duet.snapshot[0] or self.live.moment_replay.snapshot[0])

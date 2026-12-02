@@ -101,7 +101,8 @@ class GrooveMemoryTests(TestCase):
             ticks=sum(checked_meter(p.duet.meter).bass_groups);bar=ticks*eighth
             for bar_index in (6,7,8):
                 for lane in (0,1,3):
-                    midi=(36,38,39,42,46,45,53)[lane]
+                    from synth_workshop.drums import kit_voices
+                    midi=kit_voices(p.drums.kit)[lane][2]
                     for step,v in enumerate(p.drums.tracks[lane]):
                         if v:
                             target=bar_index*bar+(step//2)*eighth+round((step%2)*.25*beat*(1+p.drums.swing))

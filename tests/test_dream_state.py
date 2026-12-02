@@ -362,7 +362,7 @@ class DreamStateTests(unittest.TestCase):
         before=deepcopy(LEGACY_13)
         upgraded=Pipeline.from_dict(before)
         self.assertEqual(before,LEGACY_13)
-        expected=deepcopy(before);expected['schema_version']=17;expected['output_gain_db']=0.;expected['drums']['version']=2;expected['drums']['grow']=False
+        expected=deepcopy(before);expected['schema_version']=17;expected['output_gain_db']=0.;expected['drums']['version']=3;expected['drums']['kit']='Broken Choir';expected['drums']['grow']=False
         expected['effects'].update(reverse=0.,prism=0.,**_PLAYFUL_DEFAULTS,**_AMBIENT_DEFAULTS)
         self.assertEqual(upgraded.to_dict(),expected)
         with TemporaryDirectory() as folder:

@@ -33,7 +33,9 @@ class ResponsiveJamTests(TestCase):
             from synth_workshop.time_signatures import checked_meter
             bar=sum(checked_meter(p.duet.meter).bass_groups)*eighth
             late=[e for e in hits if 7*bar<=e[0]<8*bar]
-            for lane,midi in ((3,42),(0,36),(1,38)):
+            from synth_workshop.drums import kit_voices
+            for lane in (3,0,1):
+                midi=kit_voices(p.drums.kit)[lane][2]
                 self.assertGreater(sum(e[4]==midi for e in late),sum(v>0 for v in p.drums.tracks[lane]),(scene.name,lane))
 
     def test_added_hits_obey_cleared_and_muted_lanes(self):

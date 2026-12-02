@@ -3,7 +3,7 @@ from dataclasses import replace
 import tkinter as tk
 from .lore_ui import panel_heading
 from tkinter import ttk
-from .drums import DrumPattern,VOICES,drum_patterns
+from .drums import DrumPattern,VOICES,drum_patterns,kit_voices,KITS
 from .time_signatures import METERS,checked_meter
 from .piano_roll import DEFAULT_COLORS
 
@@ -15,6 +15,7 @@ class DrumPanel:
         self.on_stop=on_stop;self.on_export=on_export;self.on_status=on_status
         self.pattern=DrumPattern();self.library=drum_patterns();self.history=[];self.redo_stack=[]
         self.choice=tk.StringVar(root,next(iter(self.library)));self.meter=tk.StringVar(root,'4/4')
+        self.kit=tk.StringVar(root,self.pattern.kit);self.lane_choice=None
         self.swing=tk.DoubleVar(root,0);self.level=tk.DoubleVar(root,-18)
         self.status=tk.StringVar(root,'Stopped. Load/edit is silent; click a named pad to hear it.')
         self.mix_text=tk.StringVar(root,'Drum level -18.0 dB')
@@ -27,7 +28,7 @@ class DrumPanel:
     def build(self,parent):
         frame=ttk.Frame(parent,padding=14,style='Card.TFrame');frame.grid(row=0,column=0,sticky='ew');frame.columnconfigure(0,weight=1)
         panel_heading(frame, 'Drums').grid(row=0,column=0,sticky='w')
-        ttk.Label(frame,text='From the scattered cays and Fallen Chime: seven original percussion voices, one shared pulse.',style='Hint.TLabel').grid(row=1,column=0,sticky='w',pady=5)
+        ttk.Label(frame,text='From the scattered cays and Fallen Chime: shakers, shells or the original drums, one shared pulse.',style='Hint.TLabel').grid(row=1,column=0,sticky='w',pady=5)
         library=ttk.Frame(frame,style='Card.TFrame');library.grid(row=2,column=0,sticky='w',pady=5)
         ttk.Combobox(library,textvariable=self.choice,values=tuple(self.library),state='readonly',width=27).pack(side='left')
         ttk.Button(library,text='Load rhythm',command=self.load).pack(side='left',padx=6)
@@ -36,8 +37,13 @@ class DrumPanel:
         meter.bind('<<ComboboxSelected>>',lambda event:self.change_meter())
         for title,command in (('Undo',self.undo),('Redo',self.redo),('Clear',self.clear)):
             ttk.Button(library,text=title,command=command).pack(side='left',padx=3)
+        kits=ttk.Frame(frame,style='Card.TFrame');kits.grid(row=3,column=0,sticky='w',pady=5)
+        ttk.Label(kits,text='Percussion kit',style='Card.TLabel').pack(side='left',padx=(0,8))
+        kit=ttk.Combobox(kits,textvariable=self.kit,values=KITS,state='readonly',width=22)
+        kit.pack(side='left');kit.bind('<<ComboboxSelected>>',lambda event:self.change(replace(self.pattern,kit=self.kit.get())))
+        ttk.Label(kits,text='Same groove, different hands.',style='Hint.TLabel').pack(side='left',padx=10)
         self.canvas=tk.Canvas(frame,width=840,height=330,highlightthickness=1,takefocus=True)
-        self.canvas.grid(row=3,column=0,sticky='ew',pady=5)
+        self.canvas.grid(row=4,column=0,sticky='ew',pady=5)
         self.canvas.bind('<Configure>',lambda event:self.draw())
         self.canvas.bind('<Button-1>',lambda event:self.click(event,False))
         self.canvas.bind('<Button-3>',lambda event:self.click(event,True))
@@ -46,30 +52,30 @@ class DrumPanel:
         self.canvas.bind('<FocusIn>',lambda event:self.canvas.configure(highlightthickness=2))
         self.canvas.bind('<FocusOut>',lambda event:self.canvas.configure(highlightthickness=1))
         self.canvas.bind('<Control-z>',lambda event:self.undo());self.canvas.bind('<Control-y>',lambda event:self.redo())
-        ttk.Label(frame,text='Click a step to toggle it. Right-click cycles soft / normal / accent / off. Click a pad name to play; M mutes its lane. Arrow keys + Space also edit.',style='Hint.TLabel',wraplength=870).grid(row=4,column=0,sticky='w')
-        mix=ttk.Frame(frame,style='Card.TFrame');mix.grid(row=5,column=0,sticky='ew',pady=8);mix.columnconfigure(1,weight=1)
+        ttk.Label(frame,text='Click a step to toggle it. Right-click cycles soft / normal / accent / off. Click a pad name to play; M mutes its lane. Arrow keys + Space also edit.',style='Hint.TLabel',wraplength=870).grid(row=5,column=0,sticky='w')
+        mix=ttk.Frame(frame,style='Card.TFrame');mix.grid(row=6,column=0,sticky='ew',pady=8);mix.columnconfigure(1,weight=1)
         ttk.Label(mix,textvariable=self.mix_text,style='CardAccent.TLabel',width=24).grid(row=0,column=0)
         ttk.Scale(mix,from_=-36,to=-6,variable=self.level,command=lambda value:self.controls_changed()).grid(row=0,column=1,sticky='ew')
         ttk.Label(mix,text='Swing',style='Card.TLabel').grid(row=0,column=2,padx=(15,5))
         swing=ttk.Spinbox(mix,from_=0,to=.45,increment=.05,textvariable=self.swing,width=5,command=self.controls_changed)
         swing.grid(row=0,column=3);swing.bind('<KeyRelease>',lambda event:self.controls_changed())
-        transport=ttk.Frame(frame,style='Card.TFrame');transport.grid(row=6,column=0,sticky='w',pady=6)
+        transport=ttk.Frame(frame,style='Card.TFrame');transport.grid(row=7,column=0,sticky='w',pady=6)
         for title,command in (('Play drums',lambda:self.on_play(False)),('Play Together',lambda:self.on_play(True)),('STOP / fade',self.on_stop),
                               ('Drums WAV',lambda:self.on_export('wav',False)),('Together WAV',lambda:self.on_export('wav',True)),('Drums MIDI',lambda:self.on_export('midi',False))):
             ttk.Button(transport,text=title,command=command).pack(side='left',padx=3)
-        ttk.Label(frame,textvariable=self.status,style='CardAccent.TLabel',wraplength=870).grid(row=7,column=0,sticky='w',pady=5)
-        ttk.Label(frame,text='Main BPM drives both. Play Together restarts drums + sequence on a shared downbeat; tempo changes restart that pair. Different meters can make overlapping rhythms. Save Sound keeps this kit.',style='Hint.TLabel',wraplength=870).grid(row=8,column=0,sticky='w')
-        inspector=ttk.Frame(frame,style='Card.TFrame');inspector.grid(row=9,column=0,sticky='w',pady=(12,5))
+        ttk.Label(frame,textvariable=self.status,style='CardAccent.TLabel',wraplength=870).grid(row=8,column=0,sticky='w',pady=5)
+        ttk.Label(frame,text='Main BPM drives both. Play Together restarts drums + sequence on a shared downbeat; tempo changes restart that pair. Different meters can make overlapping rhythms. Save Sound keeps this kit.',style='Hint.TLabel',wraplength=870).grid(row=9,column=0,sticky='w')
+        inspector=ttk.Frame(frame,style='Card.TFrame');inspector.grid(row=10,column=0,sticky='w',pady=(12,5))
         ttk.Label(inspector,text='Text step editor',style='CardHeading.TLabel').pack(side='left',padx=(0,8))
-        lane=ttk.Combobox(inspector,textvariable=self.edit_lane,values=self.lane_names,state='readonly',width=25);lane.pack(side='left',padx=(0,8));lane.bind('<<ComboboxSelected>>',lambda event:self.select_text())
+        lane=ttk.Combobox(inspector,textvariable=self.edit_lane,values=self.lane_names,state='readonly',width=25);self.lane_choice=lane;lane.pack(side='left',padx=(0,8));lane.bind('<<ComboboxSelected>>',lambda event:self.select_text())
         ttk.Label(inspector,text='Step',style='Card.TLabel').pack(side='left',padx=(0,5))
         self.step_choice=ttk.Combobox(inspector,textvariable=self.edit_step,values=tuple(str(i) for i in range(1,17)),state='readonly',width=4);self.step_choice.pack(side='left');self.step_choice.bind('<<ComboboxSelected>>',lambda event:self.select_text())
-        values=ttk.Frame(frame,style='Card.TFrame');values.grid(row=10,column=0,sticky='w',pady=5)
+        values=ttk.Frame(frame,style='Card.TFrame');values.grid(row=11,column=0,sticky='w',pady=5)
         ttk.Label(values,text='Velocity (0 = off)',style='Card.TLabel').pack(side='left',padx=(0,8))
         value=ttk.Entry(values,textvariable=self.edit_velocity,width=5,name='drum_velocity');value.pack(side='left',padx=(0,8));value.bind('<Return>',lambda event:self.commit_text())
         for label,command in (('Apply step',self.commit_text),('Mute / unmute lane',self.toggle_selected_mute),('Audition pad',lambda:self.on_hit(self.selected[0]))):
             ttk.Button(values,text=label,command=command).pack(side='left',padx=(0,8))
-        ttk.Label(frame,textvariable=self.selection_text,style='CardAccent.TLabel',wraplength=820).grid(row=11,column=0,sticky='w',pady=5)
+        ttk.Label(frame,textvariable=self.selection_text,style='CardAccent.TLabel',wraplength=820).grid(row=12,column=0,sticky='w',pady=5)
         self._sync_inspector();self.draw()
 
     def current(self):return self.pattern
@@ -78,6 +84,9 @@ class DrumPanel:
         if not isinstance(pattern,DrumPattern):raise ValueError('Expected a drum pattern.')
         if clear_history:self.history.clear();self.redo_stack.clear()
         self.loading=True;self.pattern=pattern
+        self.kit.set(pattern.kit)
+        self.lane_names=tuple(kind+' / '+name for name,kind,_ in kit_voices(pattern.kit))
+        if self.lane_choice is not None:self.lane_choice.configure(values=self.lane_names)
         self.meter.set(pattern.meter);self.level.set(pattern.level_db);self.swing.set(pattern.swing)
         self.mix_text.set(f'Drum level {pattern.level_db:.1f} dB');self.loading=False
         self.selected=(self.selected[0],min(self.selected[1],len(pattern.tracks[0])-1));self._sync_inspector();self.draw()
@@ -174,7 +183,7 @@ class DrumPanel:
         width,cw=self.geometry()
         for step in range(len(self.pattern.tracks[0])):
             c.create_text(self.LEFT+(step+.5)*cw,14,text=str(step+1),fill=p['muted'],font=('Segoe UI',9))
-        for lane,(name,kind,_) in enumerate(VOICES):
+        for lane,(name,kind,_) in enumerate(kit_voices(self.pattern.kit)):
             y=self.TOP+lane*self.ROW
             c.create_rectangle(2,y+2,146,y+self.ROW-2,fill=p['hover'],outline=p['border'])
             c.create_text(10,y+13,text=name,anchor='w',fill=p['accent'],font=('Segoe UI',9,'bold'))

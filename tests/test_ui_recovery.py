@@ -58,7 +58,9 @@ class RecoveryTests(TestCase):
         app.live.stop.assert_called_once()
 
     def test_each_menu_octave_draws_complete_keyboard(self):
+        from synth_workshop.duet import DuetSettings
         app = Workshop.__new__(Workshop)
+        app.live=SimpleNamespace(duet_settings=DuetSettings())
         app.keyboard = Mock()
         app.keyboard.winfo_width.return_value = 640
         app.keyboard.winfo_height.return_value = 55

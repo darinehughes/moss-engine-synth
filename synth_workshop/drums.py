@@ -20,6 +20,10 @@ VOICES=(
     ('Unlit Crown','Low tom',45),('Fallen Chime','Bell',53),
 )
 VOICE_COUNT=len(VOICES)
+from .organic_percussion import CLASSIC,KITS,ORGANIC_VOICES,organic_samples
+
+def kit_voices(kit):
+    return VOICES if kit==CLASSIC else ORGANIC_VOICES[kit]
 
 
 @dataclass(frozen=True)
@@ -30,8 +34,10 @@ class DrumPattern:
     level_db: float = -18.
     muted: tuple = (False,)*VOICE_COUNT
     grow: bool = False
+    kit: str = CLASSIC
 
     def __post_init__(self):
+        if type(self.kit) is not str or self.kit not in KITS:raise ValueError('Choose a percussion kit from the list.')
         if type(self.grow) is not bool:raise ValueError('Growing drums must be on or off.')
         size=checked_meter(self.meter).steps
         if type(self.tracks) is not tuple or len(self.tracks)!=VOICE_COUNT or any(type(row) is not tuple or len(row)!=size or any(type(v) is not int or not 0<=v<=127 for v in row) for row in self.tracks):
@@ -45,23 +51,24 @@ class DrumPattern:
         return SequencePattern(tuple(Step(36+i,127) for i in range(len(self.tracks[0]))),'1/16',.1,self.swing,self.meter)
 
     def to_dict(self):
-        return dict(version=2,tracks=[list(row) for row in self.tracks],meter=self.meter,swing=self.swing,level_db=self.level_db,muted=list(self.muted),grow=self.grow)
+        return dict(version=3,tracks=[list(row) for row in self.tracks],meter=self.meter,swing=self.swing,level_db=self.level_db,muted=list(self.muted),grow=self.grow,kit=self.kit)
 
     @classmethod
     def from_dict(cls,value):
         fields={'version','tracks','meter','swing','level_db','muted'}
-        if type(value) is dict and type(value.get('version')) is int and value['version']==2:fields.add('grow')
-        if type(value) is not dict or set(value)!=fields or type(value['version']) is not int or value['version'] not in (1,2):raise ValueError('Unknown drum pattern format.')
+        if type(value) is dict and type(value.get('version')) is int and value['version'] in (2,3):fields.add('grow')
+        if type(value) is dict and type(value.get('version')) is int and value['version']==3:fields.add('kit')
+        if type(value) is not dict or set(value)!=fields or type(value['version']) is not int or value['version'] not in (1,2,3):raise ValueError('Unknown drum pattern format.')
         if type(value['tracks']) is not list or any(type(row) is not list for row in value['tracks']) or type(value['muted']) is not list:raise ValueError('Invalid drum rows.')
-        return cls(tuple(tuple(row) for row in value['tracks']),value['meter'],value['swing'],value['level_db'],tuple(value['muted']),value.get('grow',False))
+        return cls(tuple(tuple(row) for row in value['tracks']),value['meter'],value['swing'],value['level_db'],tuple(value['muted']),value.get('grow',False),value.get('kit',CLASSIC))
 
 
 def drum_patterns():
-    def make(meter,hits,*,swing=0):
+    def make(meter,hits,*,swing=0,kit=CLASSIC):
         rows=[[0]*checked_meter(meter).steps for _ in VOICES]
         for lane,steps in hits.items():
             for step in steps:rows[lane][step]=108 if step==0 else 84
-        return DrumPattern(tuple(tuple(row) for row in rows),meter,swing)
+        return DrumPattern(tuple(tuple(row) for row in rows),meter,swing,kit=kit)
     return {
         'Hearth Footfall / 4/4':DrumPattern(),
         "Bram's Table / 3/4":make('3/4',{0:(0,),1:(4,8),2:(10,),3:(0,2,4,6,8,10)}),
@@ -69,6 +76,9 @@ def drum_patterns():
         'Voyager Wake / 4/4':make('4/4',{0:(0,6,10),1:(4,12),2:(14,),3:(0,2,4,6,8,10,12),4:(14,)},swing=.2),
         'Unlit Crown / 5/4':make('5/4',{0:(0,8,12),1:(4,16),3:tuple(range(0,20,2)),5:(10,18)}),
         'Night Lens / 7/8':make('7/8',{0:(0,8),1:(4,10),3:tuple(range(0,14,2)),6:(0,12)}),
+        'Moss Seed Dance / 4/4':make('4/4',{0:(0,8),1:(4,12),2:(7,15),3:tuple(range(0,16,2)),6:(6,14)},swing=.08,kit='Hearth Shakers'),
+        'Hearth Seed Waltz / 3/4':make('3/4',{0:(0,),1:(4,8),2:(10,),3:(0,2,4,6,8,10)},kit='Hearth Shakers'),
+        'Voyager Shell Tide / 6/8':make('6/8',{0:(0,6),1:(6,),2:(4,10),3:(0,2,4,6,8,10),4:(11,),6:(2,8)},kit='Voyager Shells'),
     }
 
 
@@ -99,11 +109,17 @@ def make_samples():
 class DrumBank:
     def __init__(self):
         self.samples=make_samples();self.voices=[];self.preset=factory()
+        # Prepare every articulation on construction, never on a kit change or hit.
+        self.kits={CLASSIC:tuple((sample,) for sample in self.samples),
+                   **{kit:organic_samples(kit) for kit in KITS if kit!=CLASSIC}}
+        self.kit=CLASSIC;self.articulations=self.kits[CLASSIC];self.strikes=[0]*VOICE_COUNT
         self.pattern=self.pending=DrumPattern();self.level=self.target=10**(-18/20)
         self.muted=self.pattern.muted;self.gain_remaining=0;self.gain_step=0.
         self.capture=None;self.capture_frame=0
 
     def configure_mix(self,pattern):
+        if pattern.kit!=self.kit:
+            self.kit=pattern.kit;self.articulations=self.kits[self.kit];self.strikes=[0]*VOICE_COUNT
         self.muted=pattern.muted
         self.voices=[v for v in self.voices if not self.muted[v[0]]]
         target=10**(pattern.level_db/20)
@@ -119,22 +135,24 @@ class DrumBank:
     def hit(self,lane,velocity):
         if self.muted[lane]:return
         if self.capture is not None:
-            self.capture.event(self.capture_frame,4,'hit',9,VOICES[lane][2],velocity)
-        if lane==3:self.voices=[v for v in self.voices if v[0]!=4] # closed hat chokes open
+            self.capture.event(self.capture_frame,4,'hit',9,kit_voices(self.kit)[lane][2],velocity)
+        if self.kit==CLASSIC and lane==3:self.voices=[v for v in self.voices if v[0]!=4] # closed hat chokes open
         pan=(0,-.1,.12,-.2,.2,-.15,.25)[lane]
         gains=np.array([math.sqrt((1-pan)/2),math.sqrt((1+pan)/2)],np.float32)*(velocity/127)**1.3
-        self.voices.append([lane,0,gains]);self.voices=self.voices[-32:]
+        choices=self.articulations[lane];sample=choices[self.strikes[lane]%len(choices)]
+        self.strikes[lane]+=1
+        self.voices.append([lane,0,gains,sample]);self.voices=self.voices[-32:]
 
     def note_off(self,note):pass
-    def panic(self):self.voices.clear()
+    def panic(self):self.voices.clear();self.strikes=[0]*VOICE_COUNT
 
     def render(self,frames):
         self.capture_frame+=frames
         out=np.zeros((frames,2),np.float32);alive=[]
-        for lane,pos,gains in self.voices:
-            sample=self.samples[lane];count=min(frames,len(sample)-pos)
+        for lane,pos,gains,sample in self.voices:
+            count=min(frames,len(sample)-pos)
             out[:count]+=sample[pos:pos+count,None]*gains
-            if pos+count<len(sample):alive.append([lane,pos+count,gains])
+            if pos+count<len(sample):alive.append([lane,pos+count,gains,sample])
         self.voices=alive
         gain=np.full(frames,self.target)
         if self.gain_remaining:
