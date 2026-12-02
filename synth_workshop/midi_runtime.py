@@ -9,7 +9,7 @@ import math
 import threading
 import numpy as np
 from .engine import NoteEvent, SR, PEAK_CEILING
-from .duet import Duet, DuetSettings
+from .duet import Duet, DuetSettings, SCALES
 from .presets import BOUNDS, Preset, factory
 
 DIVISIONS = {'1/4': 1.0, '1/8': .5, '1/16': .25}
@@ -17,7 +17,7 @@ DIRECTIONS = ('Up', 'Down', 'Up & down', 'As played')
 PARAMETERS = tuple(BOUNDS)
 HOLD_TARGET = 'hold_space'
 MAPPING_TARGETS = (*PARAMETERS, HOLD_TARGET)
-CONFIG_COMMANDS = frozenset(('preset', 'arp', 'prediction', 'duet', 'garden_pattern', 'audition', 'channel', 'mappings', 'clear_mapping'))
+CONFIG_COMMANDS = frozenset(('preset', 'arp', 'prediction', 'duet', 'scale_guard', 'garden_pattern', 'audition', 'channel', 'mappings', 'clear_mapping'))
 MAX_BLOCK_FRAMES = 16384
 
 
@@ -155,6 +155,7 @@ class MidiRuntime:
             raise ValueError('MIDI queue capacity must be 8–4096.')
         self.synth = synth
         self.duet = Duet()
+        self.scale_guard = False  # UI opts in; offline/native callers retain their existing behavior.
         if any(hook is not None and not callable(hook) for hook in (on_note, on_advance, on_control)):
             raise ValueError('Observation hooks must be callable or None.')
         self._on_note, self._on_advance = on_note, on_advance
@@ -257,6 +258,15 @@ class MidiRuntime:
 
     def set_prediction(self, plan):
         return self._enqueue('prediction', _validate_prediction(plan))
+
+    def set_scale_guard(self, enabled):
+        if type(enabled) is not bool:
+            raise ValueError('Safe keys must be on or off.')
+        return self._enqueue('scale_guard', enabled)
+
+    def _allows_note(self, note):
+        harmony = self.duet.settings
+        return not self.scale_guard or (note-harmony.key)%12 in SCALES[harmony.scale]
 
     def set_duet(self, settings):
         if not isinstance(settings, DuetSettings):
@@ -384,7 +394,7 @@ class MidiRuntime:
         result = dict(self._latched if self.arp.enabled and self.arp.latch else self._sustained)
         result.update(self._physical)
         result.update(self._preview)
-        return result
+        return {key:value for key,value in result.items() if self._allows_note(key[1])}
 
     def _direct_keys(self):
         return {(0 if ch == 16 else ch, note) for ch, note in self._effective()}
@@ -393,7 +403,36 @@ class MidiRuntime:
         self._sequence += 1
         return self._sequence
 
+    def _prune_scale_input(self):
+        if not self.scale_guard:
+            return
+        removed = set()
+        for collection in (self._physical, self._sustained, self._latched, self._preview):
+            for key in tuple(collection):
+                if not self._allows_note(key[1]):
+                    removed.add(key);collection.pop(key)
+        if not removed:
+            return
+        if self.arp.enabled:
+            self._reset_arp()
+        else:
+            channels = {0 if ch == 16 else ch for ch, note in removed}
+            for channel in channels:
+                self.synth.all_notes_off(channel)
+                if channel in self._pedals:
+                    self.synth.sustain(channel, True)
+            for (ch, note), (velocity, _) in self._effective().items():
+                channel = 0 if ch == 16 else ch
+                if channel in channels:
+                    self.synth.note_on(note, velocity, channel)
+                    if (ch, note) in self._sustained and (ch, note) not in self._physical:
+                        self.synth.note_off(note, channel)
+        for channel, note in removed:
+            if channel != 16:
+                self._notify('note', note=note, velocity=0, channel=channel, on=False)
+
     def _change_preview(self, notes, velocity):
+        notes = tuple(note for note in notes if self._allows_note(note))
         before = self._direct_keys()
         previous = self._preview
         self._preview = {(16, note): previous.get((16, note), (velocity, self._next_sequence())) for note in notes}
@@ -415,6 +454,8 @@ class MidiRuntime:
         key = (channel, note)
         on = velocity > 0
         if on:
+            if not self._allows_note(note):
+                return  # Reject before capture, learning, latch, or band observation.
             self._human_onset(note, velocity)
             if self.arp.enabled and self.arp.latch and not self._physical and not self._sustained:
                 self._latched.clear()
@@ -568,11 +609,15 @@ class MidiRuntime:
                 if not np.array_equal(target,self._listen_target):
                     self._listen_target=target;self._listen_remaining=round(.02*SR)
                     self._listen_step=(target-self._listen_gain)/self._listen_remaining
+            elif kind == 'scale_guard':
+                self.scale_guard = values[0]
+                self._prune_scale_input()
             elif kind == 'duet':
                 if values[0].enabled and self.arp.enabled:
                     self._panic_now()
                     self.arp = replace(self.arp, enabled=False, latch=False)
                 self.duet.configure(values[0])
+                self._prune_scale_input()
                 if values[0].enabled and values[0].follow=='My playing' and self.duet._input is None:
                     held=self._effective()
                     if held:

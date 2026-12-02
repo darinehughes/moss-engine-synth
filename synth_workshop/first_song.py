@@ -83,7 +83,7 @@ class FirstSongGuide:
 
     def locate(self):
         if self.step < 3 and not (self.step == 2 and self.moment):
-            self.app.set_workspace('Playroom')
+            self.app.set_workspace('Playroom',remember=False,update_mode=False)
             if self.step==1 and hasattr(self.app.playroom,'tools_visible') and not self.app.playroom.tools_visible:self.app.playroom.toggle_tools()
             self.app.playroom.canvas.yview_moveto(0)
             if self.step==1 and hasattr(self.app.playroom,'tools_visible'):

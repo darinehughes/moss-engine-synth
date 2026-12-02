@@ -6,9 +6,10 @@ MIDI names are approximate General MIDI substitutes; WAV retains our timbres.
 from functools import lru_cache
 import numpy as np
 from .engine import SR
+from .percussion_palette import VOICES as EXTRA_VOICES,samples as extra_samples
 
 CLASSIC='Broken Choir'
-KITS=(CLASSIC,'Hearth Shakers','Voyager Shells')
+KITS=(CLASSIC,'Hearth Shakers','Voyager Shells',*EXTRA_VOICES)
 ORGANIC_VOICES={
     'Hearth Shakers': (
         ("Bram's Bowl",'Low wood',77),('Hearth Knock','Wood tap',76),
@@ -21,11 +22,13 @@ ORGANIC_VOICES={
         ('Voyager Shore','Shell cascade',54),('Unlit Hollow','Hand drum',64),
         ('Fallen Shell','Shell click',37)),
 }
+ORGANIC_VOICES.update(EXTRA_VOICES)
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=6)
 def organic_samples(kit):
     if kit not in ORGANIC_VOICES:raise ValueError('Choose an organic percussion kit.')
+    if kit in EXTRA_VOICES:return extra_samples(kit)
     shells=kit=='Voyager Shells';result=[]
     for lane,duration in enumerate((.32,.15,.24,.16,.44,.38,.20)):
         variants=[]

@@ -1,0 +1,311 @@
+{
+  "version": "0.43.0",
+  "native_launcher_check": {
+    "application": "Moss Engine Synth",
+    "version": "0.43.0",
+    "python": "3.12.10",
+    "numpy": "2.4.3",
+    "distribution_mode": "portable",
+    "python_isolated": true,
+    "soundfile": "0.13.1",
+    "tk": 8.6,
+    "windows_playback_available": true,
+    "factory_presets": 7,
+    "factory_sounds": 27,
+    "sequence_patterns": 13,
+    "sequence_meters": [
+      "4/4",
+      "3/4",
+      "6/8",
+      "5/4",
+      "7/8"
+    ],
+    "scrolling_pedalboard": true,
+    "compressor": true,
+    "drum_machine": true,
+    "drum_voices": 7,
+    "drum_patterns": 13,
+    "percussion_kits": 7,
+    "organic_percussion": true,
+    "keyboard_scale_guide": true,
+    "basic_safe_keys": true,
+    "opening_presets": 8,
+    "far_out_presets": 6,
+    "complete_opening_presets": 39,
+    "art_files_verified": 6,
+    "guided_start": true,
+    "first_song_walkthrough": true,
+    "dream_soundscapes": 4,
+    "soundscape_choices": 12,
+    "ambient_presets": 4,
+    "ambient_pedals": 2,
+    "knob_animation": true,
+    "reverse_trails": true,
+    "octave_prism": true,
+    "playroom": true,
+    "graphical_song_timeline": true,
+    "non_destructive_trims": true,
+    "clip_repeats": true,
+    "song_timeline_format": 2,
+    "moments_browser": true,
+    "song_sketch": true,
+    "song_sketch_max_seconds": 600,
+    "soundscape_journey": true,
+    "journey_preserves_echo_rhythm": true,
+    "named_song_projects": true,
+    "held_space": true,
+    "held_space_performance_only": true,
+    "midi_lantern_pedal": true,
+    "song_backup_export": true,
+    "retrospective_capture_seconds": 60,
+    "capture_audio_midi_sound": true,
+    "awesome_full_pedal_treatments": 4,
+    "performance_scenes": 12,
+    "first_light_presets": 6,
+    "song_garden_presets": 3,
+    "song_growth": true,
+    "growing_drums": true,
+    "groove_return": true,
+    "groove_development": true,
+    "band_exploration": true,
+    "band_invitations": true,
+    "musical_stop_fade": true,
+    "groove_confidence": true,
+    "predictive_drum_openings": true,
+    "post_effects_volume": true,
+    "musical_macros": 4,
+    "companion_roles": true,
+    "duet_continuation": true,
+    "code_license": "MIT",
+    "asset_license": "Separate Pantheon terms",
+    "text_parameter_editor": true,
+    "custom_app_icon": true,
+    "live_midi_backend": "Windows WinMM; devices not opened",
+    "live_audio_backends": [
+      "Windows WASAPI shared (default)",
+      "Windows WinMM compatibility"
+    ],
+    "arpeggiator": true,
+    "sequencer": true,
+    "duet": true,
+    "deep_sea_effects": true,
+    "generative_panel": true,
+    "adaptive_effects": true,
+    "predictive_arp": true,
+    "pipeline_presets": true,
+    "gui_opened": false,
+    "audio_played": false
+  },
+  "runtime_isolation": {
+    "isolated": true,
+    "user_site_disabled": true,
+    "external_paths_rejected": true,
+    "all_dependency_modules_bundled": true,
+    "private_tcl_loaded_without_tk": true,
+    "presets_outside_app": true,
+    "no_bytecode_writes": true
+  },
+  "offline_export": {
+    "rate": 48000,
+    "channels": 2,
+    "frames": 239448,
+    "subtype": "PCM_24",
+    "peak_dbfs": -23.46750259399414,
+    "midi_header_valid": true
+  },
+  "bundled_runtime_tests": {
+    "run": 818,
+    "passed": 813,
+    "skipped": 5,
+    "seconds": 83.565,
+    "failures": 0
+  },
+  "tcl_test_modules_isolated": 13,
+  "personal_data_excluded": true,
+  "owner_profile_paths_excluded": true,
+  "unchanged_manifest_files": 2230,
+  "gui_opened": false,
+  "devices_accessed": false,
+  "audio_played": false,
+  "limits": "Same workstation, isolated private runtime and poisoned Python environment; not a clean-machine or native GUI/listening test.",
+  "opening_collection_and_safe_keys_ui": {
+    "private_desktop_only": true,
+    "owner_desktop_activated": false,
+    "audio_played": false,
+    "devices_accessed": false,
+    "presets_select_correct_kits": true,
+    "kit_selector_undo_redo_preserves_groove": true,
+    "keyboard_minor_sharps_tonic_and_midi_highlight": true,
+    "markers_are_clickable": true,
+    "standard_and_large_kit_controls_fit": true,
+    "screenshots": 13,
+    "new_presets_recall_tonic_and_pipeline": true,
+    "basic_gray_keys_blocked_advanced_allows": true,
+    "navigation_preserves_safe_keys": true
+  },
+  "legacy_compatibility": {
+    "legacy_settings_preserved_apart_from_new_neutral_fields_and_performance_listening_gain": true,
+    "performance_preset_listening_gain_db": 12,
+    "all_27_processed_fx_probes_sample_exact": true,
+    "all_seven_instruments_presets_and_note_renders_sample_exact": true,
+    "all_seven_drum_samples_exact": true,
+    "all_13_sequence_and_nine_drum_patterns_unchanged": true,
+    "three_duet_examples_unchanged": true,
+    "default_countermelody_and_backing_audio_sample_exact": true,
+    "all_25_existing_performance_presets_unchanged": true,
+    "shaker_and_shell_samples_exact": true,
+    "devices_accessed": false,
+    "audio_played": false
+  },
+  "offline_kit_comparisons": [
+    {
+      "kit": "Broken Choir",
+      "frames": 360000,
+      "rate": 48000,
+      "peak_dbfs": -10.19650650024414
+    },
+    {
+      "kit": "Hearth Shakers",
+      "frames": 360000,
+      "rate": 48000,
+      "peak_dbfs": -17.134469985961914
+    },
+    {
+      "kit": "Voyager Shells",
+      "frames": 360000,
+      "rate": 48000,
+      "peak_dbfs": -16.008316040039062
+    },
+    {
+      "kit": "Bram's Hand Drums",
+      "frames": 360000,
+      "rate": 48000,
+      "peak_dbfs": -17.571191787719727
+    },
+    {
+      "kit": "Moss Brushwork",
+      "frames": 360000,
+      "rate": 48000,
+      "peak_dbfs": -14.504075050354004
+    },
+    {
+      "kit": "Unlit Crown Ritual",
+      "frames": 360000,
+      "rate": 48000,
+      "peak_dbfs": -18.798978805541992
+    },
+    {
+      "kit": "Night Lens Circuit",
+      "frames": 360000,
+      "rate": 48000,
+      "peak_dbfs": -14.059333801269531
+    }
+  ],
+  "offline_performance_examples": [
+    {
+      "preset": "Bram's Ember Circle",
+      "frames": 1244452,
+      "rate": 48000,
+      "peak_dbfs": -12.201556205749512,
+      "rms_dbfs": -29.31336212158203
+    },
+    {
+      "preset": "Moss Velvet Waltz",
+      "frames": 1440000,
+      "rate": 48000,
+      "peak_dbfs": -13.239655494689941,
+      "rms_dbfs": -31.229774475097656
+    },
+    {
+      "preset": "Unlit Crown Procession",
+      "frames": 1440000,
+      "rate": 48000,
+      "peak_dbfs": -12.46130084991455,
+      "rms_dbfs": -28.967382431030273
+    },
+    {
+      "preset": "Night Lens Fireflies",
+      "frames": 1213029,
+      "rate": 48000,
+      "peak_dbfs": -12.210746765136719,
+      "rms_dbfs": -32.298805236816406
+    },
+    {
+      "preset": "Voyager Copper Tide",
+      "frames": 1363200,
+      "rate": 48000,
+      "peak_dbfs": -11.319855690002441,
+      "rms_dbfs": -29.104536056518555
+    },
+    {
+      "preset": "Hearth Paper Moon",
+      "frames": 1121497,
+      "rate": 48000,
+      "peak_dbfs": -12.171443939208984,
+      "rms_dbfs": -29.731666564941406
+    },
+    {
+      "preset": "PitGoat Moon Engine",
+      "frames": 1236317,
+      "rate": 48000,
+      "peak_dbfs": -12.648603439331055,
+      "rms_dbfs": -27.680892944335938
+    },
+    {
+      "preset": "Broken Choir Stargarden",
+      "frames": 1440000,
+      "rate": 48000,
+      "peak_dbfs": -10.68065071105957,
+      "rms_dbfs": -29.029037475585938
+    },
+    {
+      "preset": "Night Lens Clockwork Comet",
+      "frames": 1256000,
+      "rate": 48000,
+      "peak_dbfs": -14.393057823181152,
+      "rms_dbfs": -39.41328811645508
+    },
+    {
+      "preset": "PitGoat Rift Machine",
+      "frames": 1285091,
+      "rate": 48000,
+      "peak_dbfs": -11.33034896850586,
+      "rms_dbfs": -28.503416061401367
+    },
+    {
+      "preset": "Angler's Pressure Dub",
+      "frames": 1440000,
+      "rate": 48000,
+      "peak_dbfs": -12.336729049682617,
+      "rms_dbfs": -28.98699188232422
+    },
+    {
+      "preset": "Unlit Crown Ghost Radio",
+      "frames": 1440000,
+      "rate": 48000,
+      "peak_dbfs": -15.452825546264648,
+      "rms_dbfs": -37.91404724121094
+    },
+    {
+      "preset": "Moss Spore Cloud",
+      "frames": 1440000,
+      "rate": 48000,
+      "peak_dbfs": -14.452643394470215,
+      "rms_dbfs": -34.09063720703125
+    },
+    {
+      "preset": "Bram's Gravity Breakfast",
+      "frames": 1424136,
+      "rate": 48000,
+      "peak_dbfs": -16.044198989868164,
+      "rms_dbfs": -39.65754699707031
+    }
+  ],
+  "source_matches_verified_runtime": true,
+  "candidate": true,
+  "local_user_data_copied_after_clean_build_verification": true,
+  "public_archive_created": false,
+  "hardware_acceptance": false,
+  "listening_acceptance": false,
+  "native_vst3_updated": false
+}

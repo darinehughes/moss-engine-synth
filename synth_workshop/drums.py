@@ -79,6 +79,10 @@ def drum_patterns():
         'Moss Seed Dance / 4/4':make('4/4',{0:(0,8),1:(4,12),2:(7,15),3:tuple(range(0,16,2)),6:(6,14)},swing=.08,kit='Hearth Shakers'),
         'Hearth Seed Waltz / 3/4':make('3/4',{0:(0,),1:(4,8),2:(10,),3:(0,2,4,6,8,10)},kit='Hearth Shakers'),
         'Voyager Shell Tide / 6/8':make('6/8',{0:(0,6),1:(6,),2:(4,10),3:(0,2,4,6,8,10),4:(11,),6:(2,8)},kit='Voyager Shells'),
+        "Bram's Circle / 6/8":make('6/8',{0:(0,6),1:(3,9),2:(10,),3:(0,2,4,6,8,10),5:(5,11),6:(2,8)},kit="Bram's Hand Drums"),
+        'Moss Velvet / 3/4':make('3/4',{0:(0,),1:(4,8),3:(0,2,4,6,8,10),4:(11,),6:(6,)},swing=.08,kit='Moss Brushwork'),
+        'Unlit Procession / 5/4':make('5/4',{0:(0,10),1:(4,12,16),3:tuple(range(0,20,2)),5:(8,18),6:(0,)},kit='Unlit Crown Ritual'),
+        'Lens Machines / 4/4':make('4/4',{0:(0,6,8,14),1:(4,12),2:(12,),3:tuple(range(0,16,2)),4:(14,),6:(11,)},swing=.12,kit='Night Lens Circuit'),
     }
 
 

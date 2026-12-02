@@ -107,6 +107,7 @@ class Workshop:
         self.workspace_view='Workshop'
         self.view_path=self.store.directory/'interface.json'
         self.startup_view=load_view(self.view_path)
+        self.basic_mode=self.startup_view=='Playroom'
         self.performance_status=tk.StringVar(root,'Drums: stopped | Sequence: stopped | Arp: off | Duet: off')
         self._recovery_sound=None
         self.instrument = tk.StringVar(root, INSTRUMENTS['marimba'])
@@ -199,7 +200,7 @@ class Workshop:
         header=ttk.Frame(navigation);header.pack(side='top',fill='x',pady=(0,5))
         modes=ttk.Frame(navigation);modes.pack(side='top',fill='x',pady=(0,5))
         self.workspace_buttons={}
-        for key,label in (('Playroom','Play'),('Workshop','Pedalboard')):
+        for key,label in (('Playroom','Basic'),('Workshop','Advanced')):
             button=ttk.Button(modes,text=label,command=lambda key=key:self.set_workspace(key))
             button.pack(side='left',padx=(0,8));self.workspace_buttons[key]=button
         ttk.Button(modes,text='Songs & moments',command=lambda:self.show_page('moments')).pack(side='left',padx=(0,8))
@@ -436,10 +437,14 @@ class Workshop:
         self._sync_pedal()
         self.playroom.build(colors)
 
-    def set_workspace(self, view, remember=True):
+    def set_workspace(self, view, remember=True, update_mode=True):
         if view not in ('Playroom','Workshop'):raise ValueError('Unknown workspace view.')
         previous=self.workspace_view
         self.workspace_view=view
+        if update_mode:
+            self.basic_mode=view=='Playroom'
+            self.live.runtime.set_scale_guard(self.basic_mode)
+            self.draw_keyboard()
         if view=='Playroom':
             self.pedal_page.grid_remove();self.playroom.frame.grid()
             self.workshop_shortcuts.pack_forget()
@@ -452,7 +457,8 @@ class Workshop:
             self.simple_transport.grid_remove();self.workshop_transport.grid()
             self.performance_label.grid()
         for key,button in self.workspace_buttons.items():
-            button.configure(style='Selected.Nav.TButton' if key==view else 'Nav.TButton')
+            selected='Playroom' if self.basic_mode else 'Workshop'
+            button.configure(style='Selected.Nav.TButton' if key==selected else 'Nav.TButton')
         self._fit_window()
         if remember:
             try:save_view(self.view_path,view)
@@ -489,7 +495,7 @@ class Workshop:
         sections={'start':'Start','edit':'Sound','effects':'Effects','generative':'Generative','sequence':'Sequencer','duet':'Duet','midi':'MIDI','drums':'Drums','moments':'Moments'}
         if page!='pedal' and page not in sections:raise ValueError('Unknown MES page.')
         if hasattr(self,'playroom') and hasattr(self.playroom,'frame') and self.workspace_view!='Workshop':
-            self.set_workspace('Workshop')
+            self.set_workspace('Workshop',remember=False,update_mode=False)
         self._visible_page=page
         if page=='moments':self.moments.refresh()
         if page=='pedal':self.editor_canvas.yview_moveto(0)
@@ -767,7 +773,11 @@ class Workshop:
         elif y+widget.winfo_height()>top+height-8:canvas.yview_moveto(max(0,y+widget.winfo_height()-height+8)/total)
 
     def keyboard_select(self,delta):
-        base=keyboard_base(self.octave.get());self.root_note=max(base,min(base+12,self.root_note+delta))
+        base=keyboard_base(self.octave.get())
+        note=max(base,min(base+12,self.root_note+delta))
+        while base <= note <= base+12 and not self._key_allowed(note):
+            note += 1 if delta > 0 else -1
+        if base <= note <= base+12:self.root_note=note
         self.note_text.set('Root: '+note_name(self.root_note));self.draw_keyboard()
         self.status.set(note_name(self.root_note)+' selected. Enter or Space plays; arrow keys only select.')
         return 'break'
@@ -1407,16 +1417,24 @@ class Workshop:
         settings=self.live.duet_settings
         self._keyboard_harmony=(settings.key,settings.scale)
         draw_keys(self.keyboard,keyboard_base(self.octave.get()),self.root_note,
-                  {note for channel,note in self.active_midi_notes},settings,note_name)
+                  {note for channel,note in self.active_midi_notes},settings,note_name,locked=getattr(self,'basic_mode',False))
         guide=getattr(self,'keyboard_guide_text',None)
-        if guide is not None and guide.get()!=legend(settings):guide.set(legend(settings))
+        text=legend(settings,locked=getattr(self,'basic_mode',False))
+        if guide is not None and guide.get()!=text:guide.set(text)
+
+    def _key_allowed(self, note):
+        from .keyboard_guide import scale_notes
+        return not getattr(self,'basic_mode',False) or note%12 in scale_notes(self.live.duet_settings)
 
     def click_key(self, event):
         items = self.keyboard.find_overlapping(event.x, event.y, event.x, event.y)
         for item in reversed(items):
             for tag in self.keyboard.gettags(item):
                 if tag.startswith('note:'):
-                    self.root_note = int(tag.split(':')[1])
+                    note=int(tag.split(':')[1])
+                    if not self._key_allowed(note):
+                        self.status.set('Safe keys: play a bright key. Advanced opens every note.');return
+                    self.root_note = note
                     self.note_text.set('Root: ' + note_name(self.root_note))
                     self.draw_keyboard()
                     self.play()
@@ -1443,6 +1461,9 @@ class Workshop:
         if self.live.duet_settings.behavior!='Together' and self.shape.get()=='Little coastal phrase':
             from .performance_scenes import fit_preview
             events=fit_preview(events,self.live.duet_settings)
+        if getattr(self,'basic_mode',False):
+            events=[event for event in events if self._key_allowed(event.note)]
+            if not events:raise ValueError('Safe keys: choose a bright key to play.')
         if self.live.duet_settings.enabled:
             self.live.sync_generative()
             events = DuetPerformance(tuple(events),self.live.duet_settings,bpm,self.live.prediction_plan,self.drum_panel.current())
@@ -1473,6 +1494,8 @@ class Workshop:
         except (ValueError,tk.TclError) as error:self.status.set(str(error))
 
     def play(self):
+        if getattr(self,'basic_mode',False) and not self._key_allowed(self.root_note):
+            self.status.set('Safe keys: play a bright key. Advanced opens every note.');return
         if not self.silent and (self.live.arp_on or self.live.active or self.live.auto_connect_enabled.get() == 'On'):
             try:
                 preset, events, bpm = self.snapshot()

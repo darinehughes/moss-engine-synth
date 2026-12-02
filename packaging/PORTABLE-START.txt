@@ -1,4 +1,4 @@
-MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.42.0
+MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.43.0
 Powered by MOSS!
 
 Return your audio system to its NORMAL listening level before playing.
@@ -13,9 +13,10 @@ resume in this session. Your music stays safe. See WHAT IS NEW.md.
 
 1. Extract the whole ZIP into a writable folder. Keep app and runtime beside
    Moss Engine Synth.exe, then double-click that EXE. Python is included.
-2. Open Play. Choose a Preset or use the previous/next arrows and play a key.
+2. Open Basic. Choose a Preset or use the previous/next arrows and play a key.
    Click the piano or use your USB MIDI keyboard. Hear preset plays an
-   example. Browsing does not start audio.
+   example. Browsing does not start audio. Gray keys are silent in Basic;
+   Advanced opens every note and the detailed pedalboard.
 3. Shape the sound with Tone, Space, Motion and Companion. Try MAKE AWESOME,
    compare with your original, and adjust its mix. Undo restores the original.
 4. Enjoyed a moment? Press KEEP THAT! (Ctrl+K) to remember your recent playing.

@@ -13,13 +13,13 @@ the game's worlds, saves or assets.
 
 **[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.30.0](MIDI-LANTERN-0.30.0.md)**
 
-Current development: [Shakers, shells and a helpful keyboard, 0.42.0](PERCUSSION-0.42.0.md).
+Current development: [Fourteen opening performances and safe keys, 0.43.0](OPENING-COLLECTION-0.43.0.md).
 Play one note and let an arrangement grow: open chords, a bassline, melodic
 figures and deep effects. Three new complete presets lead the Play page, with
 a visible growth stage, developing drums and a final listening Volume beside the keyboard. The Pantheon artwork,
 raised pedals and safe scrolling remain. The latest published release remains 0.30.
 
-The 25 performance presets now include +12 dB of final listening gain. Return
+The 39 performance presets now include +12 dB of final listening gain. Return
 your audio system to its normal listening level before trying the new build.
 Volume works after the effects, with a stereo-linked peak guard.
 
@@ -36,9 +36,9 @@ choose a sound, play an idea, Keep it, arrange it, and hear or export your song.
 **Show me where** finds the next controls; **Hide guide** lets you resume later
 in the same session. Existing sounds and song parts stay safe.
 
-Start on **Play**. Choose a **Preset** or use the previous/next arrows, play a key,
+Start on **Basic**. Choose a **Preset** or use the previous/next arrows, play a key,
 and shape it with **Tone, Space, Motion and Companion**. Three Song Gardens lead
-twenty-five complete musical starting points, including four new ambient performances.
+thirty-nine complete musical starting points, including six deliberately far-out performances.
 The default **Hearth Unfolding** grows from a single note through **Seed, Roots,
 Bloom and Breathe**. Play in C major, then add notes to steer it. **Moss Moon
 Waltz** dances in 3/4; **Lanterns Below** explores C minor in 6/8.
@@ -89,15 +89,17 @@ The portable Windows ZIP includes its private Python runtime. Extract everything
 and open **Moss Engine Synth.exe**; the historical filename is retained. See the
 Windows guide for source installation, device choices, updates and diagnostics.
 
+**Basic** keeps live screen and USB MIDI notes in the selected key and scale: gray keys are silent. **Advanced** opens every note and the detailed pedalboard. Songs and moments preserve your selected mode.
+
 ## On the pedalboard
 
 - Seven synthesized voices: the approved wooden marimba, soft keys, glass, pad,
   plucked strings, bass and reed. The original marimba remains recoverable.
 - **Pantheon Pedalworks:** Mamajuloosa's Pressure Cooker compressor, Moss Fuzz,
   Bram's Breakfast tremolo, Angler's Delay and Drowned Horizon reverb/atmosphere.
-- **The Broken Choir:** three percussion kits across seven lanes, including
-  Hearth Shakers and Voyager Shells; graphical and text step editors, accents,
-  swing, mutes and nine starter rhythms.
+- **The Broken Choir:** seven percussion kits across seven lanes, including
+  hand drums, brushes, ritual drums, Circuit, Hearth Shakers and Voyager Shells; graphical and text step editors, accents,
+  swing, mutes and thirteen starter rhythms.
 - **Voyager's Chart:** a melodic piano roll and 13 phrases in 4/4, 3/4, 6/8, 5/4
   and 7/8. Play Together shares a downbeat with the drum machine.
 - **Hearth Companion:** an answering melody or chords and bass, following your

@@ -51,7 +51,7 @@ class OrganicTests(TestCase):
             with self.assertRaises(ValueError):DrumPattern(kit=bad)
         for scene in song_garden_presets()+ambient_presets():
             self.assertEqual(Pipeline.from_dict(scene.pipeline.to_dict()),scene.pipeline)
-        self.assertEqual([p.pipeline.drums.kit for p in song_garden_presets()],list(KITS))
+        self.assertEqual([p.pipeline.drums.kit for p in song_garden_presets()],list(KITS[:3]))
         original=DrumPattern();changed=replace(original,kit=KITS[1]);self.assertEqual(changed.tracks,original.tracks)
         old=changed.to_dict();old['version']=2
         with self.assertRaises(ValueError):DrumPattern.from_dict(old)

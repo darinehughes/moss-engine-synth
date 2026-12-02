@@ -14,7 +14,9 @@ class PerformancePanel:
         from .first_light import first_light_presets
         from .song_garden_presets import song_garden_presets
         from .ambient_presets import ambient_presets
-        self.scenes = song_garden_presets() + ambient_presets() + first_light_presets() + performance_scenes()
+        from .opening_collection import opening_presets
+        from .far_out_presets import far_out_presets
+        self.scenes = song_garden_presets() + opening_presets() + far_out_presets() + ambient_presets() + first_light_presets() + performance_scenes()
         self.choice = tk.StringVar(root, 'Choose a scene...')
         self.description = tk.StringVar(root, 'Choose a preset. Play a key.')
         self.status = tk.StringVar(root, '')
@@ -115,8 +117,9 @@ class PerformancePanel:
             self.app.apply_pipeline(scene.pipeline)
             self.room.mode='scene';self.room.describe()
             self.app.shape.set('Single note')
-            self.app.root_note=48 if scene.pipeline.instrument.instrument=='bass' else 60
-            self.app.note_text.set('Root: C3' if self.app.root_note==48 else 'Root: C4')
+            from .ui import note_name
+            self.app.root_note=(48 if scene.pipeline.instrument.instrument=='bass' else 60)+scene.pipeline.duet.key
+            self.app.note_text.set('Root: '+note_name(self.app.root_note))
             self.app.draw_keyboard()
             self.description.set(scene.mood+'. '+scene.tip)
             self.app.status.set(scene.name+' ready. Play a key, or Hear preset for an example. Undo setup change restores your sound.')

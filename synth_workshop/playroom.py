@@ -131,7 +131,7 @@ class PlayRoom:
         ttk.Label(awesome_controls,textvariable=self.app.awesome_take,style='CardAccent.TLabel').grid(row=2,column=0,columnspan=3,sticky='w')
         ttk.Label(awesome_controls,text='Bloom, grit, pulse and space. Compare, adjust the mix, then KEEP THAT! below the piano.',style='Hint.TLabel',wraplength=740).grid(row=3,column=0,columnspan=3,sticky='w')
         keep=ttk.Frame(card,style='Card.TFrame'); keep.grid(row=10,column=0,sticky='w',pady=(12,8))
-        for title,command in (('Save my sound...',self.app.save_pipeline),('Load sound...',self.load),('Undo setup change',self.restore),('More sound controls',lambda:self.app.set_workspace('Workshop'))):
+        for title,command in (('Save my sound...',self.app.save_pipeline),('Load sound...',self.load),('Undo setup change',self.restore),('More sound controls',lambda:self.app.set_workspace('Workshop',remember=False,update_mode=False))):
             button=ttk.Button(keep,text=title,command=command)
             button.pack(side='left',padx=(0,8))
             if title=='Undo setup change':self.restore_button=button

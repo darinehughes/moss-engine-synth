@@ -14,11 +14,12 @@ the filename **Moss Engine Synth.exe**. This is a standalone development preview
 3. Double-click **Moss Engine Synth.exe**. No separate Python installation,
    administrator access, account or internet connection is required to play.
 4. Press **Make my first song** at the top for a five-step walkthrough, or open
-   **Play**, choose a **Preset**, and play a piano key. **Hear preset** plays an
+   **Basic**, choose a **Preset**, and play a piano key. **Hear preset** plays an
    example. **Playing tools** opens chords and saved sounds;
-   **Pedalboard** opens every editor. (In 0.30, these are labeled **Find your sound**,
-   **Hear this scene**, and **More controls**.)
-   Setup selection itself is silent. **STOP / Esc** clears notes and tails.
+   **Advanced** opens every editor and allows all notes. In Basic, gray keys
+   stay silent on both the screen and USB MIDI keyboard. In older versions,
+   these views are labeled **Play** and **Pedalboard** (or **More controls**).
+   Setup selection itself is silent. **STOP / fade** eases out; **Esc** silences immediately.
 
 The package is an unsigned Windows x64 development build. A SHA-256 file is
 provided alongside a published ZIP. In PowerShell you can compare it with:
@@ -54,7 +55,7 @@ This check opens no GUI or audio/MIDI device. If normal launch fails, use:
 
 ## Exploring soundscapes
 
-On **Play**, choose a **Soundscape** below the musical controls. Play notes,
+On **Basic**, choose a **Soundscape** below the musical controls. Play notes,
 then leave a gap to hear reverse trails and octave fragments. **Depth** changes
 the amount; **Undo soundscape** restores your earlier effects. The download
 includes original WAV demos in `Listening examples/Dream soundscapes`.
