@@ -28,6 +28,14 @@ MIT code forks may replace these assets and public-facing branding with their
 own. Factual references to MESI and source-code identifiers are permitted;
 do not imply that a fork is an official or endorsed product.
 
+## Loafian Bible
+
+The [Loafian Bible](reference/lore/README.md), including its literary text and
+illustrations, is also excluded from MIT and covered by the
+[Pantheon terms](PANTHEON-ASSETS.md). It is creative lore, not software
+documentation. Publishing it for readers does not make its artwork, characters
+or stories open-source assets.
+
 ## Third-party components
 
 Dependencies and any third-party files retain their own licenses and notices.

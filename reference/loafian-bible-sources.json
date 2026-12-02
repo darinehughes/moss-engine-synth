@@ -12,6 +12,9 @@
     }
   ],
   "color_edition_pages": 47,
-  "originals_bundled": false,
+  "originals_bundled": true,
+  "bundled_sources": ["lore/Holy_Loafian_Bible_Deep_Ocean_Color.pdf"],
+  "publication_note": "The unchanged 47-page color PDF is published in the source repository at the owner's request; the Markdown source is not bundled. No portable application build was changed.",
+  "asset_terms": "../PANTHEON-ASSETS.md",
   "canon_note": "The color edition labels its deep-ocean cycle proposed scripture. MESI does not promote those stories to implemented game history."
 }

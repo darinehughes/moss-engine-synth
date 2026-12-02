@@ -4,6 +4,9 @@
 
 **[Code: MIT](LICENSE)** | **[Artwork and branding: separate terms](PANTHEON-ASSETS.md)**
 
+**[The illustrated pedal collection](art/share/mesi-pedal-collection.png)** |
+**[Read the Loafian Bible — full-color edition](reference/lore/README.md)**
+
 ![Hearth to the depths: MESI's Pantheon atlas artwork](art/hearth-to-depths.png)
 
 A Pantheon-themed musical workshop: play original synthesized instruments, draw

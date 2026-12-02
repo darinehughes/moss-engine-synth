@@ -7,7 +7,9 @@ below. These terms are separate from the MIT license covering MESI's software.
 
 These terms cover the Pantheon, Moss Engine/MESI and Hughes Virtual visual art,
 character depictions, logos and icons supplied under `art/`, including raster
-images and SVG/ICO files, and their use as product branding. Provenance identifies
+images and SVG/ICO files, and their use as product branding. They also cover the
+Loafian Bible's literary text and illustrations supplied under `reference/lore/`.
+The Bible is creative lore, not MIT-licensed software documentation. Provenance identifies
 the individual source assets. These terms do not cover the synthesis code,
 numeric sound presets, musical patterns or synthesized audio output.
 
@@ -21,6 +23,11 @@ at no charge, with these terms, the software license and all notices intact.
 You may include screenshots or video of MESI in demonstrations, tutorials,
 reviews and recordings of its use, including monetized material, provided you
 do not imply endorsement or use extracted assets as your own product branding.
+
+You may download and read the supplied Loafian Bible for personal enjoyment.
+You may share the unchanged official promotional images under `art/share/`
+on social media or with friends to show MESI, without implying endorsement.
+These permissions do not grant general reuse of the underlying art or lore.
 
 ## Reserved rights
 
