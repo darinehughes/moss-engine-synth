@@ -1,4 +1,4 @@
-MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.43.1
+MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.44.0
 Powered by MOSS!
 
 Return your audio system to its NORMAL listening level before playing.

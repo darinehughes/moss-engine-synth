@@ -49,3 +49,7 @@ in `art/pantheon-companions-provenance.json`.
 
 Hearth Playroom (0.20.0) is the small starting surface within the musical
 workshop, named for the same home settlement. It adds no game canon.
+
+## The 0.44.0 character presets
+
+Hazel's Hearthy Harpsichord, Cora's Contrabassoon, and Kali's Krunchy Kalimba use the owner's proposed names. The other six new performances riff on Pip, Bram, Moss, Mamalosa, Angler and Night Lens. These are MESI musical interpretations, not new biographical facts or additions to game canon. See CHARACTERS-0.44.0.md for their musical roles.

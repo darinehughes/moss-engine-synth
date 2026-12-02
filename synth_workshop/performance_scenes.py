@@ -69,6 +69,7 @@ class PerformanceScene:
     mood: str
     tip: str
     pipeline: Pipeline
+    preview_note: int | None = None
 
 
 def performance_scenes():

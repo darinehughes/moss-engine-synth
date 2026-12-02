@@ -13,14 +13,14 @@ the game's worlds, saves or assets.
 
 **[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.30.0](MIDI-LANTERN-0.30.0.md)**
 
-Current development: [Fourteen opening performances and safe keys, 0.43.0](OPENING-COLLECTION-0.43.0.md).
+Current development: [Nine character performances, 0.44.0](CHARACTERS-0.44.0.md).
 Startup fix **0.43.1** always opens in Basic with safe keys enabled, including after using Advanced.
 Play one note and let an arrangement grow: open chords, a bassline, melodic
 figures and deep effects. Three new complete presets lead the Play page, with
 a visible growth stage, developing drums and a final listening Volume beside the keyboard. The Pantheon artwork,
 raised pedals and safe scrolling remain. The latest published release remains 0.30.
 
-The 39 performance presets now include +12 dB of final listening gain. Return
+The 48 performance presets now include +12 dB of final listening gain. Return
 your audio system to its normal listening level before trying the new build.
 Volume works after the effects, with a stereo-linked peak guard.
 
@@ -39,7 +39,7 @@ in the same session. Existing sounds and song parts stay safe.
 
 Start on **Basic**. Choose a **Preset** or use the previous/next arrows, play a key,
 and shape it with **Tone, Space, Motion and Companion**. Three Song Gardens lead
-thirty-nine complete musical starting points, including six deliberately far-out performances.
+forty-eight complete musical starting points, including nine character performances and six deliberately far-out performances.
 The default **Hearth Unfolding** grows from a single note through **Seed, Roots,
 Bloom and Breathe**. Play in C major, then add notes to steer it. **Moss Moon
 Waltz** dances in 3/4; **Lanterns Below** explores C minor in 6/8.
