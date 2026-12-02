@@ -13,7 +13,10 @@ the game's worlds, saves or assets.
 
 **[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.30.0](MIDI-LANTERN-0.30.0.md)**
 
-Current development: [Nine character performances, 0.44.0](CHARACTERS-0.44.0.md).
+Current development: [Presets and pedals up front, 0.45.0](FRONT-PEDALS-0.45.0.md).
+Basic now opens directly on your preset browser and nine compact effects pedals.
+Presets stay visible while you scroll; choose a collection to narrow the list.
+Save/load sound is always at the top, and deeper controls remain in Advanced.
 Startup fix **0.43.1** always opens in Basic with safe keys enabled, including after using Advanced.
 **0.44.1** adds automatic MIDI pitch-wheel support: smooth bends up/down two
 semitones, including in Basic, with gestures preserved by Keep That!.
@@ -40,7 +43,8 @@ choose a sound, play an idea, Keep it, arrange it, and hear or export your song.
 in the same session. Existing sounds and song parts stay safe.
 
 Start on **Basic**. Choose a **Preset** or use the previous/next arrows, play a key,
-and shape it with **Tone, Space, Motion and Companion**. Three Song Gardens lead
+and turn the front pedal knobs or tap their footswitches. **Shape sound** below
+the board opens **Tone, Space, Motion and Companion**. Three Song Gardens lead
 forty-eight complete musical starting points, including nine character performances and six deliberately far-out performances.
 The default **Hearth Unfolding** grows from a single note through **Seed, Roots,
 Bloom and Breathe**. Play in C major, then add notes to steer it. **Moss Moon

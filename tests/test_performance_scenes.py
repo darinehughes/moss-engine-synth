@@ -32,6 +32,26 @@ def partner(behavior, density=1):
 
 
 class SceneTests(TestCase):
+    def test_collection_filter_is_silent_and_arrows_stay_in_collection(self):
+        with TemporaryDirectory() as folder:
+            f=WorkshopFixture(folder)
+            try:
+                app=f.app;app.octave=Variable(value='C4-C5');app.note_text=Variable(value='')
+                room=PlayRoom(tk.Tcl(),app);app.playroom=room
+                panel=room.performance;panel.combo=Mock()
+                panel.choice.set(panel.scenes[0].name);panel.load()
+                before=app.pipeline_snapshot()
+                panel.collection.set('Far out');panel.filter_collection()
+                self.assertEqual(app.pipeline_snapshot(),before)
+                names=tuple(scene.name for scene in panel.collections['Far out'])
+                panel.combo.configure.assert_called_with(values=names)
+                panel.browse(1);self.assertEqual(panel.choice.get(),names[0])
+                panel.browse(-1);self.assertEqual(panel.choice.get(),names[-1])
+                self.assertEqual(app.pipeline_snapshot(),panel.collections['Far out'][-1].pipeline)
+                app.controller.submit.assert_not_called();app.player.play.assert_not_called()
+                f.assert_no_hardware(self)
+            finally:f.close()
+
     def test_preset_arrows_wrap_and_recall_complete_sounds_without_playback(self):
         with TemporaryDirectory() as folder:
             f=WorkshopFixture(folder)

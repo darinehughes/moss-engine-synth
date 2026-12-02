@@ -56,11 +56,11 @@ class PlayRoom:
     def build(self, colors):
         self.frame = ttk.Frame(self.root)
         self.frame.grid(row=1, column=0, sticky='nsew', padx=12)
-        self.frame.columnconfigure(0, weight=1); self.frame.rowconfigure(0, weight=1)
+        self.frame.columnconfigure(0, weight=1); self.frame.rowconfigure(1, weight=1)
         self.canvas = tk.Canvas(self.frame, highlightthickness=0, yscrollincrement=24)
-        self.canvas.grid(row=0, column=0, sticky='nsew')
+        self.canvas.grid(row=1, column=0, sticky='nsew')
         scroll = ttk.Scrollbar(self.frame, orient='vertical', command=self.canvas.yview)
-        scroll.grid(row=0, column=1, sticky='ns'); self.canvas.configure(yscrollcommand=scroll.set)
+        scroll.grid(row=1, column=1, sticky='ns'); self.canvas.configure(yscrollcommand=scroll.set)
         self.content = ttk.Frame(self.canvas, padding=18, style='Card.TFrame', relief='ridge', borderwidth=3)
         self.content.columnconfigure(0, weight=1)
         self.window = self.canvas.create_window(0, 0, window=self.content, anchor='nw')
@@ -155,7 +155,9 @@ class PlayRoom:
         heading.grid_remove()
         from .atlas_skin import AtlasBanner
         self.banner=AtlasBanner(card)
-        shape.grid_configure(row=2)
+        self.banner.canvas.grid_configure(row=4, pady=(14,4))
+        self._tool_widgets.append((shape,dict(shape.grid_info())))
+        shape.grid_remove()  # The fixed transport already has MAKE AWESOME.
         self._shape=shape
         self.performance.build(card,colors)
         self.tools_button=ttk.Button(self.performance.frame,text='Playing tools +',command=self.toggle_tools,style='Nav.TButton')

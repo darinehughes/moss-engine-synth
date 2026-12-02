@@ -15,7 +15,10 @@ the filename **Moss Engine Synth.exe**. This is a standalone development preview
    administrator access, account or internet connection is required to play.
 4. Press **Make my first song** at the top for a five-step walkthrough, or open
    **Basic**, choose a **Preset**, and play a piano key. **Hear preset** plays an
-   example. **Playing tools** opens chords and saved sounds;
+   example. In 0.45.0, presets stay at the top while you scroll the nine pedals.
+   Choose a collection to browse fewer sounds. **Save my sound / Load sound**
+   are beside the presets; **All pedal controls** opens the full FX editor.
+   **Playing tools** below the board opens chords and guided tools;
    **Advanced** opens every editor and allows all notes. In Basic, gray keys
    stay silent on both the screen and USB MIDI keyboard. From 0.43.1, every
    launch starts in Basic, regardless of the last-used view. In older versions,

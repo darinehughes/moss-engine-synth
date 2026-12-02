@@ -1,4 +1,4 @@
-MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.44.1
+MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.45.0
 Powered by MOSS!
 
 Return your audio system to its NORMAL listening level before playing.
@@ -18,10 +18,12 @@ resume in this session. Your music stays safe. See WHAT IS NEW.md.
    example. Browsing does not start audio. Gray keys are silent in Basic;
    Advanced opens every note and the detailed pedalboard. Every launch starts
    in Basic, even if you used Advanced last time.
-3. Shape the sound with Tone, Space, Motion and Companion. Try MAKE AWESOME,
-   compare with your original, and adjust its mix. Undo restores the original.
+3. Turn a pedal knob or tap its On / bypass footswitch. Presets stay visible
+   while you scroll. Choose a collection to narrow the list. All pedal controls
+   opens deeper editing; Shape sound below the board reveals the four macros.
+   Try MAKE AWESOME. Playing tools opens compare, mix and undo.
 4. Enjoyed a moment? Press KEEP THAT! (Ctrl+K) to remember your recent playing.
-   Playing tools / Save my sound remembers settings without a performance.
+   Save my sound beside the presets remembers settings without a performance.
 
 Your MIDI pitch wheel works automatically: up or down two semitones, including
 in Basic. It bends your played voice and arp; the backing band holds its pitch.

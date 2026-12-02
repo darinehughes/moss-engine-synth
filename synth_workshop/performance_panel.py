@@ -18,6 +18,13 @@ class PerformancePanel:
         from .far_out_presets import far_out_presets
         from .character_presets import character_presets
         self.scenes = song_garden_presets() + character_presets() + opening_presets() + far_out_presets() + ambient_presets() + first_light_presets() + performance_scenes()
+        self.collections = {
+            'All presets': self.scenes, 'Song Gardens': song_garden_presets(),
+            'Character voices': character_presets(), 'Opening collection': opening_presets(),
+            'Far out': far_out_presets(), 'Ambient': ambient_presets(),
+            'First Light': first_light_presets(), 'Performances': performance_scenes(),
+        }
+        self.collection = tk.StringVar(root, 'All presets')
         self.choice = tk.StringVar(root, 'Choose a scene...')
         self.description = tk.StringVar(root, 'Choose a preset. Play a key.')
         self.status = tk.StringVar(root, '')
@@ -29,16 +36,25 @@ class PerformancePanel:
         self.frame=ttk.Frame(parent,style='Card.TFrame',padding=(0,8))
         self.frame.grid(row=1,column=0,sticky='ew')
         self.frame.columnconfigure(0,weight=1)
-        top=ttk.Frame(self.frame,style='Card.TFrame');top.grid(row=0,column=0,sticky='ew')
+        # Presets stay in reach while the pedalboard scrolls underneath.
+        self.preset_bar=ttk.Frame(self.room.frame,style='Card.TFrame',padding=(12,8))
+        self.preset_bar.grid(row=0,column=0,columnspan=2,sticky='ew',pady=(0,6))
+        heading=ttk.Frame(self.preset_bar,style='Card.TFrame');heading.pack(fill='x',pady=(0,6))
+        ttk.Label(heading,text='CHOOSE YOUR SOUND',style='CardHeading.TLabel').pack(side='left')
+        ttk.Button(heading,text='Load sound...',command=self.room.load).pack(side='right')
+        ttk.Button(heading,text='Save my sound...',command=self.app.save_pipeline).pack(side='right',padx=8)
+        top=ttk.Frame(self.preset_bar,style='Card.TFrame');top.pack(fill='x')
+        self.collection_combo=ttk.Combobox(top,values=tuple(self.collections),textvariable=self.collection,state='readonly',width=18)
+        self.collection_combo.pack(side='left',padx=(0,8))
+        self.collection_combo.bind('<<ComboboxSelected>>',self.filter_collection)
         ttk.Button(top,text='<',width=3,command=lambda:self.browse(-1)).pack(side='left',padx=(0,6))
-        ttk.Label(top,text='PRESETS',style='CardHeading.TLabel').pack(side='left',padx=(0,12))
-        self.combo=ttk.Combobox(top,values=tuple(s.name for s in self.scenes),textvariable=self.choice,state='readonly',width=30)
+        self.combo=ttk.Combobox(top,values=tuple(s.name for s in self.scenes),textvariable=self.choice,state='readonly',width=28,font=('Segoe UI',12))
         self.combo.pack(side='left',fill='x',expand=True)
         ttk.Button(top,text='>',width=3,command=lambda:self.browse(1)).pack(side='left',padx=6)
         self.combo.bind('<<ComboboxSelected>>',self.load)
         ttk.Button(top,text='Hear preset',command=self.hear).pack(side='left',padx=8)
-        ttk.Label(self.frame,textvariable=self.description,style='Hint.TLabel',wraplength=740).grid(row=1,column=0,sticky='w',pady=5)
-        board=ttk.Frame(self.frame,style='Card.TFrame');board.grid(row=2,column=0,sticky='ew')
+        ttk.Label(self.preset_bar,textvariable=self.description,style='Hint.TLabel',wraplength=850).pack(anchor='w',pady=(5,0))
+        board=ttk.Frame(self.frame,style='Card.TFrame');board.grid(row=6,column=0,sticky='ew')
         details=('Dark / clear','Dry / surrounding','Still / moving','Solo / together')
         for col,(name,detail) in enumerate(zip(MACROS,details)):
             board.columnconfigure(col,weight=1,uniform='musical')
@@ -51,6 +67,13 @@ class PerformancePanel:
             entry.bind('<FocusIn>',lambda e,name=name:self._editing.add(name))
             entry.bind('<FocusOut>',lambda e,name=name:self.finish(name))
             entry.bind('<Return>',lambda e,name=name:self.commit(name))
+        self.macros=board
+        board.grid_remove()
+        self.macros_visible=False
+        self.macro_button=ttk.Button(self.frame,text='Shape sound +',command=self.toggle_macros)
+        self.macro_button.grid(row=3,column=0,pady=4)
+        from .front_pedals import FrontPedals
+        self.pedals=FrontPedals(self.frame,self.app)
         role=ttk.Frame(self.frame,style='Card.TFrame');role.grid(row=3,column=0,sticky='w',pady=4)
         panel=self.app.duet_panel
         for label,var,options,width in (
@@ -96,10 +119,23 @@ class PerformancePanel:
         self.detail_button.configure(text='Atmosphere & companion -' if self.details_visible else 'Atmosphere & companion +')
         self.app._fit_window()
 
+    def toggle_macros(self):
+        self.macros_visible=not self.macros_visible
+        self.macros.grid() if self.macros_visible else self.macros.grid_remove()
+        self.macro_button.configure(text='Shape sound -' if self.macros_visible else 'Shape sound +')
+        self.app._fit_window()
+
+    def filter_collection(self,event=None):
+        names=tuple(scene.name for scene in self.collections[self.collection.get()])
+        self.combo.configure(values=names)
+        # Filtering is navigation, not a sound change. Preserve the current rack.
+
     def browse(self,direction):
-        names=[scene.name for scene in self.scenes]
-        current=names.index(self.choice.get()) if self.choice.get() in names else 0
-        self.choice.set(names[(current+direction)%len(names)]);self.load()
+        names=[scene.name for scene in self.collections[self.collection.get()]]
+        if self.choice.get() in names:
+            index=(names.index(self.choice.get())+direction)%len(names)
+        else:index=0 if direction>0 else len(names)-1
+        self.choice.set(names[index]);self.load()
 
     def toggle_growth(self):
         settings=self.app.live.duet_settings
@@ -125,7 +161,7 @@ class PerformancePanel:
             self.app.octave.set('C3-C4' if self.app.root_note<60 else 'C4-C5' if self.app.root_note<72 else 'C5-C6')
             self.app.note_text.set('Root: '+note_name(self.app.root_note))
             self.app.draw_keyboard()
-            self.description.set(scene.mood+'. '+scene.tip)
+            self.description.set(scene.mood+'. Play a key, or Hear preset.')
             self.app.status.set(scene.name+' ready. Play a key, or Hear preset for an example. Undo setup change restores your sound.')
             self.refresh()
         except (ValueError,RuntimeError,OSError,tk.TclError) as error:self.app.show_error(error)
@@ -181,3 +217,4 @@ class PerformancePanel:
 
     def set_theme(self,colors):
         for dial in self.dials:dial.set_theme(colors)
+        self.pedals.set_theme(colors)

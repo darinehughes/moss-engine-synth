@@ -97,6 +97,8 @@ class EffectsPanel:
                 if name in self.dials:
                     self.dials[name].animate(now,playing=playing,enabled=active,motion=motion)
 
+        if hasattr(self,'front'):self.front.animate(now,playing)
+
     def set_delay_beats(self, beats):
         try:
             bpm = float(self.bpm.get()) if self.bpm is not None else 96.
@@ -117,6 +119,8 @@ class EffectsPanel:
         for index,switch in self.switches.items():
             active=self.enabled.get()=='Enabled' and any(self.values[name].get()>0 for name in WET_FIELDS[index])
             switch.configure(text='On / bypass' if active else 'Off / engage',active=active)
+
+        if hasattr(self,'front'):self.front.refresh()
 
     def toggle_box(self,index):
         fields=WET_FIELDS[index]
