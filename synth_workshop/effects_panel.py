@@ -31,6 +31,8 @@ GROUPS = (
 )
 GROUPS += (('CHORUS', (('chorus_mix','Double',0,1),('chorus_hz','Sway',.05,3))),
            ('RING', (('ring_mix','Strange',0,1),('ring_hz','Tune',20,1600))))
+GROUPS += (('CATHEDRAL', (('cathedral_mix','Dream mix',0,1),('cathedral_seconds','Tail length',3,18))),
+           ('LANTERNS', (('lantern_mix','Echo glow',0,1),('lantern_ms','Echo spacing',250,1400))))
 ROWS = tuple(row for _, rows in GROUPS for row in rows)
 
 
@@ -43,6 +45,7 @@ class EffectsPanel:
         defaults = FXSettings()
         self.echo_pattern = tk.StringVar(root, defaults.echo_pattern)
         self.values = {name: tk.DoubleVar(root, getattr(defaults, name)) for name, *_ in ROWS}
+        self.motion=tk.BooleanVar(root,True)
         self.meter_text=tk.StringVar(root,'Live gain reduction: 0.0 dB')
         self.labels = {};self.dials={};self.switches={};self.boxes=[]
         self._wet_memory=[dict(values) for values in WET_DEFAULTS]
@@ -64,13 +67,14 @@ class EffectsPanel:
         ttk.Button(toolbar, text='Save FX...', command=self.save).pack(side='right')
         ttk.Button(toolbar, text='Load FX...', command=self.load).pack(side='right', padx=(0, 8))
         recipes = ttk.Frame(frame, style='Card.TFrame')
-        recipes.grid(row=1, column=0, columnspan=2, sticky='w', pady=4)
+        recipes.grid(row=1, column=0, columnspan=2, sticky='ew', pady=4)
         ttk.Label(recipes, text='FX recipes', style='Card.TLabel').pack(side='left', padx=(0, 10))
         for name, settings in RECIPES.items():
             ttk.Button(recipes, text=FX_NAMES[name], command=lambda settings=settings: self.apply(settings)).pack(side='left', padx=4)
+        ttk.Checkbutton(recipes,text='Knob motion',variable=self.motion).pack(side='right',padx=8)
         for index,(_,rows) in enumerate(GROUPS):
             self.boxes.append(build_box(self,frame,index,rows))
-        ttk.Label(frame,text="Signal order: Pressure Cooker > Moss Fuzz > Bram's Breakfast > Moss Twins > Night Lens Radio > Space / Delay / Atmosphere. Each footswitch bypasses its wet amount. The rack switch bypasses all FX. Save Sound keeps the entire setup.",style='Hint.TLabel',wraplength=860).grid(row=7,column=0,columnspan=2,sticky='w',pady=(8,0))
+        ttk.Label(frame,text="Signal order: Pressure Cooker > Moss Fuzz > Bram's Breakfast > Moss Twins > Night Lens Radio > Space / Delay / Atmosphere / Cathedral / Lanterns. Each footswitch bypasses its wet amount. The rack switch bypasses all FX. Save Sound keeps the entire setup.",style='Hint.TLabel',wraplength=860).grid(row=7,column=0,columnspan=2,sticky='w',pady=(8,0))
         self.loading = False
         self.update_labels()
 
@@ -83,6 +87,15 @@ class EffectsPanel:
         value=max(0.,min(60.,float(reduction_db))) if active else 0.
         text=f'Live gain reduction: {value:.1f} dB'
         if text!=self.meter_text.get():self.meter_text.set(text)
+
+    def animate(self, now, playing=False):
+        motion=self.motion.get()
+        enabled=self.enabled.get()=='Enabled'
+        for index,(_,rows) in enumerate(GROUPS):
+            active=enabled and any(self.values[name].get()>0 for name in WET_FIELDS[index])
+            for name,*_ in rows:
+                if name in self.dials:
+                    self.dials[name].animate(now,playing=playing,enabled=active,motion=motion)
 
     def set_delay_beats(self, beats):
         try:

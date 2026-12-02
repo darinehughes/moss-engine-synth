@@ -22,7 +22,7 @@ class SoundscapeTests(unittest.TestCase):
 
     def test_scenes_are_distinct_complete_and_explain_how_to_play_them(self):
         self.assertEqual(len(DREAM_SCENES), 4)
-        self.assertEqual(len(SOUNDSCAPES), 8)
+        self.assertEqual(len(SOUNDSCAPES), 12)
         self.assertEqual(set(TIPS), set(SOUNDSCAPES))
         self.assertEqual(len(set(DREAM_SCENES.values())), 4)
         for name, scene in DREAM_SCENES.items():

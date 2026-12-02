@@ -1,5 +1,6 @@
 """Small pedal controls. Drawing and input only; no audio or device access."""
 import math
+import time
 import tkinter as tk
 
 
@@ -15,6 +16,8 @@ class RotaryDial:
         self.default, self.command, self.formatter = default, command, formatter
         self.label, self.detail, self.colors = label, detail, colors
         self._focused = False
+        self._changed_at = -100.
+        self._animation_visible = False
         self._drag_y = self._drag_value = None
         self.canvas = tk.Canvas(parent, width=150, height=154, highlightthickness=0,
                                 takefocus=1, cursor='hand2', name=label.lower())
@@ -30,8 +33,40 @@ class RotaryDial:
         self.canvas.bind('<FocusIn>', lambda event: self._focus(True))
         self.canvas.bind('<FocusOut>', lambda event: self._focus(False))
         self.canvas.bind('<Configure>', lambda event: self.draw())
-        self._trace = variable.trace_add('write', lambda *args: self.draw()) if hasattr(variable, 'trace_add') else None
+        self._trace = variable.trace_add('write', self._value_changed) if hasattr(variable, 'trace_add') else None
         self.draw()
+
+    def _value_changed(self, *args):
+        self._changed_at = time.monotonic()
+        self.draw()
+
+    def animate(self, now, *, playing=False, enabled=True, motion=True):
+        """A breathing rim, never parameter motion. Called by the UI's own poll.
+
+        Update two existing canvas items only; no timers, audio access or redraw
+        loops. Hidden and offscreen controls do no animation work.
+        """
+        try:
+            c = self.canvas
+            visible = bool(c.winfo_viewable())
+            if visible:
+                top = c.winfo_toplevel()
+                y = c.winfo_rooty()
+                visible = y+c.winfo_height()>top.winfo_rooty() and y<top.winfo_rooty()+top.winfo_height()
+            flash = max(0., 1.-(now-self._changed_at)/.65)
+            active = visible and motion and (flash>0 or (enabled and playing))
+            if not active:
+                if self._animation_visible:
+                    c.itemconfigure('motion', state='hidden')
+                    self._animation_visible = False
+                return
+            pulse = .5+.5*math.sin(now*2.1)
+            c.itemconfigure('motion', state='normal')
+            c.itemconfigure('motion_halo', width=1.+1.5*max(flash,pulse*.6))
+            c.itemconfigure('motion_glint', start=(now*32)%360, extent=18+20*max(flash,pulse))
+            self._animation_visible = True
+        except tk.TclError:
+            pass
 
     def grid(self, **options):
         self.canvas.grid(**options)
@@ -73,6 +108,7 @@ class RotaryDial:
             fraction = min(1, max(0, (value - self.low) / (self.high - self.low)))
             c.configure(background=colors['panel'])
             c.delete('all')
+            self._animation_visible = False
             for index in range(11):
                 angle = math.radians(135 + 270 * index / 10)
                 c.create_line(center + 43 * math.cos(angle), cy + 43 * math.sin(angle),
@@ -91,6 +127,10 @@ class RotaryDial:
                 c.create_oval(center-r,cy-r,center+r,cy+r,fill=color,outline=color)
             c.create_arc(center-radius,cy-radius,center+radius,cy+radius,start=35,extent=135,style='arc',outline='#f5e6ba',width=2)
             c.create_arc(center-radius,cy-radius,center+radius,cy+radius,start=215,extent=135,style='arc',outline='#050b10',width=3)
+            c.create_oval(center-40,cy-40,center+40,cy+40,outline=colors['accent'],
+                          state='hidden',tags=('motion','motion_halo'))
+            c.create_arc(center-37,cy-37,center+37,cy+37,start=35,extent=24,style='arc',
+                         outline='#fff3cb',width=3,state='hidden',tags=('motion','motion_glint'))
             # A satin cap with a directional bevel, rather than a flat disk.
             for step in range(12):
                 r=29-step*.42;offset=step*.25

@@ -1,4 +1,4 @@
-from synth_workshop.fx_format import _PLAYFUL_DEFAULTS
+from synth_workshop.fx_format import _PLAYFUL_DEFAULTS, _AMBIENT_DEFAULTS
 from synth_workshop.fx_format import _DREAM_DEFAULTS
 from synth_workshop.compressor import DEFAULTS as COMP_DEFAULTS
 """Audible Duet routing and edit responses without native devices or playback."""
@@ -174,7 +174,7 @@ class DuetExplainerTests(unittest.TestCase):
             finally:fixture.close()
         legacy=duet_examples()[0].pipeline.to_dict();legacy['schema_version']=7; legacy.pop('output_gain_db',None);legacy['duet'].pop('follow');legacy['duet'].pop('continuation');legacy['duet'].pop('behavior');legacy['duet'].pop('meter')
         legacy.pop('drums')
-        for field in COMP_DEFAULTS | (_DREAM_DEFAULTS | _PLAYFUL_DEFAULTS):legacy['effects'].pop(field)
+        for field in COMP_DEFAULTS | (_DREAM_DEFAULTS | _PLAYFUL_DEFAULTS | _AMBIENT_DEFAULTS):legacy['effects'].pop(field)
         self.assertEqual(Pipeline.from_dict(legacy).duet.follow,'My playing')
         for example in duet_examples():self.assertEqual(Pipeline.from_dict(example.pipeline.to_dict()),example.pipeline)
         with self.assertRaises(ValueError):DuetSettings(follow='Both')

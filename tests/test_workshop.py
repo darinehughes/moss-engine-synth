@@ -296,6 +296,7 @@ class HeadlessUIWiringTests(unittest.TestCase):
         from synth_workshop import ui
         tcl = tk.Tcl()
         original_string, original_double = tk.StringVar, tk.DoubleVar
+        original_bool = tk.BooleanVar
         original_canvas, original_button, original_native_button = tk.Canvas, ttk.Button, tk.Button
         original_combo = ttk.Combobox
         root = MagicMock(spec=tk.Tk)
@@ -315,6 +316,7 @@ class HeadlessUIWiringTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, ExitStack() as stack:
             stack.enter_context(patch.object(ui.tk, 'StringVar', side_effect=lambda master, value: original_string(tcl, value)))
             stack.enter_context(patch.object(ui.tk, 'DoubleVar', side_effect=lambda master, value: original_double(tcl, value)))
+            stack.enter_context(patch.object(ui.tk, 'BooleanVar', side_effect=lambda master, value: original_bool(tcl, value)))
             stack.enter_context(patch.object(ui.tk, 'Canvas', side_effect=widget(tk.Canvas)))
             for name in ('Frame', 'Label', 'Button'):
                 stack.enter_context(patch.object(ui.tk, name, side_effect=widget(getattr(tk, name))))
@@ -400,9 +402,9 @@ class HeadlessUIWiringTests(unittest.TestCase):
             workshop.show_page('pedal')
             workshop.editor_page.grid_remove.assert_not_called()
             workshop.editor_canvas.yview_moveto.assert_called_with(0)
-            self.assertEqual(len(workshop.effects.dials),14)
+            self.assertEqual(len(workshop.effects.dials),18)
             self.assertEqual(len(workshop.effects.labels),20)
-            self.assertEqual(len(workshop.effects.boxes),7)
+            self.assertEqual(len(workshop.effects.boxes),9)
             stop = next(b for b in buttons if 'STOP' in b['text'])
             stop['command']()
             workshop.bpm.set('bad input')

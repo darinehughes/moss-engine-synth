@@ -109,6 +109,8 @@ def render_performance(preset, events, cancel=None):
         from .dream_trails import TAIL_SECONDS
         dream_tail = TAIL_SECONDS if settings.reverse or settings.prism else 0.
         tail_seconds = max(settings.decay_seconds*1.4, delay_tail, 4.0 if settings.bloom else 1.0, dream_tail)
+        tail_seconds=max(tail_seconds,settings.cathedral_seconds*1.4 if settings.cathedral_mix else 0,
+                         settings.lantern_ms/1000*2.93+.05 if settings.lantern_mix else 0)
         frames = min(30*SR, len(original.audio)+round(tail_seconds*SR))
         audio = np.zeros((frames, 2), dtype=np.float32)
         processor = StereoEffects(settings)

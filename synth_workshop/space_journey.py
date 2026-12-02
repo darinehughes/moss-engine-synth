@@ -8,7 +8,7 @@ from .soundscapes import choose_soundscape
 TRAVEL_SECONDS = {'8 seconds': 8., '16 seconds': 16., '32 seconds': 32.}
 MOVING_FIELDS = ('reverb', 'delay', 'feedback', 'tone_hz', 'decay_seconds',
                  'stereo_spread', 'bloom', 'drift', 'mist', 'reverse', 'prism',
-                 'delay_crossfeed', 'delay_duck')
+                 'delay_crossfeed', 'delay_duck', 'cathedral_mix', 'cathedral_seconds', 'lantern_mix')
 
 
 def unit(value):

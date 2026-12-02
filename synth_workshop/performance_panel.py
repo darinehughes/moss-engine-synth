@@ -13,7 +13,8 @@ class PerformancePanel:
         self.room, self.app = room, room.app
         from .first_light import first_light_presets
         from .song_garden_presets import song_garden_presets
-        self.scenes = song_garden_presets() + first_light_presets() + performance_scenes()
+        from .ambient_presets import ambient_presets
+        self.scenes = song_garden_presets() + ambient_presets() + first_light_presets() + performance_scenes()
         self.choice = tk.StringVar(root, 'Choose a scene...')
         self.description = tk.StringVar(root, 'Choose a preset. Play a key.')
         self.status = tk.StringVar(root, '')

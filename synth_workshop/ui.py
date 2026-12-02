@@ -1,6 +1,7 @@
 """The MES desktop front panel. Windows and sound start only through main()."""
 from pathlib import Path
 import sys
+import time
 import traceback
 from dataclasses import replace
 import tkinter as tk
@@ -1544,6 +1545,9 @@ class Workshop:
             self.drum_panel.update_status((True,rhythm.step,False),len(rhythm.pattern.tracks[0]))
         else:self.drum_panel.update_status(self.live.drums.snapshot,self.live.drums.clock.playing_steps,self.live._together)
         self.effects.update_meter(self.live._effects.gain_reduction_db)
+        self.effects.animate(time.monotonic(), bool(self.active_midi_notes) or
+            self.live.sequencer.snapshot[0] or self.live.drums.snapshot[0] or
+            self.live.runtime.duet.snapshot[0] or self.live.moment_replay.snapshot[0])
         self.generative_panel.update_status(self.live.generative.snapshot())
         self.sequence_panel.update_status(self.live.sequencer.snapshot,self.live.sequencer.playing_steps)
         self.duet_panel.update_status(self.live.runtime.duet.snapshot,self.live.runtime.duet.backing.harmony_label,

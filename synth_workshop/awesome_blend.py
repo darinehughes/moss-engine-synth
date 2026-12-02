@@ -37,6 +37,7 @@ def scale_awesome(pair, amount):
                 bloom=effects.bloom * amount, mist=effects.mist * amount,
                 reverse=effects.reverse * amount, prism=effects.prism * amount,
                 chorus_mix=effects.chorus_mix * amount, ring_mix=effects.ring_mix * amount,
+                cathedral_mix=effects.cathedral_mix * amount, lantern_mix=effects.lantern_mix * amount,
                 fuzz_mix=effects.fuzz_mix * amount, tremolo_depth=effects.tremolo_depth * amount,
                 comp_mix=effects.comp_mix * amount),
         replace(generative, fx_influence=generative.fx_influence * amount),

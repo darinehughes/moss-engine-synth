@@ -13,13 +13,13 @@ the game's worlds, saves or assets.
 
 **[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.30.0](MIDI-LANTERN-0.30.0.md)**
 
-Current development: [Find the groove again, 0.40.0](GROOVE-RETURN-0.40.0.md).
+Current development: [Ambient worlds and living knobs, 0.41.0](AMBIENT-0.41.0.md).
 Play one note and let an arrangement grow: open chords, a bassline, melodic
 figures and deep effects. Three new complete presets lead the Play page, with
 a visible growth stage, developing drums and a final listening Volume beside the keyboard. The Pantheon artwork,
 raised pedals and safe scrolling remain. The latest published release remains 0.30.
 
-The 21 performance presets now include +12 dB of final listening gain. Return
+The 25 performance presets now include +12 dB of final listening gain. Return
 your audio system to its normal listening level before trying the new build.
 Volume works after the effects, with a stereo-linked peak guard.
 
@@ -38,7 +38,7 @@ in the same session. Existing sounds and song parts stay safe.
 
 Start on **Play**. Choose a **Preset** or use the previous/next arrows, play a key,
 and shape it with **Tone, Space, Motion and Companion**. Three Song Gardens lead
-twenty-one complete musical starting points; the previous eighteen remain.
+twenty-five complete musical starting points, including four new ambient performances.
 The default **Hearth Unfolding** grows from a single note through **Seed, Roots,
 Bloom and Breathe**. Play in C major, then add notes to steer it. **Moss Moon
 Waltz** dances in 3/4; **Lanterns Below** explores C minor in 6/8.

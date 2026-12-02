@@ -1,4 +1,4 @@
-from synth_workshop.fx_format import _PLAYFUL_DEFAULTS
+from synth_workshop.fx_format import _PLAYFUL_DEFAULTS, _AMBIENT_DEFAULTS
 """Strict Dream FX migration using a frozen sound emitted by released MESI 0.26."""
 from copy import deepcopy
 from dataclasses import asdict, replace
@@ -362,8 +362,8 @@ class DreamStateTests(unittest.TestCase):
         before=deepcopy(LEGACY_13)
         upgraded=Pipeline.from_dict(before)
         self.assertEqual(before,LEGACY_13)
-        expected=deepcopy(before);expected['schema_version']=16;expected['output_gain_db']=0.;expected['drums']['version']=2;expected['drums']['grow']=False
-        expected['effects'].update(reverse=0.,prism=0.,**_PLAYFUL_DEFAULTS)
+        expected=deepcopy(before);expected['schema_version']=17;expected['output_gain_db']=0.;expected['drums']['version']=2;expected['drums']['grow']=False
+        expected['effects'].update(reverse=0.,prism=0.,**_PLAYFUL_DEFAULTS,**_AMBIENT_DEFAULTS)
         self.assertEqual(upgraded.to_dict(),expected)
         with TemporaryDirectory() as folder:
             path=Path(folder)/'original.json';path.write_text(json.dumps(before),encoding='utf-8')
@@ -376,8 +376,8 @@ class DreamStateTests(unittest.TestCase):
         payload=deepcopy(LEGACY_13['effects']);before=deepcopy(payload)
         loaded=decode_effects(payload,5)
         self.assertEqual(payload,before)
-        self.assertEqual(asdict(loaded),dict(before,reverse=0.,prism=0.,**_PLAYFUL_DEFAULTS))
-        self.assertEqual(decode_effects(asdict(loaded),7),loaded)
+        self.assertEqual(asdict(loaded),dict(before,reverse=0.,prism=0.,**_PLAYFUL_DEFAULTS,**_AMBIENT_DEFAULTS))
+        self.assertEqual(decode_effects(asdict(loaded),8),loaded)
 
     def test_all_legacy_pipeline_versions_load_with_dream_layers_off(self):
         for version in range(1,14):
@@ -397,8 +397,8 @@ class DreamStateTests(unittest.TestCase):
         with TemporaryDirectory() as folder:
             path=Path(folder)/'dream.json';save_pipeline(path,sound)
             self.assertEqual(load_pipeline(path),sound)
-        self.assertEqual(decode_effects(asdict(fx),7),fx)
-        self.assertEqual((FX_FORMAT_VERSION,PIPELINE_FORMAT_VERSION),(7,16))
+        self.assertEqual(decode_effects(asdict(fx),8),fx)
+        self.assertEqual((FX_FORMAT_VERSION,PIPELINE_FORMAT_VERSION),(8,17))
 
     def test_legacy_schemas_reject_new_fields_even_when_they_are_zero(self):
         for version in range(1,14):
@@ -417,24 +417,24 @@ class DreamStateTests(unittest.TestCase):
         for field in ('reverse','prism'):
             bad=deepcopy(current);bad['effects'].pop(field)
             with self.subTest(field=field),self.assertRaises(ValueError):Pipeline.from_dict(bad)
-            with self.subTest(fx_field=field),self.assertRaises(ValueError):decode_effects(bad['effects'],7)
+            with self.subTest(fx_field=field),self.assertRaises(ValueError):decode_effects(bad['effects'],8)
         bad=deepcopy(current);bad['effects']['dream_extra']=0
         with self.assertRaises(ValueError):Pipeline.from_dict(bad)
-        with self.assertRaises(ValueError):decode_effects(bad['effects'],7)
-        for version in (True,17,'14'):
+        with self.assertRaises(ValueError):decode_effects(bad['effects'],8)
+        for version in (True,18,'14'):
             with self.subTest(version=version),self.assertRaises(ValueError):
                 Pipeline.from_dict(dict(current,schema_version=version))
-        for version in (True,8,'6'):
+        for version in (True,9,'6'):
             with self.subTest(fx_version=version),self.assertRaises(ValueError):
                 decode_effects(current['effects'],version)
 
     def test_new_fx_amounts_validate_values_after_schema_validation(self):
         current=asdict(FXSettings())
-        self.assertEqual(decode_effects(current,7),FXSettings())
+        self.assertEqual(decode_effects(current,8),FXSettings())
         for field in ('reverse','prism'):
             for value in (-.01,1.01,True,float('nan'),float('inf'),None,'0.5'):
                 with self.subTest(field=field,value=value),self.assertRaises(ValueError):
-                    decode_effects(dict(current,**{field:value}),7)
+                    decode_effects(dict(current,**{field:value}),8)
 
 
 if __name__=='__main__':

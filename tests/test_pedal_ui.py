@@ -140,6 +140,25 @@ class PedalWidgetTests(unittest.TestCase):
         switch.button.options['command']()
         callback.assert_called_once_with()
 
+    def test_motion_only_updates_existing_art_and_never_changes_audio_controls(self):
+        dial,value,callback=self.dial()
+        c=dial.canvas
+        c.winfo_viewable=lambda:True
+        c.winfo_rooty=lambda:100
+        c.winfo_height=lambda:154
+        c.winfo_toplevel=lambda:SimpleNamespace(winfo_rooty=lambda:0,winfo_height=lambda:900)
+        c.operations.clear()
+        dial.animate(10,playing=True)
+        dial.animate(10.2,playing=True)
+        self.assertTrue(dial._animation_visible)
+        self.assertEqual(value.get(),.35);callback.assert_not_called()
+        self.assertTrue(all(op[0]=='itemconfigure' for op in c.operations))
+        dial.animate(10.3,playing=True,motion=False)
+        self.assertFalse(dial._animation_visible)
+        c.operations.clear();c.winfo_rooty=lambda:1200
+        dial.animate(11,playing=True)
+        self.assertFalse(c.operations)
+
 
 if __name__ == '__main__':
     unittest.main()

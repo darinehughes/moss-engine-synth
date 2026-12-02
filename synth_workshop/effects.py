@@ -23,6 +23,7 @@ from .space_hold import SpaceHold
 from .pedal_effects import PedalEffects
 from .playful_pedals import PlayfulPedals, BOUNDS as PLAYFUL_BOUNDS
 from .compressor import Compressor, BOUNDS as COMP_BOUNDS
+from .ambient_pedals import AmbientPedals,BOUNDS as AMBIENT_BOUNDS
 
 
 @dataclass(frozen=True)
@@ -58,6 +59,10 @@ class FXSettings:
     chorus_hz: float = .35
     ring_mix: float = 0.0
     ring_hz: float = 110.0
+    cathedral_mix: float = 0.0
+    cathedral_seconds: float = 10.0
+    lantern_mix: float = 0.0
+    lantern_ms: float = 900.0
 
     comp_mix: float = 0.0
     comp_threshold_db: float = -36.0
@@ -81,6 +86,7 @@ class FXSettings:
                   'delay_crossfeed': (0, 1), 'delay_duck': (0, 1)}
         bounds.update(COMP_BOUNDS)
         bounds.update(PLAYFUL_BOUNDS)
+        bounds.update(AMBIENT_BOUNDS)
         for field, (low, high) in bounds.items():
             value = getattr(self, field)
             if isinstance(value, bool) or not isinstance(value, (int, float)):
@@ -251,6 +257,7 @@ class StereoEffects:
         self._compressor = Compressor(self.settings, _Ramp)
         self._pedals = PedalEffects(self.settings, _Ramp)
         self._playful = PlayfulPedals(self.settings, _Ramp)
+        self._ambient = AmbientPedals(self.settings,_Ramp,_DelayTaps)
         self._right_taps = _DelayTaps(round(self.settings.delay_ms*SR/1000*self.settings.delay_right_ratio))
         self._crossfeed = _Ramp(self.settings.delay_crossfeed)
         self._duck = _Ramp(self.settings.delay_duck)
@@ -295,6 +302,7 @@ class StereoEffects:
         self._duck.set(settings.delay_duck)
         self._atmosphere.set_amounts(settings.bloom, settings.drift, settings.mist)
         self._dreams.set_amounts(settings.reverse, settings.prism)
+        self._ambient.set_settings(settings)
         self._delay_taps.set(round(settings.delay_ms*SR/1000))
         for tap, ratio in zip(self._spatial_taps, _ECHO_RATIOS):
             tap.set(round(settings.delay_ms*SR/1000*ratio))
@@ -440,6 +448,7 @@ class StereoEffects:
                 wet[offset:offset+_NETWORK_CHUNK] = self._network(source[offset:offset+_NETWORK_CHUNK])
             wet = self._atmosphere.process(source, wet)
             if self._dreams.active:wet += self._dreams.process(source)
+            if self._ambient.active:wet += self._ambient.process(source)
             result = source+self._filter(wet)
             # Record the existing mix before the held return is added. It can
             # never feed itself or the FX network. Skip addition while inactive

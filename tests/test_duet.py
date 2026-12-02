@@ -1,4 +1,4 @@
-from synth_workshop.fx_format import _PLAYFUL_DEFAULTS
+from synth_workshop.fx_format import _PLAYFUL_DEFAULTS, _AMBIENT_DEFAULTS
 from synth_workshop.fx_format import _DREAM_DEFAULTS
 from synth_workshop.compressor import DEFAULTS as COMP_DEFAULTS
 """Direct melody, independent partner, safety and persistence without devices."""
@@ -139,7 +139,7 @@ class DuetTests(unittest.TestCase):
             self.assertEqual(load_pipeline(path),sound)
         legacy=sound.to_dict();legacy['schema_version']=5; legacy.pop('output_gain_db',None);legacy.pop('duet')
         legacy.pop('drums')
-        for field in COMP_DEFAULTS | (_DREAM_DEFAULTS | _PLAYFUL_DEFAULTS):legacy['effects'].pop(field)
+        for field in COMP_DEFAULTS | (_DREAM_DEFAULTS | _PLAYFUL_DEFAULTS | _AMBIENT_DEFAULTS):legacy['effects'].pop(field)
         self.assertFalse(Pipeline.from_dict(legacy).duet.enabled)
         for change in ({'key':True},{'scale':[]},{'density':float('nan')},{'output_db':0},
                        {'enabled':1},{'instrument':'unknown'},{'seed':-1}):
