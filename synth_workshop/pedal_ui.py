@@ -11,7 +11,9 @@ class RotaryDial:
     the supplied default. Programmatic variable changes only redraw the dial.
     Wheel events bubble to the page so scrolling never changes the sound.
     """
-    def __init__(self, parent, label, detail, variable, low, high, default, command, colors, formatter):
+    def __init__(self, parent, label, detail, variable, low, high, default, command, colors, formatter, *, compact=False):
+        self.compact=compact
+        self.paint_background=None
         self.variable, self.low, self.high = variable, low, high
         self.default, self.command, self.formatter = default, command, formatter
         self.label, self.detail, self.colors = label, detail, colors
@@ -19,7 +21,7 @@ class RotaryDial:
         self._changed_at = -100.
         self._animation_visible = False
         self._drag_y = self._drag_value = None
-        self.canvas = tk.Canvas(parent, width=150, height=154, highlightthickness=0,
+        self.canvas = tk.Canvas(parent, width=150, height=108 if compact else 154, highlightthickness=0,
                                 takefocus=1, cursor='hand2', name=label.lower())
         self.canvas.bind('<Button-1>', self._press)
         self.canvas.bind('<B1-Motion>', self._drag)
@@ -153,15 +155,19 @@ class RotaryDial:
             c.create_text(center, 102, text=self.formatter(value), fill=colors['accent'], font=('Consolas', 11, 'bold'))
             c.create_text(center, 122, text=self.label.upper(), fill=colors['text'], font=('Segoe UI Semibold', 11))
             c.create_text(center, 141, text=self.detail, fill=colors['muted'], font=('Segoe UI', 8))
+            if self.compact:c.scale('all',center,0,.82,.70)
+            if self.paint_background:self.paint_background(c)
         except tk.TclError:
             pass  # A pending variable trace can run while the window is closing.
 
 
 class PedalSwitch:
     """A metal bezel and LED around a real focusable, named Tk button."""
-    def __init__(self, parent, text, command, colors, *, primary=False, width=170):
+    def __init__(self, parent, text, command, colors, *, primary=False, width=170, compact=False):
+        self.compact=compact
+        self.paint_background=None
         self.colors, self.primary, self.active = colors, primary, False
-        self.canvas = tk.Canvas(parent, width=width, height=92 if primary else 74, highlightthickness=0)
+        self.canvas = tk.Canvas(parent, width=width, height=54 if compact else 92 if primary else 74, highlightthickness=0)
         self.button = tk.Button(self.canvas, text=text, command=command, takefocus=True,
                                 relief='flat', borderwidth=0, cursor='hand2',
                                 font=('Segoe UI Semibold', 15 if primary else 10), wraplength=width-28)
@@ -188,7 +194,7 @@ class PedalSwitch:
         try:
             c, colors = self.canvas, self.colors
             width = max(120, c.winfo_width())
-            height = 92 if self.primary else 74
+            height = 54 if self.compact else 92 if self.primary else 74
             c.configure(background=colors['panel'])
             c.delete('bezel')
             c.create_rectangle(6, 9, width-6, height-7, fill=colors['inset'], outline=colors['border'], width=2, tags='bezel')
@@ -197,12 +203,14 @@ class PedalSwitch:
             led = colors['accent'] if self.active or self.primary else colors['inset']
             c.create_oval(width/2-3, height-8, width/2+3, height-2, fill=led, outline=colors['border'], tags='bezel')
             c.tag_lower('bezel')
-            c.coords(self._window, width/2, 39 if self.primary else 31)
+            c.coords(self._window, width/2, 23 if self.compact else 39 if self.primary else 31)
+            if self.compact:c.itemconfigure(self._window,height=27)
             c.itemconfigure(self._window, width=width-30)
             background = colors['accent'] if self.primary else colors['hover']
             foreground = colors['inset'] if self.primary else colors['text']
             self.button.configure(bg=background, fg=foreground, activebackground=colors['text'],
                                   activeforeground=colors['inset'], disabledforeground=colors['muted'],
                                   highlightbackground=colors['border'], highlightcolor=colors['accent'], highlightthickness=1)
+            if self.paint_background:self.paint_background(c)
         except tk.TclError:
             pass

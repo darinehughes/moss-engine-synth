@@ -50,7 +50,7 @@ class EffectsPanel:
         self.values = {name: tk.DoubleVar(root, getattr(defaults, name)) for name, *_ in ROWS}
         self.motion=tk.BooleanVar(root,True)
         self.meter_text=tk.StringVar(root,'Live gain reduction: 0.0 dB')
-        self.labels = {};self.dials={};self.switches={};self.boxes=[]
+        self.labels = {};self.dials={};self.switches={};self.boxes=[];self.art_surfaces={}
         self._wet_memory=[dict(values) for values in WET_DEFAULTS]
 
     def build(self, parent, row=3):
@@ -80,6 +80,24 @@ class EffectsPanel:
         ttk.Label(frame,text="Signal order: Pressure Cooker > Moss Fuzz > Bram's Breakfast > Moss Twins > Night Lens Radio > Great Bloodclatt > Seven Crumbs > Free Willies > Space / Delay / Atmosphere / Cathedral / Lanterns. Each footswitch bypasses its wet amount. The rack switch bypasses all FX. Save Sound keeps the entire setup.",style='Hint.TLabel',wraplength=860).grid(row=5+(len(GROUPS)-5+1)//2,column=0,columnspan=2,sticky='w',pady=(8,0))
         self.loading = False
         self.update_labels()
+
+    def set_theme(self,colors):
+        from .fx_pedal import BRANDS
+        contrast=colors['bg']=='#000000'
+        def recolor(widget,finish,ink):
+            if widget.winfo_class()=='Frame':widget.configure(bg=finish)
+            elif widget.winfo_class()=='Label':widget.configure(bg=finish,fg=ink)
+            for child in widget.winfo_children():recolor(child,finish,ink)
+        for index,box in enumerate(self.boxes):
+            finish,accent=BRANDS[index][2:4]
+            if contrast:finish,accent='#000000','#ffe66d'
+            palette=dict(bg=finish,panel=finish,inset='#000000' if contrast else '#101b1b',
+                         hover='#222222' if contrast else '#46544e',border='#ffffff' if contrast else '#82928a',
+                         accent=accent,text='#ffffff' if contrast else '#fff5de',muted='#ffffff' if contrast else '#d2d7c8')
+            recolor(box,finish,palette['text'])
+            self.art_surfaces[index].set_contrast(contrast)
+            for field in BRANDS[index][4]:self.dials[field].set_theme(palette)
+            self.switches[index].set_theme(palette)
 
     def compressor_recipe(self,name):
         self.apply(replace(self.current(),enabled=True,**COMP_RECIPES[name]))

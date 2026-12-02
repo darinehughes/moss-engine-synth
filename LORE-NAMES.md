@@ -75,3 +75,11 @@ Free Willies, Broken Choir, Voyager, Mamalosa and Night Lens provide the names
 for the new instrument collection. The musical roles (drawbars, electric tines,
 bowed rigging, brassworks and pulse gardens) are original MESI wordplay. Sources
 remain the existing lore and Loafian Bible references; no new canon is asserted.
+
+## Illustrated Pedalworks (0.48.0)
+
+The twelve enclosure artworks reinterpret the existing pedal motifs as original
+woodcut / enamel illustrations: horned Moss, hearth bread, ocean creatures, a
+submerged arch, dreamlike kitchen steam, forest arches, a cosmic lens, creation
+fire, crumbs and a wandering coastal path. These are musical metaphors, not new
+game canon. Art hashes, exact prompts and reference links: art/pedals/provenance.json.

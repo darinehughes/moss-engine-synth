@@ -13,11 +13,11 @@ the game's worlds, saves or assets.
 
 **[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.30.0](MIDI-LANTERN-0.30.0.md)**
 
-Current development: [Six new instruments and twelve performances, 0.47.0](INSTRUMENTS-0.47.0.md).
-Choose **New instruments** for electric tines, drawbar organ, vowel choir, bowed
-strings, brass and a moving pulse synth. There are now 13 instrument families
-and 72 complete performances; all previous sounds are preserved.
-Basic opens directly on your preset browser and twelve compact effects pedals.
+Current development: [Illustrated Pantheon Pedalworks, 0.48.0](ILLUSTRATED-PEDALS-0.48.0.md).
+All twelve pedals now have original Pantheon / Loafian enclosure illustrations,
+raised controls and engraved names in Basic and the full rack. High contrast
+keeps a plain, clear control surface. All 72 performances and 13 instruments
+retain their sound. [Explore the expanded instruments](INSTRUMENTS-0.47.0.md).
 Presets stay visible while you scroll; choose a collection to narrow the list.
 Save/load sound is always at the top, and deeper controls remain in Advanced.
 Startup fix **0.43.1** always opens in Basic with safe keys enabled, including after using Advanced.

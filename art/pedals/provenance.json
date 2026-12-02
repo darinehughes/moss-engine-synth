@@ -1,0 +1,94 @@
+{
+  "generator": "Built-in image_gen",
+  "reference": "Original Pantheon and Loafian motifs; boutique illustrated pedal design reference only",
+  "design_references": [
+    "https://www.walrusaudio.com/products/julianna-deluxe-chorus-vibrato",
+    "https://www.walrusaudio.com/products/slo-multi-texture-reverb"
+  ],
+  "assets": [
+    {
+      "index": 0,
+      "name": "moss-fuzz",
+      "prompt": "Use case: illustration-story. Asset: original portrait artwork printed across a boutique music effects pedal enclosure, NOT a photograph or mockup of a pedal. 2:3 portrait full bleed. Subject: Moss, a kindly enormous teal-green bear-like creature with round ears, two short ivory horns, cream muzzle and chest, dark nose, lush velvety fur and a soft mossy back, resting among curling fern fronds and tiny glowing gold mushrooms. Pantheon woodland folklore. Style: exquisite hand-inked woodcut / limited-color screenprint, flowing Art Nouveau botanical linework, intricate fine cream-gold hatching, dark petrol green and forest green, warm ivory highlights. Character occupies the central middle third (roughly y=36-67%), recognizable at small scale, plants flow to edges. Upper 30 percent is mostly quiet dark evergreen enamel with faint fern linework for real knobs to be overlaid later; bottom 25 percent quiet dark evergreen with sparse gold speckles for title and footswitch later. Cohesive premium printed enamel art, beautiful tactile ink grain, subtle aged gold filigree border inset 4 percent. Flat straight-on artwork only, no perspective, no knobs, no controls, no screws, no footswitch, no lettering, no logos, no watermark. Do not imitate an existing manufacturer's artwork.",
+      "sha256": "e5a56bda1cb21fe51b012283b9ade5c74bcee405e801a88d3a8374557b45d333",
+      "file": "moss-fuzz.png"
+    },
+    {
+      "index": 1,
+      "name": "brams-breakfast",
+      "prompt": "Use case: illustration-story. Asset: original portrait 2:3 full-bleed illustration printed on a boutique music-effects pedal, NOT a product photo or mockup. Exquisite hand-inked woodcut / limited-color screenprint, Art Nouveau flowing linework, intricate fine cream-gold hatching, tactile fine ink grain on dark enamel. Premium Pantheon / Loafian folklore series. Hero subject around y=36-67%, readable small. Upper 30% mostly quiet dark color with faint peripheral filigree for real knobs later; bottom 25% quiet dark color for real title and footswitch later. Elegant filigree border inset 4%. Flat straight-on artwork ONLY: no knobs, switches, screws, perspective, lettering, logos, watermark. Original composition, do not copy manufacturer artwork. Subject: a golden freshly baked round loaf, a small copper skillet, a swirl of steam and wheat stalks arranged as a cozy Loafian hearth still life, a little butter melting in amber light. Radiating rhythmic curling steam like sunrise. Deep burnt-umber and cinnamon enamel, butter-gold and ivory inks, terracotta accents.",
+      "sha256": "7bb33e95855a4380d5f565a07bfda2aaa3ed273cfce7ab6627015756d18ae04e",
+      "file": "brams-breakfast.png"
+    },
+    {
+      "index": 2,
+      "name": "anglers-delay",
+      "prompt": "Use case: illustration-story. Asset: original portrait 2:3 full-bleed illustration printed on a boutique music-effects pedal, NOT a product photo or mockup. Exquisite hand-inked woodcut / limited-color screenprint, Art Nouveau flowing linework, intricate fine cream-gold hatching, tactile fine ink grain on dark enamel. Premium Pantheon / Loafian folklore series. Hero subject around y=36-67%, readable small. Upper 30% mostly quiet dark color with faint peripheral filigree for real knobs later; bottom 25% quiet dark color for real title and footswitch later. Elegant filigree border inset 4%. Flat straight-on artwork ONLY: no knobs, switches, screws, perspective, lettering, logos, watermark. Original composition, do not copy manufacturer artwork. Subject: a graceful fantastical deep-sea anglerfish in side profile, intricate fins and scales, a long curling luminous lure, concentric trailing rings of light and kelp implying echoes through water. Friendly mysterious creature, not horror. Deep midnight teal enamel, luminous pale turquoise and warm ivory, tiny golden lure. Hero fish in central band.",
+      "sha256": "92b560f7e7ea8d6ad87c0d2bc5b122252931feed6ad7813ead6dcd2b2e9f6d2b",
+      "file": "anglers-delay.png"
+    },
+    {
+      "index": 3,
+      "name": "drowned-horizon",
+      "prompt": "Use case: illustration-story. Asset: original portrait 2:3 full-bleed illustration printed on a boutique music-effects pedal, NOT a product photo or mockup. Exquisite hand-inked woodcut / limited-color screenprint, Art Nouveau flowing linework, intricate fine cream-gold hatching, tactile fine ink grain on dark enamel. Premium Pantheon / Loafian folklore series. Hero subject around y=36-67%, readable small. Upper 30% mostly quiet dark color with faint peripheral filigree for real knobs later; bottom 25% quiet dark color for real title and footswitch later. Elegant filigree border inset 4%. Flat straight-on artwork ONLY: no knobs, switches, screws, perspective, lettering, logos, watermark. Original composition, do not copy manufacturer artwork. Subject: a small ancient sailboat silhouetted far above a submerged circular stone arch, layered ocean wave contours and a low distant island horizon, stars mirrored in water; dreamlike underwater depth. Indigo-black and deep plum enamel, pale lavender and silver-blue ink, restrained gold stars. The open arch and sea currents center the composition.",
+      "sha256": "c47b0b2f736cd14712be0cdf8acec1df9027b692e280e7d8f1b8430dc4c07891",
+      "file": "drowned-horizon.png"
+    },
+    {
+      "index": 4,
+      "name": "pressure-cooker",
+      "prompt": "Use case: illustration-story. Asset: original portrait 2:3 full-bleed illustration printed on a boutique music-effects pedal, NOT a product photo or mockup. Exquisite hand-inked woodcut / limited-color screenprint, Art Nouveau flowing linework, intricate fine cream-gold hatching, tactile fine ink grain on dark enamel. Premium Pantheon / Loafian folklore series. Hero subject around y=36-67%, readable small. Upper 30% mostly quiet dark color with faint peripheral filigree for real knobs later; bottom 25% quiet dark color for real title and footswitch later. Elegant filigree border inset 4%. Flat straight-on artwork ONLY: no knobs, switches, screws, perspective, lettering, logos, watermark. Original composition, do not copy manufacturer artwork. Subject: an ornate copper pressure cooker with a round lid and little pressure gauge, warm gold steam curling upward into a mysterious swirling starry nebula, Loafian kitchen alchemy / primordial dream before names. Do not personify a deity. Deep oxblood burgundy enamel, copper and cream-gold inks, tiny rose highlights. Central pot, graceful steam, cozy rather than industrial.",
+      "sha256": "bd34337ed653b579837da0f966964ff62ad193fd1f8dd4696b1ca44b6ef43086",
+      "file": "pressure-cooker.png"
+    },
+    {
+      "index": 5,
+      "name": "moss-twins",
+      "prompt": "Use case: illustration-story. Asset: original portrait 2:3 full-bleed illustration printed on a boutique music-effects pedal, NOT a product photo or mockup. Exquisite hand-inked woodcut / limited-color screenprint, Art Nouveau flowing linework, intricate fine cream-gold hatching, tactile fine ink grain on dark enamel. Premium Pantheon / Loafian folklore series. Hero subject around y=36-67%, readable small. Upper 30% mostly quiet dark color with faint peripheral filigree for real knobs later; bottom 25% quiet dark color for real title and footswitch later. Elegant filigree border inset 4%. Flat straight-on artwork ONLY: no knobs, switches, screws, perspective, lettering, logos, watermark. Original composition, do not copy manufacturer artwork. Subject: TWO kindly teal-green bear-like Moss creatures nestled cheek to cheek in a mirrored crescent of curling fern fronds, each with round ears, two short ivory horns, cream muzzle, dark nose, velvety fur and a mossy back. One slightly darker sea-green, the other sage-green, paired flowing lines suggest a doubled voice. Dark emerald and petrol enamel, mint and warm ivory inks, fine gold highlights. Clearly two distinct gentle faces.",
+      "sha256": "44fdd46fef992a44b63cb4abeb44931ea8144cdc5416faafa3b947ff03241e92",
+      "file": "moss-twins.png"
+    },
+    {
+      "index": 6,
+      "name": "night-lens-radio",
+      "prompt": "Use case: illustration-story. Asset: original portrait 2:3 full-bleed illustration printed on a boutique music-effects pedal, NOT a product photo or mockup. Exquisite hand-inked woodcut / limited-color screenprint, Art Nouveau flowing linework, intricate fine cream-gold hatching, tactile fine ink grain on dark enamel. Premium Pantheon / Loafian folklore series. Hero subject around y=36-67%, readable small. Upper 30% mostly quiet dark color with faint peripheral filigree for real knobs later; bottom 25% quiet dark color for real title and footswitch later. Elegant filigree border inset 4%. Flat straight-on artwork ONLY: no knobs, switches, screws, perspective, lettering, logos, watermark. Original composition, do not copy manufacturer artwork. Subject: a surreal circular astronomical lens with a crescent moon floating within it, surrounded by fine concentric orbital rings and radiating radio-wave lines, three small diagonal cuts in the brass rim, a small star field like a secret cosmic receiver. Pantheon Night Lens visual metaphor. Deep aubergine and black-plum enamel, dusty magenta and pale lavender ink, restrained brass-gold. No numerals or lettering. Lens is the central focal point, not an actual radio gadget.",
+      "sha256": "e5b6fd535bdcbceb1e84e1ba707f275e20d4bf5d2f02c24b2a96b480bdeede48",
+      "file": "night-lens-radio.png"
+    },
+    {
+      "index": 7,
+      "name": "moss-cathedral",
+      "prompt": "Use case: illustration-story. Asset: original portrait 2:3 full-bleed illustration printed on a boutique music-effects pedal, NOT a product photo or mockup. Exquisite hand-inked woodcut / limited-color screenprint, Art Nouveau flowing linework, intricate fine cream-gold hatching, tactile fine ink grain on dark enamel. Premium Pantheon / Loafian folklore series. Hero subject around y=36-67%, readable small. Upper 30% mostly quiet dark color with faint peripheral filigree for real knobs later; bottom 25% quiet dark color for real title and footswitch later. Elegant filigree border inset 4%. Flat straight-on artwork ONLY: no knobs, switches, screws, perspective, lettering, logos, watermark. Original composition, do not copy manufacturer artwork. Subject: a cathedral-like arch formed entirely from ancient twisting tree trunks and soft moss, tiny ferns climbing the pillars, a luminous empty forest clearing within the arch, a small distant crescent and drifting firefly lights. A sanctuary of trees, no religious iconography. Deep blue-green and shadow pine enamel, sage and ivory ink, warm gold scattered lights. Graceful symmetrical woodland geometry centered in the middle band.",
+      "sha256": "6500143524e0d1dc6162d5be3b9aa91cb449aa01c85c764dd5cf35a3f6dbb0e6",
+      "file": "moss-cathedral.png"
+    },
+    {
+      "index": 8,
+      "name": "anglers-lanterns",
+      "prompt": "Use case: illustration-story. Asset: original portrait 2:3 full-bleed illustration printed on a boutique music-effects pedal, NOT a product photo or mockup. Exquisite hand-inked woodcut / limited-color screenprint, Art Nouveau flowing linework, intricate fine cream-gold hatching, tactile fine ink grain on dark enamel. Premium Pantheon / Loafian folklore series. Hero subject around y=36-67%, readable small. Upper 30% mostly quiet dark color with faint peripheral filigree for real knobs later; bottom 25% quiet dark color for real title and footswitch later. Elegant filigree border inset 4%. Flat straight-on artwork ONLY: no knobs, switches, screws, perspective, lettering, logos, watermark. Original composition, do not copy manufacturer artwork. Subject: three delicate bioluminescent jellyfish like hanging glass lanterns, translucent bell rims etched in pale blue, long flowing threadlike tendrils curling as delayed echoes, little gold light clusters within. Loafian deep ocean choir-bell imagery, spacious underwater darkness and gentle currents. Midnight navy enamel with cyan, icy blue and muted gold. Largest lantern in center, smaller ones distant on either side.",
+      "sha256": "5d1344c44cb4ce68406af8f646672e6ead14af274f0c974e37eebe1df0aadd17",
+      "file": "anglers-lanterns.png"
+    },
+    {
+      "index": 9,
+      "name": "great-bloodclatt",
+      "prompt": "Use case: illustration-story. Asset: original portrait 2:3 full-bleed illustration printed on a boutique music-effects pedal, NOT a product photo or mockup. Exquisite hand-inked woodcut / limited-color screenprint, Art Nouveau flowing linework, intricate fine cream-gold hatching, tactile fine ink grain on dark enamel. Premium Pantheon / Loafian folklore series. Hero subject around y=36-67%, readable small. Upper 30% mostly quiet dark color with faint peripheral filigree for real knobs later; bottom 25% quiet dark color for real title and footswitch later. Elegant filigree border inset 4%. Flat straight-on artwork ONLY: no knobs, switches, screws, perspective, lettering, logos, watermark. Original composition, do not copy manufacturer artwork. Subject: a fantastical volcanic crown rising from folded rocky waves, glowing molten lines ripple and fold into a wild spiral of creation, radiant sparks like seeds forming constellations. Loafian cosmic disorder as a musical metaphor, no gore or blood. Deep dark terracotta / charred mahogany enamel, ember orange, warm ivory and metallic gold etched lines. Strong compact central volcano silhouette and flowing energy.",
+      "sha256": "0cc2c6282875125538249abf088e82dfa626b96bcf0034899e16a8e9abe48b6e",
+      "file": "great-bloodclatt.png"
+    },
+    {
+      "index": 10,
+      "name": "seven-crumbs",
+      "prompt": "Use case: illustration-story. Asset: original portrait 2:3 full-bleed illustration printed on a boutique music-effects pedal, NOT a product photo or mockup. Exquisite hand-inked woodcut / limited-color screenprint, Art Nouveau flowing linework, intricate fine cream-gold hatching, tactile fine ink grain on dark enamel. Premium Pantheon / Loafian folklore series. Hero subject around y=36-67%, readable small. Upper 30% mostly quiet dark color with faint peripheral filigree for real knobs later; bottom 25% quiet dark color for real title and footswitch later. Elegant filigree border inset 4%. Flat straight-on artwork ONLY: no knobs, switches, screws, perspective, lettering, logos, watermark. Original composition, do not copy manufacturer artwork. Subject: a rustic round loaf broken open on an ornate wooden table, with seven prominent luminous bread crumbs floating in a small playful constellation above the loaf, wheat ears curling around the scene, the warmth of a Loafian shared table. No people. Dark espresso and toasted ochre enamel, golden crust and warm ivory ink, rich fine bread texture. Exactly seven large floating crumbs, tiny background grain not counted.",
+      "sha256": "18b7cade9b38d42747ff447380a41bcaeb15f9312dba281bdf65982d1568889f",
+      "file": "seven-crumbs.png"
+    },
+    {
+      "index": 11,
+      "name": "free-willies",
+      "prompt": "Use case: illustration-story. Asset: original portrait 2:3 full-bleed illustration printed on a boutique music-effects pedal, NOT a product photo or mockup. Exquisite hand-inked woodcut / limited-color screenprint, Art Nouveau flowing linework, intricate fine cream-gold hatching, tactile fine ink grain on dark enamel. Premium Pantheon / Loafian folklore series. Hero subject around y=36-67%, readable small. Upper 30% mostly quiet dark color with faint peripheral filigree for real knobs later; bottom 25% quiet dark color for real title and footswitch later. Elegant filigree border inset 4%. Flat straight-on artwork ONLY: no knobs, switches, screws, perspective, lettering, logos, watermark. Original composition, do not copy manufacturer artwork. Subject: a winding luminous footpath branching through rolling ocean-side hills, a tiny wooden gate standing open, swallows sweeping in opposite directions and wild grasses bending in the sea breeze. The Loafian spirit of independent wandering, no literal character named Willie. Dark ocean-teal enamel, mint turquoise and pale ivory lines, small sun-gold horizon. Central sweeping landscape conveys left-right movement and freedom.",
+      "sha256": "adad98217bab77cacdcd978bdf3583c0c4fa66f4de384c62f94cbbc48412cad1",
+      "file": "free-willies.png"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.47.0
+MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.48.0
 Powered by MOSS!
 
 Return your audio system to its NORMAL listening level before playing.
@@ -161,3 +161,10 @@ Choose New instruments in the collection menu for twelve performances built
 on electric tines, organ, choir, bowed strings, brass and moving pulse. The
 companion can use them too. Hold a key to hear the sustained voices open.
 See WHAT IS NEW.md. All sixty earlier performances remain unchanged.
+
+ILLUSTRATED PEDALWORKS
+
+All twelve pedals now have original Pantheon / Loafian enclosure artwork,
+engraved names and raised controls. Basic and All pedal controls share the
+same artwork and settings. High contrast hides illustrations for clarity.
+The new skin does not change your sounds.

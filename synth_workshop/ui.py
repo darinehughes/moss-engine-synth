@@ -716,6 +716,7 @@ class Workshop:
         self.keyboard.configure(bg=colors['panel'],highlightbackground=colors['border'],highlightcolor=colors['accent'])
         if hasattr(self,'performance_label'):self.performance_label.configure(bg=colors['panel'],fg=colors['text'],font=('Segoe UI',round(9*factor)))
         if hasattr(self,'playroom') and hasattr(self.playroom,'frame'):self.playroom.set_theme(colors)
+        self.effects.set_theme(colors)
         self.viewport.configure(bg=colors['bg'])
         self.editor_canvas.configure(bg=colors['bg'])
         self.pedal_lcd.configure(bg=colors['inset'])

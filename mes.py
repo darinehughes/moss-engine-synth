@@ -44,6 +44,9 @@ def main():
                 art.verify()
         for instrument in INSTRUMENTS:
             factory(instrument)
+        from synth_workshop.pedal_art import FILES
+        for name in FILES:
+            with Image.open(root/'art/pedals'/(name+'.png')) as art:art.verify()
         from synth_workshop import __version__
         from synth_workshop.factory_sounds import factory_sounds
         from synth_workshop.pattern_library import factory_patterns
@@ -59,7 +62,7 @@ def main():
                           'windows_playback_available': importlib.util.find_spec('winsound') is not None,
                           'factory_presets': len(INSTRUMENTS), 'factory_sounds': len(factory_sounds()),
                           'sequence_patterns':len(factory_patterns()),'sequence_meters':list(METERS),'scrolling_pedalboard':True,'compressor':True,'drum_machine':True,'drum_voices':7,'drum_patterns':13,'percussion_kits':7,'organic_percussion':True,'keyboard_scale_guide':True,'basic_safe_keys':True,'front_pedalboard':True,'loafian_presets':12,'loafian_pedals':3,'midi_key_feedback':True,'midi_pitch_bend':True,'pitch_bend_semitones':2,'opening_presets':8,'far_out_presets':6,'character_presets':9,'complete_opening_presets':72,'new_instrument_presets':12,'expanded_instruments':6,
-                          'art_files_verified': 6, 'guided_start': True, 'first_song_walkthrough': True, 'dream_soundscapes': 4, 'soundscape_choices': 12, 'ambient_presets': 4, 'ambient_pedals': 2, 'knob_animation': True, 'reverse_trails': True, 'octave_prism': True, 'playroom': True, 'graphical_song_timeline': True, 'non_destructive_trims': True, 'clip_repeats': True,
+                          'art_files_verified': 18,'illustrated_pedals':12, 'guided_start': True, 'first_song_walkthrough': True, 'dream_soundscapes': 4, 'soundscape_choices': 12, 'ambient_presets': 4, 'ambient_pedals': 2, 'knob_animation': True, 'reverse_trails': True, 'octave_prism': True, 'playroom': True, 'graphical_song_timeline': True, 'non_destructive_trims': True, 'clip_repeats': True,
                             'song_timeline_format': 2, 'moments_browser': True, 'song_sketch': True, 'song_sketch_max_seconds': 600,
                             'soundscape_journey': True, 'journey_preserves_echo_rhythm': True, 'named_song_projects': True,
                             'held_space': True, 'held_space_performance_only': True, 'midi_lantern_pedal': True, 'song_backup_export': True,

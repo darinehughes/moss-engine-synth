@@ -2,21 +2,22 @@
 import tkinter as tk
 from tkinter import ttk
 from .pedal_ui import RotaryDial, PedalSwitch
+from .pedal_art import PedalArt, titles
 
 BRANDS=(
-    ('Moss Fuzz','FUZZ / GROW SOME GRIT','#264931','#e2da8b',('fuzz_drive','fuzz_mix'),('Drive','Mix')),
-    ("Bram's Breakfast",'TREMOLO / CHOP & PULSE','#654125','#ffd59b',('tremolo_hz','tremolo_depth'),('Rate','Depth')),
-    ("Angler's Delay",'STEREO DELAY / CAST AN ECHO','#174451','#83e5dd',('delay_ms','delay'),('Time','Mix')),
-    ('Drowned Horizon','REVERB / DRIFT INTO THE DEEP','#35324e','#c5baf3',('decay_seconds','reverb'),('Decay','Depth')),
-    ("Mamajuloosa's Pressure Cooker",'STEREO COMPRESSOR / THE DREAM BEFORE NAMES','#59302f','#f1ca89',('comp_threshold_db','comp_ratio'),('Threshold','Ratio')),
+    ('Moss Fuzz','FUZZ / GROW SOME GRIT','#07251c','#e2da8b',('fuzz_drive','fuzz_mix'),('Drive','Mix')),
+    ("Bram's Breakfast",'TREMOLO / CHOP & PULSE','#2b130a','#ffd59b',('tremolo_hz','tremolo_depth'),('Rate','Depth')),
+    ("Angler's Delay",'STEREO DELAY / CAST AN ECHO','#032b30','#83e5dd',('delay_ms','delay'),('Time','Mix')),
+    ('Drowned Horizon','REVERB / DRIFT INTO THE DEEP','#100e28','#c5baf3',('decay_seconds','reverb'),('Decay','Depth')),
+    ("Mamajuloosa's Pressure Cooker",'STEREO COMPRESSOR / THE DREAM BEFORE NAMES','#310608','#f1ca89',('comp_threshold_db','comp_ratio'),('Threshold','Ratio')),
 )
-BRANDS += (('Moss Twins','CHORUS / TWO MOSSES ARE BETTER','#244b47','#b8f1c9',('chorus_hz','chorus_mix'),('Sway','Double')),
-           ('Night Lens Radio','RING MOD / TUNE THE STRANGE','#443059','#edb8ef',('ring_hz','ring_mix'),('Tune','Strange')))
-BRANDS += (('Moss Cathedral','REVERB / ROOM FOR A DREAM','#2c4541','#cbe9af',('cathedral_seconds','cathedral_mix'),('Length','Dream')),
-           ("Angler's Lanterns",'DISTANT ECHOES / LIGHT THE DEEP','#263e59','#a8def3',('lantern_ms','lantern_mix'),('Spacing','Glow')))
-BRANDS += (('Great Bloodclatt','WAVEFOLDER / GLORIOUS DISORDER','#643429','#ffd596',('fold_drive','fold_mix'),('Fold','Mix')),
-           ('Seven Crumbs','BITCRUSHER / BREAD BEFORE RULES','#645034','#f9dfa3',('crumb_bits','crumb_mix'),('Bits','Crumbs')),
-           ('Free Willies','AUTO PAN / LET IT WANDER','#265460','#95eee0',('willies_hz','willies_mix'),('Rate','Wander')))
+BRANDS += (('Moss Twins','CHORUS / TWO MOSSES ARE BETTER','#082e27','#b8f1c9',('chorus_hz','chorus_mix'),('Sway','Double')),
+           ('Night Lens Radio','RING MOD / TUNE THE STRANGE','#1e0b20','#edb8ef',('ring_hz','ring_mix'),('Tune','Strange')))
+BRANDS += (('Moss Cathedral','REVERB / ROOM FOR A DREAM','#08231f','#cbe9af',('cathedral_seconds','cathedral_mix'),('Length','Dream')),
+           ("Angler's Lanterns",'DISTANT ECHOES / LIGHT THE DEEP','#031727','#a8def3',('lantern_ms','lantern_mix'),('Spacing','Glow')))
+BRANDS += (('Great Bloodclatt','WAVEFOLDER / GLORIOUS DISORDER','#2d0c05','#ffd596',('fold_drive','fold_mix'),('Fold','Mix')),
+           ('Seven Crumbs','BITCRUSHER / BREAD BEFORE RULES','#251606','#f9dfa3',('crumb_bits','crumb_mix'),('Bits','Crumbs')),
+           ('Free Willies','AUTO PAN / LET IT WANDER','#062c2e','#95eee0',('willies_hz','willies_mix'),('Rate','Wander')))
 WET_FIELDS=(('fuzz_mix',),('tremolo_depth',),('delay',),('reverb','bloom','drift','mist','reverse','prism'),('comp_mix',))
 WET_DEFAULTS=({'fuzz_mix':.45},{'tremolo_depth':.55},{'delay':.2},{'reverb':.3,'bloom':0.,'drift':0.,'mist':0.,'reverse':0.,'prism':0.},{'comp_mix':1.})
 
@@ -52,19 +53,24 @@ def build_box(panel,parent,index,rows):
     box.grid(row=2 if index==4 else 5+(index-5)//2 if index>=5 else 3+index//2,column=0 if index==4 else (index-5)%2 if index>=5 else index%2,
              columnspan=2 if index==4 else 1,sticky='nsew',padx=6,pady=8)
     box.columnconfigure(0,weight=1)
-    heading=tk.Canvas(box,height=65,width=350,bg=finish,highlightthickness=0)
-    heading.grid(row=0,column=0,sticky='ew')
-    def draw(event=None):
-        from .atlas_skin import nameplate
-        nameplate(heading,title,subtitle,finish,accent)
-    heading.bind('<Configure>',draw);draw()
-    knobs=tk.Frame(box,bg=finish);knobs.grid(row=1,column=0,sticky='ew')
+    face=tk.Frame(box,bg=finish)
+    face.grid(row=0,column=0,sticky='ew')
+    face.columnconfigure(0,weight=1)
+    art=PedalArt(index,finish,accent,total=306)
+    panel.art_surfaces[index]=art
+    hero=art.panel(face,108,150,width=350)
+    hero.grid(row=1,column=0,sticky='ew')
+    printed_title,printed_type=titles(index,title,subtitle)
+    heading=art.panel(face,258,48,title=printed_title,subtitle=printed_type,width=350)
+    heading.grid(row=2,column=0,sticky='ew')
+    knobs=tk.Frame(face,bg=finish);knobs.grid(row=0,column=0,sticky='ew')
     lookup={row[0]:row for row in rows}
     for col,(name,label) in enumerate(zip(primary,knob_names)):
         _,detail,low,high=lookup[name];knobs.columnconfigure(col,weight=1)
         dial=RotaryDial(knobs,label,detail,panel.values[name],low,high,panel.values[name].get(),
-                        lambda value:panel.changed(),colors,lambda value,name=name:format_value(name,value))
+                        lambda value:panel.changed(),colors,lambda value,name=name:format_value(name,value),compact=True)
         dial.grid(row=0,column=col,sticky='ew');panel.dials[name]=dial
+        dial.paint_background=lambda c,col=col:art.paint(c,0,108,columns=2,column=col,shade=.8)
     controls=tk.Frame(box,bg=finish);controls.grid(row=2,column=0,sticky='ew',pady=6)
     controls.columnconfigure(1,weight=1)
     for row,(name,label,low,high) in enumerate(r for r in rows if r[0] not in primary):
