@@ -49,7 +49,7 @@ THEMES = {
                     accent='#dfbd7b', hover='#234051', border='#65747d', art='hearth-to-depths.png'),
 }
 NOTE_NAMES = ('C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B')
-KEYBOARD_OCTAVES = {'C3-C4': 48, 'C4-C5': 60, 'C5-C6': 72}
+KEYBOARD_OCTAVES = {'C2-C3': 36, 'C3-C4': 48, 'C4-C5': 60, 'C5-C6': 72, 'C6-C7': 84}
 
 
 def keyboard_base(label):
@@ -1414,8 +1414,10 @@ class Workshop:
         from .keyboard_guide import draw_keys,legend
         settings=self.live.duet_settings
         self._keyboard_harmony=(settings.key,settings.scale)
+        feedback=getattr(self,'midi_key_feedback',None)
+        active=feedback.notes(time.monotonic()) if feedback is not None else {note for channel,note in self.active_midi_notes}
         draw_keys(self.keyboard,keyboard_base(self.octave.get()),self.root_note,
-                  {note for channel,note in self.active_midi_notes},settings,note_name,locked=getattr(self,'basic_mode',False))
+                  active,settings,note_name,locked=getattr(self,'basic_mode',False))
         guide=getattr(self,'keyboard_guide_text',None)
         text=legend(settings,locked=getattr(self,'basic_mode',False))
         if guide is not None and guide.get()!=text:guide.set(text)
@@ -1553,7 +1555,10 @@ class Workshop:
         self._poll_keep()
         self.moments.poll()
         self.first_song.refresh()
-        if self.live.poll():
+        changed=self.live.poll()
+        feedback=getattr(self,'midi_key_feedback',None)
+        expired=feedback.advance(time.monotonic()) if feedback is not None else False
+        if changed or expired:
             self.draw_keyboard()
         if self.live.garden_drums_active:
             rhythm=self.live.runtime.duet.backing.rhythm
@@ -1624,7 +1629,7 @@ class Workshop:
         self._stop_preview()
         self.live.stop() if disconnect else self.live.silence()
         if getattr(self,'duet_panel',None) is not None:self.duet_panel.audition.set('Together')
-        self.active_midi_notes.clear()
+        self.midi_note({'reset':True})
         self.draw_keyboard()
         self._sync_pedal()
         if announce:
@@ -1643,14 +1648,13 @@ class Workshop:
         self._sync_pedal()
 
     def midi_note(self, event):
-        if event.get('reset'):
-            self.active_midi_notes.clear()
-            return
-        key = (event['channel'], event['note'])
-        if event['on']:
-            self.active_midi_notes.add(key)
-        else:
-            self.active_midi_notes.discard(key)
+        from .midi_key_feedback import MidiKeyFeedback,follow_base
+        if not hasattr(self,'midi_key_feedback'):
+            self.midi_key_feedback=MidiKeyFeedback(self.active_midi_notes)
+        self.midi_key_feedback.receive(event,time.monotonic())
+        if event.get('on'):
+            base=follow_base(event['note'],keyboard_base(self.octave.get()))
+            self.octave.set(next(label for label,value in KEYBOARD_OCTAVES.items() if value==base))
 
     def show_error(self, error):
         self.status.set('Could not complete that action: ' + str(error))
@@ -1678,7 +1682,7 @@ class Workshop:
                 action()
             except Exception:
                 self._log_error(*sys.exc_info())
-        self.active_midi_notes.clear()
+        self.midi_note({'reset':True})
         self.status.set('A UI error stopped playback. Try Play to reconnect, or close MES. Details: user_presets/diagnostics/mes-errors.log')
 
     def close(self):

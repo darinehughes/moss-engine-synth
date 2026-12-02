@@ -8,8 +8,8 @@ def scale_notes(settings):
 
 def legend(settings,locked=False):
     if locked:
-        return f'{KEYS[settings.key]} {settings.scale.lower()}  |  Safe keys ON: bright keys play; gray keys rest  |  Diamond = home'
-    return f'{KEYS[settings.key]} {settings.scale.lower()}  |  Bright = in key; gray = outside; diamond = home  |  Gold = selected / played'
+        return f'{KEYS[settings.key]} {settings.scale.lower()}  |  Safe keys ON: bright keys play; gray keys rest  |  Diamond = home; cyan = MIDI'
+    return f'{KEYS[settings.key]} {settings.scale.lower()}  |  Bright = in key; gray = outside; diamond = home  |  Gold = selected; cyan = MIDI'
 
 
 def draw_keys(canvas,base,selected,active,settings,note_name,locked=False):
@@ -18,11 +18,13 @@ def draw_keys(canvas,base,selected,active,settings,note_name,locked=False):
     allowed=scale_notes(settings)
     def key(note,left,right,bottom,black):
         fit=note%12 in allowed;home=note%12==settings.key
-        played=(note==selected or note in active) and (fit or not locked)
-        fill='#efc875' if played else ('#48644f' if fit else '#393e3c') if black else ('#d4e5bf' if fit else '#929895')
+        received=note in active and (fit or not locked)
+        played=(note==selected or received) and (fit or not locked)
+        fill='#65e4df' if received else '#efc875' if played else ('#48644f' if fit else '#393e3c') if black else ('#d4e5bf' if fit else '#929895')
         ink=('#263328' if played or not black else '#f3f1df') if fit or played else ('#b9bfbc' if black else '#39413c')
         tags=(f'note:{note}', 'in-scale' if fit else 'outside-scale')+ (('tonic',) if home else ())
-        canvas.create_rectangle(left,0,right,bottom,fill=fill,outline='#708277' if black else '#9dafa0',tags=tags)
+        if received:tags+=('midi-active',)
+        canvas.create_rectangle(left,0,right,bottom,fill=fill,outline='#ffffff' if received else '#708277' if black else '#9dafa0',width=2 if received else 1,tags=tags)
         center=(left+right)/2
         canvas.create_text(center,bottom-11,text=note_name(note),fill=ink,font=('Segoe UI',7 if black else 9),tags=tags)
         if fit:

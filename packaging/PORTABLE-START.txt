@@ -1,4 +1,4 @@
-MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.45.0
+MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.45.1
 Powered by MOSS!
 
 Return your audio system to its NORMAL listening level before playing.
@@ -143,3 +143,8 @@ Code: MIT. Pantheon artwork/branding: separate terms. See LICENSE, LICENSING.md
 and PANTHEON-ASSETS.md. Bundled runtime notices: THIRD-PARTY-NOTICES.txt.
 File checksums: FILES-SHA256.json. To remove MESI, back up your music and delete
 its extracted folder. The package makes no registry or audio-settings changes.
+
+MIDI KEY LIGHTS
+Notes from your controller light up cyan. Quick taps flash briefly; the piano
+follows the octave you play. Gold is the selected preview note. Lights show
+physical key presses, not the held sustain or generated backing part.

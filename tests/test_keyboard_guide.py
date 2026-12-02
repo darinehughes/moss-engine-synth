@@ -24,7 +24,7 @@ class KeyboardGuideTests(TestCase):
                 tags=call.kwargs['tags'];note=int(tags[0].split(':')[1])
                 self.assertEqual('in-scale' in tags,note%12 in scale_notes(settings))
                 self.assertEqual('tonic' in tags,note%12==settings.key)
-                if note==61:self.assertEqual(call.kwargs['fill'],'#efc875')
+                if note==61:self.assertEqual(call.kwargs['fill'],'#65e4df')
                 if note not in (60,61) and note%12 not in scale_notes(settings):
                     self.assertIn(call.kwargs['fill'],('#929895','#393e3c'))
             self.assertGreater(canvas.create_polygon.call_count,0)

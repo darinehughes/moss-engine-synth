@@ -210,7 +210,9 @@ class MidiRuntime:
             return self._preset_revision
 
     def _notify(self, kind, **values):
-        key = (kind, values.get('parameter'), values.get('channel'), values.get('note'))
+        # Retain both edges of a tap between UI polls, while still coalescing
+        # repeated edges and bounding the queue. Final edge stays last.
+        key = (kind, values.get('parameter'), values.get('channel'), values.get('note'), values.get('on'))
         with self._notice_lock:
             self._notices.pop(key, None)
             self._notices[key] = dict(type=kind, **values)
@@ -479,6 +481,7 @@ class MidiRuntime:
         self._notify('note', note=note, velocity=velocity, channel=channel, on=on)
 
     def _release_channel(self, channel, immediate=False):
+        self._notify('notes_cleared',channel=channel)
         self.duet.panic()
         for collection in (self._physical, self._sustained, self._latched):
             for key in tuple(collection):

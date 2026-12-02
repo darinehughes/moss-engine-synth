@@ -65,8 +65,9 @@ class RoutingTests(unittest.TestCase):
         runtime.submit_message(message(0x92, 60, 0))
         runtime.render(1)
         self.assertEqual(synth.events[-1], (1, 'off', 2, 60))
-        notice = next(n for n in runtime.poll_notifications() if n['type'] == 'note')
-        self.assertFalse(notice['on'])
+        notices = [n for n in runtime.poll_notifications() if n['type'] == 'note']
+        self.assertEqual([n['on'] for n in notices], [True, False])
+        self.assertEqual(notices[-1]['velocity'], 0)
 
     def test_channel_filter_and_preview_independent(self):
         runtime, synth = create()

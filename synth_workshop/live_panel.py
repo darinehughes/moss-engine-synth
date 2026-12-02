@@ -921,6 +921,9 @@ class LivePanel:
             elif kind == 'panic':
                 self.on_note({'reset': True})
                 changed = True
+            elif kind == 'notes_cleared':
+                self.on_note({'reset_channel':event['channel']})
+                changed=True
             elif kind == 'note':
                 if self.active:
                     self.on_note(event)

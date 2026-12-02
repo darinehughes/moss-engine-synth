@@ -177,3 +177,9 @@ retain their own licenses. See the [licensing overview](LICENSING.md).
 
 MESI imposes no additional attribution or royalty condition on your musical
 recordings. Rights in any external material you import remain separate.
+
+### MIDI key lights (0.45.1)
+
+Played MIDI notes light up cyan with a white edge; the selected preview note stays
+gold. Fast taps remain visible briefly. The piano follows the received octave
+without changing your sound or transposing your performance. Safe keys still apply.
