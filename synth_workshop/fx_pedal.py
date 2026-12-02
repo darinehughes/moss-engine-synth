@@ -14,6 +14,9 @@ BRANDS += (('Moss Twins','CHORUS / TWO MOSSES ARE BETTER','#244b47','#b8f1c9',('
            ('Night Lens Radio','RING MOD / TUNE THE STRANGE','#443059','#edb8ef',('ring_hz','ring_mix'),('Tune','Strange')))
 BRANDS += (('Moss Cathedral','REVERB / ROOM FOR A DREAM','#2c4541','#cbe9af',('cathedral_seconds','cathedral_mix'),('Length','Dream')),
            ("Angler's Lanterns",'DISTANT ECHOES / LIGHT THE DEEP','#263e59','#a8def3',('lantern_ms','lantern_mix'),('Spacing','Glow')))
+BRANDS += (('Great Bloodclatt','WAVEFOLDER / GLORIOUS DISORDER','#643429','#ffd596',('fold_drive','fold_mix'),('Fold','Mix')),
+           ('Seven Crumbs','BITCRUSHER / BREAD BEFORE RULES','#645034','#f9dfa3',('crumb_bits','crumb_mix'),('Bits','Crumbs')),
+           ('Free Willies','AUTO PAN / LET IT WANDER','#265460','#95eee0',('willies_hz','willies_mix'),('Rate','Wander')))
 WET_FIELDS=(('fuzz_mix',),('tremolo_depth',),('delay',),('reverb','bloom','drift','mist','reverse','prism'),('comp_mix',))
 WET_DEFAULTS=({'fuzz_mix':.45},{'tremolo_depth':.55},{'delay':.2},{'reverb':.3,'bloom':0.,'drift':0.,'mist':0.,'reverse':0.,'prism':0.},{'comp_mix':1.})
 
@@ -22,7 +25,13 @@ WET_DEFAULTS += ({'chorus_mix':.6},{'ring_mix':.35})
 WET_FIELDS += (('cathedral_mix',),('lantern_mix',))
 WET_DEFAULTS += ({'cathedral_mix':.7},{'lantern_mix':.65})
 
+WET_FIELDS += (('fold_mix',),('crumb_mix',),('willies_mix',))
+WET_DEFAULTS += ({'fold_mix':.5},{'crumb_mix':.6},{'willies_mix':.65})
+
+
 def format_value(name,value):
+    if name=='crumb_bits':return f'{value:.1f} bits'
+    if name=='willies_hz':return f'{value:.2f} Hz'
     if name=='comp_ratio':return f'{value:.1f}:1'
     if name in ('comp_attack_ms','comp_release_ms'):return f'{value:.1f} ms'
     if name in ('comp_threshold_db','comp_knee_db','comp_makeup_db'):return f'{value:.1f} dB'

@@ -17,9 +17,10 @@ class PerformancePanel:
         from .opening_collection import opening_presets
         from .far_out_presets import far_out_presets
         from .character_presets import character_presets
-        self.scenes = song_garden_presets() + character_presets() + opening_presets() + far_out_presets() + ambient_presets() + first_light_presets() + performance_scenes()
+        from .loafian_presets import loafian_presets
+        self.scenes = song_garden_presets() + loafian_presets() + character_presets() + opening_presets() + far_out_presets() + ambient_presets() + first_light_presets() + performance_scenes()
         self.collections = {
-            'All presets': self.scenes, 'Song Gardens': song_garden_presets(),
+            'All presets': self.scenes, 'Loafian Bible': loafian_presets(), 'Song Gardens': song_garden_presets(),
             'Character voices': character_presets(), 'Opening collection': opening_presets(),
             'Far out': far_out_presets(), 'Ambient': ambient_presets(),
             'First Light': first_light_presets(), 'Performances': performance_scenes(),

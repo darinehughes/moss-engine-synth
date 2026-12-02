@@ -1,3 +1,4 @@
+from synth_workshop.fx_format import _LOAFIAN_DEFAULTS
 from synth_workshop.fx_format import _PLAYFUL_DEFAULTS, _AMBIENT_DEFAULTS
 from synth_workshop.fx_format import _PEDAL_DEFAULTS, _COMP_DEFAULTS, _DREAM_DEFAULTS
 """Pipeline persistence and Workshop actions without devices, windows or workers."""
@@ -150,7 +151,7 @@ class PipelineFileTests(unittest.TestCase):
         self.assertEqual(loaded.generative.seed, 294731)
         self.assertGreater(sum(item['count'] for item in loaded.model['counts']), 4)
         self.assertEqual(json.loads(self.path.read_text())['routing'], ['instrument', 'room', 'deep_sea'])
-        self.assertEqual(json.loads(self.path.read_text())['schema_version'], 17)
+        self.assertEqual(json.loads(self.path.read_text())['schema_version'], 18)
         self.assertEqual(loaded.effects.stereo_spread, .67)
         self.assertEqual(loaded.effects.echo_pattern, 'orbit')
         self.assertEqual((loaded.effects.bloom, loaded.effects.drift, loaded.effects.mist), (.74, .62, .29))
@@ -160,7 +161,7 @@ class PipelineFileTests(unittest.TestCase):
         legacy['schema_version'] = 1; legacy.pop('output_gain_db',None)
         legacy.pop('drums')
         legacy.pop('sequence'); legacy.pop('duet')
-        for field in _PEDAL_DEFAULTS | _COMP_DEFAULTS | (_DREAM_DEFAULTS | _PLAYFUL_DEFAULTS | _AMBIENT_DEFAULTS): legacy['effects'].pop(field)
+        for field in _PEDAL_DEFAULTS | _COMP_DEFAULTS | (_DREAM_DEFAULTS | _PLAYFUL_DEFAULTS | (_AMBIENT_DEFAULTS | _LOAFIAN_DEFAULTS)): legacy['effects'].pop(field)
         for field in ('stereo_spread', 'echo_pattern', 'bloom', 'drift', 'mist'):
             legacy['effects'].pop(field)
         legacy['generative'].pop('predictive_fx')
@@ -173,7 +174,7 @@ class PipelineFileTests(unittest.TestCase):
             self.assertEqual(getattr(loaded, field), getattr(self.pipeline, field))
         save_pipeline(self.path, loaded)
         upgraded = json.loads(self.path.read_text(encoding='utf-8'))
-        self.assertEqual(upgraded['schema_version'], 17)
+        self.assertEqual(upgraded['schema_version'], 18)
         self.assertEqual(upgraded['effects']['stereo_spread'], 0.)
         self.assertEqual(upgraded['effects']['echo_pattern'], 'pingpong')
         self.assertTrue(all(upgraded['effects'][field] == 0 for field in ('bloom', 'drift', 'mist')))
@@ -185,7 +186,7 @@ class PipelineFileTests(unittest.TestCase):
         legacy['schema_version'] = 2; legacy.pop('output_gain_db',None)
         legacy.pop('drums')
         legacy.pop('sequence'); legacy.pop('duet')
-        for field in _PEDAL_DEFAULTS | _COMP_DEFAULTS | (_DREAM_DEFAULTS | _PLAYFUL_DEFAULTS | _AMBIENT_DEFAULTS): legacy['effects'].pop(field)
+        for field in _PEDAL_DEFAULTS | _COMP_DEFAULTS | (_DREAM_DEFAULTS | _PLAYFUL_DEFAULTS | (_AMBIENT_DEFAULTS | _LOAFIAN_DEFAULTS)): legacy['effects'].pop(field)
         for field in ('bloom', 'drift', 'mist'):
             legacy['effects'].pop(field)
         legacy['generative'].pop('predictive_fx')
@@ -198,7 +199,7 @@ class PipelineFileTests(unittest.TestCase):
             self.assertEqual(getattr(loaded, field), getattr(self.pipeline, field))
         save_pipeline(self.path, loaded)
         upgraded = json.loads(self.path.read_text(encoding='utf-8'))
-        self.assertEqual(upgraded['schema_version'], 17)
+        self.assertEqual(upgraded['schema_version'], 18)
         self.assertEqual(upgraded['effects']['stereo_spread'], .67)
         self.assertEqual(upgraded['effects']['echo_pattern'], 'orbit')
         self.assertTrue(all(upgraded['effects'][field] == 0 for field in ('bloom', 'drift', 'mist')))
@@ -210,7 +211,7 @@ class PipelineFileTests(unittest.TestCase):
         legacy['schema_version'] = 1; legacy.pop('output_gain_db',None)
         legacy.pop('drums')
         legacy.pop('sequence'); legacy.pop('duet')
-        for field in _PEDAL_DEFAULTS | _COMP_DEFAULTS | (_DREAM_DEFAULTS | _PLAYFUL_DEFAULTS | _AMBIENT_DEFAULTS): legacy['effects'].pop(field)
+        for field in _PEDAL_DEFAULTS | _COMP_DEFAULTS | (_DREAM_DEFAULTS | _PLAYFUL_DEFAULTS | (_AMBIENT_DEFAULTS | _LOAFIAN_DEFAULTS)): legacy['effects'].pop(field)
         for field in ('stereo_spread', 'echo_pattern', 'bloom', 'drift', 'mist'):
             legacy['effects'].pop(field)
         legacy['generative'].pop('predictive_fx')
@@ -218,7 +219,7 @@ class PipelineFileTests(unittest.TestCase):
         stereo['schema_version'] = 2; stereo.pop('output_gain_db',None)
         stereo.pop('drums')
         stereo.pop('sequence'); stereo.pop('duet')
-        for field in _PEDAL_DEFAULTS | _COMP_DEFAULTS | (_DREAM_DEFAULTS | _PLAYFUL_DEFAULTS | _AMBIENT_DEFAULTS): stereo['effects'].pop(field)
+        for field in _PEDAL_DEFAULTS | _COMP_DEFAULTS | (_DREAM_DEFAULTS | _PLAYFUL_DEFAULTS | (_AMBIENT_DEFAULTS | _LOAFIAN_DEFAULTS)): stereo['effects'].pop(field)
         for field in ('bloom', 'drift', 'mist'):
             stereo['effects'].pop(field)
         stereo['generative'].pop('predictive_fx')
@@ -277,7 +278,7 @@ class PipelineFileTests(unittest.TestCase):
             ('missing top-level field', lambda d: d.pop('model')),
             ('wrong format', lambda d: d.update(kind='other')),
             ('boolean schema', lambda d: d.update(schema_version=True)),
-            ('future schema', lambda d: d.update(schema_version=18)),
+            ('future schema', lambda d: d.update(schema_version=19)),
             ('routing order', lambda d: d.update(routing=['deep_sea', 'instrument', 'room'])),
             ('routing type', lambda d: d.update(routing='instrument,room,deep_sea')),
             ('control character name', lambda d: d.update(name='bad\nname')),

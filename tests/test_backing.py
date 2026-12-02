@@ -1,3 +1,4 @@
+from synth_workshop.fx_format import _LOAFIAN_DEFAULTS
 from synth_workshop.fx_format import _PLAYFUL_DEFAULTS, _AMBIENT_DEFAULTS
 from synth_workshop.fx_format import _DREAM_DEFAULTS
 from synth_workshop.compressor import DEFAULTS as COMP_DEFAULTS
@@ -109,11 +110,11 @@ class BackingTests(unittest.TestCase):
     def test_pipeline_v6_upgrade_strictness_and_new_ui_recall(self):
         old=duet_sounds()[0].pipeline.to_dict();old['schema_version']=6; old.pop('output_gain_db',None)
         old.pop('drums')
-        for field in COMP_DEFAULTS | (_DREAM_DEFAULTS | _PLAYFUL_DEFAULTS | _AMBIENT_DEFAULTS):old['effects'].pop(field)
+        for field in COMP_DEFAULTS | (_DREAM_DEFAULTS | _PLAYFUL_DEFAULTS | (_AMBIENT_DEFAULTS | _LOAFIAN_DEFAULTS)):old['effects'].pop(field)
         old['duet'].pop('continuation');old['duet'].pop('behavior');old['duet'].pop('meter');old['duet'].pop('mode');old['duet'].pop('bass_db');old['duet'].pop('follow')
         migrated=Pipeline.from_dict(old)
         self.assertEqual(migrated.duet.mode,'Countermelody');self.assertEqual(migrated.duet.bass_db,-29)
-        self.assertEqual(migrated.to_dict()['schema_version'],17)
+        self.assertEqual(migrated.to_dict()['schema_version'],18)
         old['duet']['mode']='Chords & bass'
         with self.assertRaises(ValueError):Pipeline.from_dict(old)
         for change in ({'mode':[]},{'mode':'other'},{'bass_db':float('nan')},{'bass_db':0}):

@@ -1,3 +1,4 @@
+from synth_workshop.loafian_pedals import DEFAULTS as LOAFIAN_DEFAULTS
 from synth_workshop.ambient_pedals import DEFAULTS as AMBIENT_DEFAULTS
 from dataclasses import asdict,replace
 import unittest
@@ -25,12 +26,12 @@ class PlayfulTests(unittest.TestCase):
         rack.process(x);rack.reset();self.assertFalse(rack.process(np.zeros_like(x)).any())
 
     def test_migration_recall_and_validation(self):
-        old=asdict(FXSettings(enabled=True));old={k:v for k,v in old.items() if k not in (DEFAULTS | AMBIENT_DEFAULTS)}
+        old=asdict(FXSettings(enabled=True));old={k:v for k,v in old.items() if k not in (DEFAULTS | AMBIENT_DEFAULTS | LOAFIAN_DEFAULTS)}
         self.assertEqual(decode_effects(old,6),FXSettings(enabled=True))
         p=first_light_presets()[0].pipeline
         self.assertEqual(Pipeline.from_dict(p.to_dict()),p)
         previous=p.to_dict();previous['schema_version']=14; previous.pop('output_gain_db',None)
-        for k in DEFAULTS | AMBIENT_DEFAULTS:previous['effects'].pop(k)
+        for k in DEFAULTS | AMBIENT_DEFAULTS | LOAFIAN_DEFAULTS:previous['effects'].pop(k)
         loaded=Pipeline.from_dict(previous)
         self.assertEqual(loaded.effects.chorus_mix,0)
         for k,(lo,hi) in BOUNDS.items():

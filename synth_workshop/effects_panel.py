@@ -33,6 +33,9 @@ GROUPS += (('CHORUS', (('chorus_mix','Double',0,1),('chorus_hz','Sway',.05,3))),
            ('RING', (('ring_mix','Strange',0,1),('ring_hz','Tune',20,1600))))
 GROUPS += (('CATHEDRAL', (('cathedral_mix','Dream mix',0,1),('cathedral_seconds','Tail length',3,18))),
            ('LANTERNS', (('lantern_mix','Echo glow',0,1),('lantern_ms','Echo spacing',250,1400))))
+GROUPS += (('FOLD', (('fold_drive','Fold drive',0,1),('fold_mix','Fold mix',0,1))),
+           ('CRUMBS', (('crumb_bits','Bits',4,16),('crumb_mix','Crumb mix',0,1))),
+           ('WILLIES', (('willies_hz','Wander rate',.05,6),('willies_mix','Wander mix',0,1))))
 ROWS = tuple(row for _, rows in GROUPS for row in rows)
 
 
@@ -74,7 +77,7 @@ class EffectsPanel:
         ttk.Checkbutton(recipes,text='Knob motion',variable=self.motion).pack(side='right',padx=8)
         for index,(_,rows) in enumerate(GROUPS):
             self.boxes.append(build_box(self,frame,index,rows))
-        ttk.Label(frame,text="Signal order: Pressure Cooker > Moss Fuzz > Bram's Breakfast > Moss Twins > Night Lens Radio > Space / Delay / Atmosphere / Cathedral / Lanterns. Each footswitch bypasses its wet amount. The rack switch bypasses all FX. Save Sound keeps the entire setup.",style='Hint.TLabel',wraplength=860).grid(row=7,column=0,columnspan=2,sticky='w',pady=(8,0))
+        ttk.Label(frame,text="Signal order: Pressure Cooker > Moss Fuzz > Bram's Breakfast > Moss Twins > Night Lens Radio > Great Bloodclatt > Seven Crumbs > Free Willies > Space / Delay / Atmosphere / Cathedral / Lanterns. Each footswitch bypasses its wet amount. The rack switch bypasses all FX. Save Sound keeps the entire setup.",style='Hint.TLabel',wraplength=860).grid(row=5+(len(GROUPS)-5+1)//2,column=0,columnspan=2,sticky='w',pady=(8,0))
         self.loading = False
         self.update_labels()
 

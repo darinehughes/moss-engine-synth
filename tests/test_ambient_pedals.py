@@ -1,3 +1,4 @@
+from synth_workshop.loafian_pedals import DEFAULTS as LOAFIAN_DEFAULTS
 """Device-free ambient DSP, old-state compatibility and preset contracts."""
 from dataclasses import asdict,replace
 import unittest
@@ -46,7 +47,7 @@ class AmbientTests(unittest.TestCase):
         self.assertEqual((scaled.cathedral_seconds,scaled.lantern_ms),(fx.cathedral_seconds,fx.lantern_ms))
         self.assertEqual(len(SOUNDSCAPES),12)
         for name,fx in AMBIENT_SCENES.items():self.assertEqual(SOUNDSCAPES[name],fx)
-        old={k:v for k,v in asdict(FXSettings()).items() if k not in DEFAULTS}
+        old={k:v for k,v in asdict(FXSettings()).items() if k not in (DEFAULTS | LOAFIAN_DEFAULTS)}
         self.assertEqual(decode_effects(old,7),FXSettings())
         for name in DEFAULTS:
             with self.assertRaises(ValueError):decode_effects(dict(old,**{name:DEFAULTS[name]}),7)
@@ -54,7 +55,7 @@ class AmbientTests(unittest.TestCase):
             for value in (True,float('nan'),lo-.01,hi+.01):
                 with self.assertRaises(ValueError):FXSettings(**{name:value})
         p=song_garden_presets()[0].pipeline;old=p.to_dict();old['schema_version']=16
-        for name in DEFAULTS:old['effects'].pop(name)
+        for name in DEFAULTS | LOAFIAN_DEFAULTS:old['effects'].pop(name)
         self.assertEqual(Pipeline.from_dict(old),p)
         for scene in ambient_presets():
             self.assertEqual(Pipeline.from_dict(scene.pipeline.to_dict()),scene.pipeline)

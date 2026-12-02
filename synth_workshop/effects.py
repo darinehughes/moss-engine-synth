@@ -24,6 +24,7 @@ from .pedal_effects import PedalEffects
 from .playful_pedals import PlayfulPedals, BOUNDS as PLAYFUL_BOUNDS
 from .compressor import Compressor, BOUNDS as COMP_BOUNDS
 from .ambient_pedals import AmbientPedals,BOUNDS as AMBIENT_BOUNDS
+from .loafian_pedals import LoafianPedals,BOUNDS as LOAFIAN_BOUNDS
 
 
 @dataclass(frozen=True)
@@ -64,6 +65,13 @@ class FXSettings:
     lantern_mix: float = 0.0
     lantern_ms: float = 900.0
 
+    fold_mix: float = 0.0
+    fold_drive: float = .4
+    crumb_mix: float = 0.0
+    crumb_bits: float = 8.0
+    willies_mix: float = 0.0
+    willies_hz: float = .23
+
     comp_mix: float = 0.0
     comp_threshold_db: float = -36.0
     comp_ratio: float = 3.0
@@ -87,6 +95,7 @@ class FXSettings:
         bounds.update(COMP_BOUNDS)
         bounds.update(PLAYFUL_BOUNDS)
         bounds.update(AMBIENT_BOUNDS)
+        bounds.update(LOAFIAN_BOUNDS)
         for field, (low, high) in bounds.items():
             value = getattr(self, field)
             if isinstance(value, bool) or not isinstance(value, (int, float)):
@@ -257,6 +266,7 @@ class StereoEffects:
         self._compressor = Compressor(self.settings, _Ramp)
         self._pedals = PedalEffects(self.settings, _Ramp)
         self._playful = PlayfulPedals(self.settings, _Ramp)
+        self._loafian = LoafianPedals(self.settings, _Ramp)
         self._ambient = AmbientPedals(self.settings,_Ramp,_DelayTaps)
         self._right_taps = _DelayTaps(round(self.settings.delay_ms*SR/1000*self.settings.delay_right_ratio))
         self._crossfeed = _Ramp(self.settings.delay_crossfeed)
@@ -297,6 +307,7 @@ class StereoEffects:
         self._compressor.set_settings(settings)
         self._pedals.set_settings(settings)
         self._playful.set_settings(settings)
+        self._loafian.set_settings(settings)
         self._right_taps.set(round(settings.delay_ms*SR/1000*settings.delay_right_ratio))
         self._crossfeed.set(settings.delay_crossfeed)
         self._duck.set(settings.delay_duck)
@@ -443,6 +454,7 @@ class StereoEffects:
             source = self._compressor.process(source)
             source = self._pedals.process(source)
             source = self._playful.process(source)
+            if self._loafian.active:source = self._loafian.process(source)
             wet = np.empty((count, 2), dtype=np.float64)
             for offset in range(0, count, _NETWORK_CHUNK):
                 wet[offset:offset+_NETWORK_CHUNK] = self._network(source[offset:offset+_NETWORK_CHUNK])

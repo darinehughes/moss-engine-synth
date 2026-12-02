@@ -1,3 +1,4 @@
+from synth_workshop.loafian_pedals import DEFAULTS as LOAFIAN_DEFAULTS
 from synth_workshop.ambient_pedals import DEFAULTS as AMBIENT_DEFAULTS
 """Growing rhythm, exact capture timing and exclusive transport ownership."""
 from dataclasses import replace
@@ -86,7 +87,7 @@ class GardenRhythmTests(TestCase):
         p=song_garden_presets()[0].pipeline
         self.assertEqual(Pipeline.from_dict(p.to_dict()),p)
         old=p.to_dict();old['schema_version']=15;old.pop('output_gain_db');old['drums'].pop('grow');old['drums'].pop('kit');old['drums']['version']=1
-        for field in AMBIENT_DEFAULTS:old['effects'].pop(field)
+        for field in AMBIENT_DEFAULTS | LOAFIAN_DEFAULTS:old['effects'].pop(field)
         restored=Pipeline.from_dict(old);self.assertFalse(restored.drums.grow);self.assertEqual(restored.output_gain_db,0)
         for bad in (1,'On',None):
             value=p.drums.to_dict();value['grow']=bad

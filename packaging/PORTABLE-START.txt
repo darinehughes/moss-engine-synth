@@ -1,4 +1,4 @@
-MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.45.1
+MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.46.0
 Powered by MOSS!
 
 Return your audio system to its NORMAL listening level before playing.
@@ -148,3 +148,9 @@ MIDI KEY LIGHTS
 Notes from your controller light up cyan. Quick taps flash briefly; the piano
 follows the octave you play. Gold is the selected preview note. Lights show
 physical key presses, not the held sustain or generated backing part.
+
+THE LOAFIAN BIBLE COLLECTION
+Choose Loafian Bible beside the preset arrows: twelve new complete performances.
+Three new pedals occupy row two: Great Bloodclatt (wavefolder), Seven Crumbs
+(bitcrusher), and Free Willies (auto pan). All pedal controls reveals their
+drive, bit depth and movement rate. Save my sound remembers the entire rack.

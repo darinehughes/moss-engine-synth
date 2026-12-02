@@ -53,3 +53,17 @@ workshop, named for the same home settlement. It adds no game canon.
 ## The 0.44.0 character presets
 
 Hazel's Hearthy Harpsichord, Cora's Contrabassoon, and Kali's Krunchy Kalimba use the owner's proposed names. The other six new performances riff on Pip, Bram, Moss, Mamalosa, Angler and Night Lens. These are MESI musical interpretations, not new biographical facts or additions to game canon. See CHARACTERS-0.44.0.md for their musical roles.
+
+## The Loafian Bible collection (0.46.0)
+
+Great Bloodclatt (wavefolder), Seven Crumbs (bitcrusher) and Free Willies (auto pan)
+use Book VIII's disorder, Book VII's ceremonial crumbs and Book V's independent
+wandering as musical metaphors. Their warm bread-gold, clay-red and ocean-teal
+finishes draw on the full-color edition. The plain effect types remain visible.
+
+Twelve performances also reference the Sacred Riddim and Dr. Robert Barely,
+Sable's rest, Mamajoolasha's variable spellings, Utgrad, and the color edition's
+Fen, Nella, Last Knot, Warm Seam, Choir Bell, Second Bell and White Shell.
+The ocean cycle is explicitly proposed scripture in that edition. These are
+original MESI musical interpretations, not additional Pantheon canon. Source
+hashes are in reference/loafian-bible-sources.json. The Bible itself is not bundled.

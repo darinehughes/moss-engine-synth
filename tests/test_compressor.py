@@ -1,3 +1,4 @@
+from synth_workshop.fx_format import _LOAFIAN_DEFAULTS
 from synth_workshop.fx_format import _PLAYFUL_DEFAULTS, _AMBIENT_DEFAULTS
 from synth_workshop.fx_format import _DREAM_DEFAULTS
 """Compressor transfer, time constants, stereo image, recall and silent controls."""
@@ -101,7 +102,7 @@ class CompressorDSPTests(TestCase):
 
 class CompressorRecallTests(TestCase):
     def test_complete_validation_and_strict_fx_v4_migration(self):
-        old={k:v for k,v in asdict(FXSettings()).items() if k not in (DEFAULTS | (_DREAM_DEFAULTS | _PLAYFUL_DEFAULTS | _AMBIENT_DEFAULTS))}
+        old={k:v for k,v in asdict(FXSettings()).items() if k not in (DEFAULTS | (_DREAM_DEFAULTS | _PLAYFUL_DEFAULTS | (_AMBIENT_DEFAULTS | _LOAFIAN_DEFAULTS)))}
         self.assertEqual(decode_effects(old,4),FXSettings())
         self.assertEqual(set(old)&set(DEFAULTS),set())
         for name,(low,high) in BOUNDS.items():
@@ -110,20 +111,20 @@ class CompressorRecallTests(TestCase):
             with self.assertRaises(ValueError):decode_effects(dict(old,**{name:DEFAULTS[name]}),4)
         for name in DEFAULTS:
             current=asdict(FXSettings());current.pop(name)
-            with self.assertRaises(ValueError):decode_effects(current,8)
+            with self.assertRaises(ValueError):decode_effects(current,9)
 
     def test_v9_sound_migration_and_new_pipeline_roundtrip(self):
         sound=factory_sounds()[0].pipeline
         old=sound.to_dict();old['schema_version']=9; old.pop('output_gain_db',None);old['duet'].pop('continuation');old['duet'].pop('behavior');old['duet'].pop('meter')
         old.pop('drums')
-        for name in DEFAULTS | (_DREAM_DEFAULTS | _PLAYFUL_DEFAULTS | _AMBIENT_DEFAULTS):old['effects'].pop(name)
+        for name in DEFAULTS | (_DREAM_DEFAULTS | _PLAYFUL_DEFAULTS | (_AMBIENT_DEFAULTS | _LOAFIAN_DEFAULTS)):old['effects'].pop(name)
         self.assertEqual(Pipeline.from_dict(old),sound)
         for recipe in RECIPES.values():
             current=replace(sound,effects=replace(sound.effects,enabled=True,**recipe))
             with TemporaryDirectory() as data:
                 path=Path(data)/'sound.json';save_pipeline(path,current)
                 self.assertEqual(load_pipeline(path),current)
-                self.assertEqual(current.to_dict()['schema_version'],17)
+                self.assertEqual(current.to_dict()['schema_version'],18)
 
     def test_panel_recipe_footswitch_meter_and_fx_file_roundtrip(self):
         panel=EffectsPanel(tk.Tcl(),Mock(),Mock());panel.loading=False
@@ -140,7 +141,7 @@ class CompressorRecallTests(TestCase):
             panel.apply(FXSettings())
             with patch('synth_workshop.effects_panel.filedialog.askopenfilename',return_value=str(path)):panel.load()
             self.assertEqual(panel.current(),chosen)
-        self.assertEqual(FX_FORMAT_VERSION,8)
+        self.assertEqual(FX_FORMAT_VERSION,9)
 
     def test_awesome_blend_scales_parallel_mix_but_preserves_character(self):
         settings=FXSettings(enabled=True,**RECIPES['Bloodclaatt Comp'])

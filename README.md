@@ -13,7 +13,10 @@ the game's worlds, saves or assets.
 
 **[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.30.0](MIDI-LANTERN-0.30.0.md)**
 
-Current development: [Presets and pedals up front, 0.45.0](FRONT-PEDALS-0.45.0.md).
+Current development: [Twelve Loafian performances and three new pedals, 0.46.0](LOAFIAN-PEDALS-0.46.0.md).
+Choose **Loafian Bible** in the preset collections for the new sounds. Great Bloodclatt,
+Seven Crumbs and Free Willies add wavefolding, bitcrushing and stereo movement.
+There are now 60 complete performances; the earlier 48 remain unchanged.
 Basic now opens directly on your preset browser and nine compact effects pedals.
 Presets stay visible while you scroll; choose a collection to narrow the list.
 Save/load sound is always at the top, and deeper controls remain in Advanced.

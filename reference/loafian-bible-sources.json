@@ -1,0 +1,17 @@
+{
+  "purpose": "MESI preset and pedal names, themes and palettes; musical interpretations only",
+  "read_only_sources": true,
+  "sources": [
+    {
+      "file": "docs/lore/Loafian_Bible.md",
+      "sha256": "19fd3cac76f6aa48a03687aa46f331e55e17ca8c03181b9d82819936360b0f05"
+    },
+    {
+      "file": "docs/lore/Holy_Loafian_Bible_Deep_Ocean_Color.pdf",
+      "sha256": "7e76dd06779749057e5df15308b6d1308f9c39e34bd2ff9688ead8cb42b9a35d"
+    }
+  ],
+  "color_edition_pages": 47,
+  "originals_bundled": false,
+  "canon_note": "The color edition labels its deep-ocean cycle proposed scripture. MESI does not promote those stories to implemented game history."
+}

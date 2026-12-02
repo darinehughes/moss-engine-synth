@@ -1,3 +1,4 @@
+from synth_workshop.fx_format import _LOAFIAN_DEFAULTS
 from synth_workshop.fx_format import _PLAYFUL_DEFAULTS, _AMBIENT_DEFAULTS
 from synth_workshop.fx_format import _DREAM_DEFAULTS
 from synth_workshop.compressor import DEFAULTS as COMP_DEFAULTS
@@ -132,7 +133,7 @@ class SequencerTests(unittest.TestCase):
             self.assertEqual(load_pipeline(path),sound)
         old=sound.to_dict();old['schema_version']=4; old.pop('output_gain_db',None);old.pop('sequence');old.pop('duet')
         old.pop('drums')
-        for field in COMP_DEFAULTS | (_DREAM_DEFAULTS | _PLAYFUL_DEFAULTS | _AMBIENT_DEFAULTS):old['effects'].pop(field)
+        for field in COMP_DEFAULTS | (_DREAM_DEFAULTS | _PLAYFUL_DEFAULTS | (_AMBIENT_DEFAULTS | _LOAFIAN_DEFAULTS)):old['effects'].pop(field)
         self.assertEqual(Pipeline.from_dict(old).sequence,SequencePattern())
         for mutation in (lambda d:d['steps'].pop(),lambda d:d.update(playing=True),
                          lambda d:d['steps'][0].update(note=True),lambda d:d.update(swing=float('nan')),
