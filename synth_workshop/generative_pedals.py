@@ -39,7 +39,8 @@ class GenerativePedals:
             box.grid(row=1, column=column, sticky='nsew', padx=4)
             box.columnconfigure(0, weight=1)
             self.boxes[key] = (box, index)
-            art = self.art[key] = PedalArt(index, palette['panel'], palette['accent'], total=286)
+            art = self.art[key] = PedalArt(index, palette['panel'], palette['accent'], total=286,
+                                         art_name='moss-and-muse' if key=='band' else None)
             controls = tk.Frame(box, bg=palette['panel'])
             controls.grid(row=0, column=0, sticky='ew')
             for pos, (label, detail, variable, callback) in enumerate(knobs):
@@ -77,6 +78,8 @@ class GenerativePedals:
     @staticmethod
     def palette(index, contrast=False):
         finish, accent = BRANDS[index][2:4]
+        if index==5:
+            finish, accent = '#2d1718', '#ffda94'
         if contrast:
             return dict(bg='#000000', panel='#000000', inset='#000000', hover='#222222',
                         border='#ffffff', accent='#ffe66d', text='#ffffff', muted='#ffffff')

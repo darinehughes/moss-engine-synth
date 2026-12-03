@@ -38,7 +38,8 @@ playback were introduced. Adjusting a knob does not engage a bypassed pedal;
 press its footswitch. Engaging a companion whose Company was zero sets it to 55%
 so the invitation is audible. All other companion settings are retained.
 
-As of 0.51.1, the companion uses the existing single-Moss woodland illustration.
+As of 0.51.2, the companion has its own amber firefly-conductor illustration;
+Spanish Moss chorus has a distinct silver-green moonlit oak design.
 Night Lens Radio and Angler's Lanterns supply the other enclosure illustrations
 with distinct titles. Code remains MIT;
 Pantheon imagery and branding remain under their separate asset terms.

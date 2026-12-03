@@ -98,6 +98,15 @@
       "display_name": "Moss Chorus",
       "art_file": "moss-fuzz.png",
       "reason": "Owner retired the twins concept. Chorus and Moss & Muse now reuse the existing single-Moss artwork. Original generated files and prompts remain as historical provenance."
+    },
+    {
+      "version": "0.51.2",
+      "pedal_index": 5,
+      "display_name": "Spanish Moss",
+      "art_file": "spanish-moss.png",
+      "companion_art_file": "moss-and-muse.png",
+      "provenance": "distinct-moss-provenance.json",
+      "reason": "Owner requested distinct Moss designs and suggested Spanish Moss."
     }
   ]
 }

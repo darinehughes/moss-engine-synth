@@ -11,7 +11,7 @@ BRANDS=(
     ('Drowned Horizon','REVERB / DRIFT INTO THE DEEP','#100e28','#c5baf3',('decay_seconds','reverb'),('Decay','Depth')),
     ("Mamajuloosa's Pressure Cooker",'STEREO COMPRESSOR / THE DREAM BEFORE NAMES','#310608','#f1ca89',('comp_threshold_db','comp_ratio'),('Threshold','Ratio')),
 )
-BRANDS += (('Moss Chorus','CHORUS / LET THE FOREST SING','#082e27','#b8f1c9',('chorus_hz','chorus_mix'),('Sway','Double')),
+BRANDS += (('Spanish Moss','CHORUS / SWAY IN THE MOONLIGHT','#08232b','#d0dfbe',('chorus_hz','chorus_mix'),('Sway','Double')),
            ('Night Lens Radio','RING MOD / TUNE THE STRANGE','#1e0b20','#edb8ef',('ring_hz','ring_mix'),('Tune','Strange')))
 BRANDS += (('Moss Cathedral','REVERB / ROOM FOR A DREAM','#08231f','#cbe9af',('cathedral_seconds','cathedral_mix'),('Length','Dream')),
            ("Angler's Lanterns",'DISTANT ECHOES / LIGHT THE DEEP','#031727','#a8def3',('lantern_ms','lantern_mix'),('Spacing','Glow')))

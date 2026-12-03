@@ -5,15 +5,15 @@ from tkinter import font
 from .paths import app_root
 
 FILES = ('moss-fuzz', 'brams-breakfast', 'anglers-delay', 'drowned-horizon',
-         'pressure-cooker', 'moss-fuzz', 'night-lens-radio', 'moss-cathedral',
+         'pressure-cooker', 'spanish-moss', 'night-lens-radio', 'moss-cathedral',
          'anglers-lanterns', 'great-bloodclatt', 'seven-crumbs', 'free-willies')
 
 
-@lru_cache(maxsize=12)
-def source(index):
+@lru_cache(maxsize=16)
+def source(index, art_name=None):
     from PIL import Image
     try:
-        with Image.open(app_root()/'art/pedals'/(FILES[index]+'.png')) as image:
+        with Image.open(app_root()/'art/pedals'/((art_name or FILES[index])+'.png')) as image:
             result = image.convert('RGB')
             result.thumbnail((512,768),Image.Resampling.LANCZOS)
             return result
@@ -28,8 +28,9 @@ class PedalArt:
     reuses the cached image; it never reads files or resizes artwork. High contrast
     intentionally omits the illustration. The originals stay untouched on disk.
     """
-    def __init__(self,index,finish,accent,total=312):
+    def __init__(self,index,finish,accent,total=312,*,art_name=None):
         self.index,self.finish,self.accent,self.total=index,finish,accent,total
+        self.art_name=art_name
         self.contrast=False
         self._fit_key=self._fit=None
         self._panels=[]
@@ -40,7 +41,7 @@ class PedalArt:
         if self.contrast:return
         w=canvas.winfo_width()
         if type(w) is not int or w<2:return
-        picture=source(self.index)
+        picture=source(self.index,self.art_name)
         if picture is None:return
         width=w*columns
         key=(width,y,height,column,shade)
@@ -50,7 +51,9 @@ class PedalArt:
                 # The full-width compressor gets a centered illustration, not
                 # a huge zoom into the pot. Knobs retain quiet space either side.
                 art_width=round(self.total*1.8) if width>self.total*2.2 else width
-                fitted=ImageOps.fit(picture,(art_width,self.total),Image.Resampling.LANCZOS)
+                # Keep the conductor's face below the pair of live knobs.
+                center=(.5,.3) if self.art_name=='moss-and-muse' else (.5,.5)
+                fitted=ImageOps.fit(picture,(art_width,self.total),Image.Resampling.LANCZOS,centering=center)
                 self._fit=Image.new('RGB',(width,self.total),self.finish)
                 self._fit.paste(fitted,((width-art_width)//2,0))
                 self._fit_key=fit_key

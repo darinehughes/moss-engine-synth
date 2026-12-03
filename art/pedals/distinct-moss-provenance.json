@@ -1,0 +1,19 @@
+{
+  "generator": "Built-in image_gen",
+  "version": "0.51.2",
+  "purpose": "Distinct identities for Spanish Moss chorus and Moss & Muse companion. Existing Fuzz and Cathedral illustrations retained.",
+  "assets": [
+    {
+      "name": "spanish-moss",
+      "prompt": "Use case: illustration-story. Asset: original 2:3 portrait full-bleed printed enclosure illustration for MESI, a Pantheon folklore software music pedal. Flat artwork only, NOT a pedal photograph or mockup. Exquisite hand-inked woodcut and limited-color screenprint, Art Nouveau botanical linework, fine aged gold hatching, tactile enamel ink grain. Fine gold filigree frame inset 4 percent. Upper 30% quiet dark enamel, bottom 25% quiet dark enamel, leave these regions for actual UI knobs and labels. The distinctive hero composition occupies central y=36-65% and must remain readable in a wide, shallow crop. No text, letters, typography, knobs, switches, screws, logos, watermark, extra faces, duplicated characters or twins. Cohesive with an existing dark evergreen/gold woodland pedal series, but original composition. Subject: Spanish Moss chorus, a sweeping ancient oak branch with long flowing curtains of silver-green Spanish moss hanging across a luminous moonlit clearing, a few slender suspended fronds forming layered wavelike curves suggestive of chorus. One small kindly Moss creature, a teal bear with TWO SHORT ivory horns, round ears and cream muzzle, rests in side profile on a mossy root near the left of the central scene, subordinate to the beautiful draping foliage. One large pale moon behind the hanging moss, still dark water below with delicate silver ripple arcs. Palette midnight petrol blue, oxidized teal, pale silver sage, restrained antique gold. Spacious, hauntingly beautiful, serene, horizontal sweeping botanical silhouette; avoid a large central frontal bear portrait and avoid a cathedral arch.",
+      "file": "spanish-moss.png",
+      "sha256": "5e7b19e0e9c347bde4cda1f093622f945aa77d7921f765b993e5e954ba1a8ed3"
+    },
+    {
+      "name": "moss-and-muse",
+      "prompt": "Use case: illustration-story. Asset: original 2:3 portrait full-bleed printed enclosure illustration for MESI, a Pantheon folklore software music pedal. Flat artwork only, NOT a pedal photograph or mockup. Exquisite hand-inked woodcut and limited-color screenprint, Art Nouveau botanical linework, fine aged gold hatching, tactile enamel ink grain. Fine gold filigree frame inset 4 percent. Upper 30% quiet dark enamel, bottom 25% quiet dark enamel, leave these regions for actual UI knobs and labels. The distinctive hero composition occupies central y=36-65% and must remain readable in a wide, shallow crop. No text, letters, typography, knobs, switches, screws, logos, watermark, extra faces, duplicated characters or twins. Cohesive with an existing dark evergreen/gold woodland pedal series, but original composition. Subject: Moss & Muse, a single kindly horned teal bear-like Moss creature seen in THREE-QUARTER SIDE VIEW standing upright on a small stump, one paw gently raised as if conducting a swirling constellation of tiny golden fireflies. His round ears, two SHORT ivory horns, cream muzzle, fluffy dark teal fur are clear. Curving trails of firefly light arc toward and away from his raised paw like call-and-response melodies. Ferns and a few tiny amber mushrooms frame the base, enchanted dusk woods behind. Palette deep plum brown and warm chestnut enamel, teal character, honey amber firefly light, fine ivory and gold engraving. Strong asymmetrical silhouette with character on the right center and luminous firefly spiral on the left center. Cozy musical invitation, attentive and playful. No musical-note symbols, no other creatures, no reflection or second bear, no giant frontal face, no moon, no arch.",
+      "file": "moss-and-muse.png",
+      "sha256": "a89fd5e22d02d6ec1fbe5ab1095a1216efca76a0893da077524f9b6a1766c0e2"
+    }
+  ]
+}
