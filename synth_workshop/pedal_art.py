@@ -5,7 +5,7 @@ from tkinter import font
 from .paths import app_root
 
 FILES = ('moss-fuzz', 'brams-breakfast', 'anglers-delay', 'drowned-horizon',
-         'pressure-cooker', 'moss-twins', 'night-lens-radio', 'moss-cathedral',
+         'pressure-cooker', 'moss-fuzz', 'night-lens-radio', 'moss-cathedral',
          'anglers-lanterns', 'great-bloodclatt', 'seven-crumbs', 'free-willies')
 
 

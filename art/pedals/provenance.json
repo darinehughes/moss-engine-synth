@@ -90,5 +90,14 @@
       "sha256": "adad98217bab77cacdcd978bdf3583c0c4fa66f4de384c62f94cbbc48412cad1",
       "file": "free-willies.png"
     }
+  ],
+  "ui_overrides": [
+    {
+      "version": "0.51.1",
+      "pedal_index": 5,
+      "display_name": "Moss Chorus",
+      "art_file": "moss-fuzz.png",
+      "reason": "Owner retired the twins concept. Chorus and Moss & Muse now reuse the existing single-Moss artwork. Original generated files and prompts remain as historical provenance."
+    }
   ]
 }

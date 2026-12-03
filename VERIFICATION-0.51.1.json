@@ -1,0 +1,36 @@
+{
+  "version": "0.51.1",
+  "change": "Moss Chorus name and single-Moss artwork for chorus and companion",
+  "targeted_tests_passed": 20,
+  "packaged_ui": {
+    "layouts": {
+      "Standard": {
+        "width": 980,
+        "height": 952,
+        "pedal_width": 899
+      },
+      "Large": {
+        "width": 980,
+        "height": 952,
+        "pedal_width": 899
+      }
+    },
+    "shared_switches": true,
+    "shared_knobs": true,
+    "preset_roundtrip": true,
+    "wheel_preserves_sound": true,
+    "navigation_returns": true,
+    "high_contrast": true,
+    "owner_desktop_activated": false,
+    "audio_played": false,
+    "devices_accessed": false
+  },
+  "source_matches_package": true,
+  "all_non_ui_modules_unchanged": true,
+  "preset_files_byte_identical": true,
+  "launcher_version_verified": true,
+  "user_files_copied": 56,
+  "previous_build_preserved": true,
+  "native_vst3_updated": false,
+  "audio_played": false
+}

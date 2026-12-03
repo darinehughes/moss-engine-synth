@@ -16,7 +16,9 @@ the game's worlds, saves or assets.
 
 **[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.30.0](MIDI-LANTERN-0.30.0.md)**
 
-Current development: [Your improv pedalboard, 0.51.0](IMPROV-PEDALS-0.51.0.md).
+Current patch: **0.51.1** replaces the twins concept with **Moss Chorus** and single-Moss artwork on both chorus and companion pedals. Sound and saved presets are unchanged.
+
+Latest feature update: [Your improv pedalboard, 0.51.0](IMPROV-PEDALS-0.51.0.md).
 Three illustrated performance pedals now sit beneath the first FX row in Basic:
 **Moss & Muse** for your companion, **Night Lens Oracle** for note prediction,
 and **Angler's Instinct** for reactive and predictive effects.

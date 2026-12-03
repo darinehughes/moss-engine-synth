@@ -77,7 +77,7 @@ class EffectsPanel:
         ttk.Checkbutton(recipes,text='Knob motion',variable=self.motion).pack(side='right',padx=8)
         for index,(_,rows) in enumerate(GROUPS):
             self.boxes.append(build_box(self,frame,index,rows))
-        ttk.Label(frame,text="Signal order: Pressure Cooker > Moss Fuzz > Bram's Breakfast > Moss Twins > Night Lens Radio > Great Bloodclatt > Seven Crumbs > Free Willies > Space / Delay / Atmosphere / Cathedral / Lanterns. Each footswitch bypasses its wet amount. The rack switch bypasses all FX. Save Sound keeps the entire setup.",style='Hint.TLabel',wraplength=860).grid(row=5+(len(GROUPS)-5+1)//2,column=0,columnspan=2,sticky='w',pady=(8,0))
+        ttk.Label(frame,text="Signal order: Pressure Cooker > Moss Fuzz > Bram's Breakfast > Moss Chorus > Night Lens Radio > Great Bloodclatt > Seven Crumbs > Free Willies > Space / Delay / Atmosphere / Cathedral / Lanterns. Each footswitch bypasses its wet amount. The rack switch bypasses all FX. Save Sound keeps the entire setup.",style='Hint.TLabel',wraplength=860).grid(row=5+(len(GROUPS)-5+1)//2,column=0,columnspan=2,sticky='w',pady=(8,0))
         self.loading = False
         self.update_labels()
 

@@ -38,8 +38,9 @@ playback were introduced. Adjusting a knob does not engage a bypassed pedal;
 press its footswitch. Engaging a companion whose Company was zero sets it to 55%
 so the invitation is audible. All other companion settings are retained.
 
-The artwork reuses the original Moss Twins, Night Lens Radio and Angler's
-Lanterns enclosure illustrations with distinct titles. Code remains MIT;
+As of 0.51.1, the companion uses the existing single-Moss woodland illustration.
+Night Lens Radio and Angler's Lanterns supply the other enclosure illustrations
+with distinct titles. Code remains MIT;
 Pantheon imagery and branding remain under their separate asset terms.
 
 ## Recovery and limits
