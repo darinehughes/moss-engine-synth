@@ -22,9 +22,11 @@ class Backing:
         from .garden_rhythm import GardenRhythm
         from .garden_invitation import GardenInvitation
         from .riff_memory import RiffMemory
+        from .band_handoff import BandHandoff
         self.rhythm=GardenRhythm()
         self.invitation=GardenInvitation()
         self.riff=RiffMemory()
+        self.handoff=BandHandoff()
         self._song_tick,self._release_figures=tick,release_figures
         self.synth=synth;self.settings=settings;self.on_generated=on_generated
         self.bass=bass if bass is not None else RealtimeSynth(self._bass_preset(),max_voices=4)
@@ -42,6 +44,7 @@ class Backing:
         self.rhythm.panic()
         self.invitation.reset()
         self.riff.reset()
+        self.handoff.reset()
         if release:self.bass.all_notes_off()
         else:self.bass.panic()
         self.phrase.clear();self._refresh=False;self.forecast=None
@@ -61,6 +64,7 @@ class Backing:
             self.riff.reset()
         self.rhythm.performance.observe(frame,velocity)
         self.riff.observe(note,frame)
+        if self.settings.follow=='My playing':self.handoff.observe(note,frame)
         self._source_revision+=1
         self.phrase.append((note,velocity,frame));self._melody=note;self._velocity=velocity;self._last_input=frame
         if self._next is None:
@@ -165,6 +169,7 @@ class Backing:
         self._clock=clock
         checked_meter(meter)
         if meter!=self._meter:
+            if self.handoff.phase!='following':self.handoff.finish(self,'Band: following your new meter')
             self.rhythm.finish()
             self.invitation.interrupt()
             self._meter=meter;self._index=0
@@ -190,6 +195,7 @@ class Backing:
             if self._chord_off is not None and self._clock>=self._chord_off:self._release_chord()
             if self._bass_off is not None and self._clock>=self._bass_off:self._release_bass()
             if (deadline is not None and self._clock>=deadline) or self.settings.density==0:
+                self.handoff.reset()
                 self.rhythm.finish()
                 self.invitation.interrupt()
                 self._next=None;self._release_chord();self._release_bass()

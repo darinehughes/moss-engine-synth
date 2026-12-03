@@ -34,6 +34,23 @@ class MesiControl:
                   style='Hint.TLabel').grid(row=1,column=0,columnspan=2,sticky='w')
         self.status_label = ttk.Label(self.frame,textvariable=self.listening,style='CardAccent.TLabel')
         self.status_label.grid(row=1,column=2,columnspan=2,sticky='e')
+        turn=ttk.Frame(self.frame,style='Card.TFrame')
+        turn.grid(row=2,column=0,columnspan=2,sticky='w',pady=(5,0))
+        self.follow_button=ttk.Button(turn,text='Follow me',command=lambda:self.handoff(False))
+        self.follow_button.pack(side='left',padx=(0,8))
+        self.lead_button=ttk.Button(turn,text='Take the lead',command=lambda:self.handoff(True))
+        self.lead_button.pack(side='left')
+        self.turn_hint=tk.StringVar(self.app.root,'Play a short phrase, then hand it over.')
+        ttk.Label(self.frame,textvariable=self.turn_hint,style='Hint.TLabel').grid(
+            row=2,column=2,columnspan=2,sticky='e',pady=(5,0))
+
+    def handoff(self, enabled):
+        # Existing output only. Never open devices or change the chosen sound.
+        accepted=self.app.live.runtime.set_band_lead(enabled)
+        self.app.status.set(
+            ('Band turn requested: two bars, starting at the next bar. Play over it, or repeat a riff to lead again.'
+             if enabled else 'Follow me: the band returns behind your playing.')
+            if accepted else 'The band is busy clearing notes. Play a phrase and try again.')
 
     def request(self, value):
         value = float(value)
@@ -90,6 +107,20 @@ class MesiControl:
         elif not runtime.snapshot[0]:
             text = 'Band: ready for your first note'
         else:
-            text = runtime.backing.rhythm.performance.label
+            text = runtime.backing.handoff.label or runtime.backing.rhythm.performance.label
         if self.listening.get()!=text:
             self.listening.set(text)
+        if hasattr(self,'lead_button'):
+            backing=runtime.backing
+            phase,bars=backing.handoff.snapshot
+            garden=duet.enabled and duet.mode=='Chords & bass' and duet.behavior=='Grow a song'
+            ready=garden and runtime.snapshot[0] and duet.density>0 and len(backing.riff.gestures)>=2
+            self.lead_button.state(['!disabled'] if ready and phase=='following' else ['disabled'])
+            self.follow_button.state(['!disabled'] if phase!='following' else ['disabled'])
+            self.lead_button.configure(text='Next bar...' if phase=='queued' else
+                                       f'Band leads / {bars} bar'+('s' if bars!=1 else '') if phase=='leading' else 'Take the lead')
+            hint=('Two bars, then your lead again.' if phase!='following' else
+                  'Choose a Song Garden for the band.' if not garden else
+                  'Play over it; repeat a riff to lead again.' if ready else
+                  'Play a short phrase, then hand it over.')
+            if self.turn_hint.get()!=hint:self.turn_hint.set(hint)

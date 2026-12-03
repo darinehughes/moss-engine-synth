@@ -1,10 +1,15 @@
-MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.49.0
+MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.50.0
 Powered by MOSS!
 
 Return your audio system to its NORMAL listening level before playing.
 Listening level is unchanged from 0.36 (+12 dB compared with older presets).
 
 MAKE SOME MUSIC
+
+TAKE THE LEAD: play a short phrase in a Song Garden, then hand it to the band.
+It enters on the next bar and carries your theme for two bars. Play over it.
+FOLLOW ME brings it back behind you; repeating a riff also reclaims the lead.
+STOP and Esc clear the handoff. Nothing starts from an idle handoff button.
 
 GET MESI sits below the preset browser: Hearth / Wander / Wild / Otherworldly.
 Back home restores the settings where your current journey began. Manual edits

@@ -29,6 +29,9 @@ def harmony(b,bar,held,plan,new_input):
     # chords steer it immediately, instead of replaying a fixed backing track.
     evidence=tuple(held) or ((b._melody,) if new_input else ())
     motif=b.riff.notes if b.riff.following else ()
+    if b.handoff.phase=='leading':
+        evidence=()
+        motif=b.handoff.notes
     def score(degree):
         pcs=triads[degree]
         return ((4 if degree==planned else 0)+sum(3 if n%12 in pcs else -2 for n in evidence)
@@ -44,7 +47,8 @@ def harmony(b,bar,held,plan,new_input):
         color_note=(key+scale[(b._degree+3)%7])%12
         extension=' add11'
     color=tuple(dict.fromkeys((*pcs,color_note)))
-    anchor=max(46,min(64,b._melody+(-10 if b.settings.register=='Below' else 5)))
+    melody=b.handoff.notes[0] if b.handoff.phase=='leading' else b._melody
+    anchor=max(46,min(64,melody+(-10 if b.settings.register=='Below' else 5)))
     candidates=[]
     for low in range(36,73):
         if low%12 not in color:continue
@@ -70,8 +74,9 @@ def tick(b,beat,held,plan):
     groups=checked_meter(b._meter).bass_groups
     ticks=sum(groups);position=b._index%ticks;bar=b._index//ticks
     stage=stage_for(bar);b.song_stage=STAGES[stage]
-    b.rhythm.tick(b,beat,held)
     b.riff.update(b._clock,beat)
+    b.handoff.tick(b,beat,ticks)
+    b.rhythm.tick(b,beat,held)
     performance=b.rhythm.performance;energy=performance.energy
     driving=performance.supporting or performance.engaged
     joining=driving and not b._band_joined
@@ -85,6 +90,7 @@ def tick(b,beat,held,plan):
         performance.label='Band: learning your riff'
     touch=performance.velocity if driving else b._velocity
     new_input=b._source_revision!=b._voiced_revision
+    if b.handoff.phase=='leading':new_input=False
     refresh=b._refresh or (position%2==0 and new_input)
     if position==0 or refresh:
         b._refresh=False
@@ -112,9 +118,12 @@ def tick(b,beat,held,plan):
         b._bass_note=b._previous_bass=note;b._bass_off=b._clock+duration
         b._emit(b.bass,note,max(35,min(96,round(touch*.82*(1+.18*energy)))),duration)
     slots=((ticks-2,),tuple(range(1,ticks,4)),tuple(range(1,ticks,2)),(ticks-1,))[stage]
-    invited,steps=b.invitation.update(b,beat,held,ticks)
+    handing=b.handoff.phase!='following'
+    invited,steps=(True,None) if handing else b.invitation.update(b,beat,held,ticks)
     if b.invitation.label:performance.label=b.invitation.label
     if steps is not None:b.invitation.play(b,beat,held,steps)
+    if handing:b.handoff.play(b,beat,held,ticks)
+    if b.handoff.label:performance.label=b.handoff.label
     space=performance.space_at(b._clock,beat) if b.rhythm.predictive and driving else not busy
     if not invited and position in slots and (space or position==ticks-1 and not driving) and b._rand()<b.settings.density:
         # One upper figure voice, with at most one overlapping release. It

@@ -16,6 +16,7 @@ class GardenRhythm:
         self.next=None;self.pending=None;self.step=-1
         self.performance=GrooveMemory();self.predictive=False
         self.motion=(0.,0.,0.,0,False)
+        self.band_leading=False
 
     def configure(self,pattern):
         self.pattern=pattern;self.bank.configure_mix(pattern)
@@ -28,11 +29,13 @@ class GardenRhythm:
         self.finish();self.bank.panic()
         self.performance.reset();self.predictive=False
         self.motion=(0.,0.,0.,0,False)
+        self.band_leading=False
 
     def tempo(self,clock,old,new):
         if self.next is not None:self.next=clock+max(1,round((self.next-clock)*old/new))
 
     def tick(self,backing,beat,held=()):
+        self.band_leading=backing.handoff.phase=='leading'
         ticks=sum(checked_meter(backing._meter).bass_groups)
         self.performance.update(backing._clock,beat,ticks*.5,held)
         age=(backing._clock-backing._last_input)/beat if backing._last_input is not None else 0.
@@ -57,7 +60,7 @@ class GardenRhythm:
         stage=stage_for(bar);cycle=bar%8;p=self.pattern
         self.step=index%len(p.tracks[0])
         levels=(.34,.62,.95,.42)
-        support=self.performance.supporting or self.performance.engaged
+        support=self.performance.supporting or self.performance.engaged or self.band_leading
         level=levels[stage]
         # The programmed groove opens gradually. The last bar has no kick or
         # backbeat, making the return to the opening texture audible.

@@ -281,6 +281,13 @@ class MidiRuntime:
         if not isinstance(pattern,DrumPattern):raise ValueError('Expected a drum pattern.')
         return self._enqueue('garden_pattern',pattern)
 
+    def set_band_lead(self, enabled):
+        if type(enabled) is not bool:
+            raise ValueError('Band lead must be a boolean.')
+        # A performance gesture, deliberately excluded from CONFIG_COMMANDS:
+        # Stop/overflow must discard queued handoffs rather than rearm them.
+        return self._enqueue('band_lead',enabled)
+
     def _human_onset(self, note, velocity):
         if self.duet.settings.follow=='My playing':self.duet.observe(note, velocity, self._clock)
         self._observe(self._on_note, note, velocity, self._clock)
@@ -638,6 +645,8 @@ class MidiRuntime:
                         self.duet.observe(note,velocity,self._clock)
             elif kind == 'garden_pattern':
                 self.duet.backing.rhythm.configure(values[0])
+            elif kind == 'band_lead':
+                self.duet.backing.handoff.request(self.duet.backing,values[0])
             elif kind == 'channel':
                 if self._channel != values[0]:
                     self._panic_now()

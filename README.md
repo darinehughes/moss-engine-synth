@@ -16,7 +16,11 @@ the game's worlds, saves or assets.
 
 **[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.30.0](MIDI-LANTERN-0.30.0.md)**
 
-Current development: [Get MESI / the listening band, 0.49.0](LISTENING-BAND-0.49.0.md).
+Current development: [Take the lead / band handoffs, 0.50.0](BAND-HANDOFF-0.50.0.md).
+Play a phrase in a Song Garden, then ask the band to Take the lead for two bars.
+Play over its variation, or choose Follow me to take the lead back.
+
+[Get MESI / the listening band, 0.49.0](LISTENING-BAND-0.49.0.md):
 Explore Hearth / Wander / Wild / Otherworldly beneath the preset browser.
 Back home restores your starting sound. Song Gardens now recognize repeated
 note shapes and use them in their harmony and replies, with a visible listening cue.
