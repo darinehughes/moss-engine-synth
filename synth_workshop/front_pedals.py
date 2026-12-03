@@ -45,7 +45,7 @@ class FrontPedals:
             colors = dict(bg=finish, panel=finish, inset='#101b1b', hover='#46544e',
                           border='#82928a', accent=accent, text='#fff5de', muted='#d2d7c8')
             box = tk.Frame(self.frame, bg=finish, relief='raised', borderwidth=5, padx=0, pady=0)
-            box.grid(row=1+position//3, column=position % 3, sticky='nsew', padx=4, pady=5)
+            box.grid(row=1+position//3+(1 if position>=3 else 0), column=position % 3, sticky='nsew', padx=4, pady=5)
             box.columnconfigure(0, weight=1)
             art=PedalArt(index,finish,accent)
             self.art[index]=art
@@ -67,6 +67,8 @@ class FrontPedals:
             switch.paint_background=lambda c,art=art:art.paint(c,258,54)
             self.switches[index] = switch
             self.boxes.append(box)
+        from .generative_pedals import GenerativePedals
+        self.improv = GenerativePedals(self.frame, app)
         self.panel.front = self
         self.refresh()
 
@@ -81,6 +83,7 @@ class FrontPedals:
         self.art[index].set_contrast(self.contrast)
 
     def set_theme(self, colors):
+        self.improv.set_theme(colors)
         self.contrast = colors['bg'] == '#000000'
         for box, (index, *_) in zip(self.boxes, PEDALS):
             finish, accent = BRANDS[index][2:4]
@@ -101,6 +104,7 @@ class FrontPedals:
         self.panel.changed()
 
     def refresh(self):
+        self.improv.refresh()
         enabled = self.panel.enabled.get() == 'Enabled'
         self.rack_button.configure(text='FX on / bypass all' if enabled else 'FX bypassed / enable')
         for index, switch in self.switches.items():
@@ -110,5 +114,6 @@ class FrontPedals:
                 self._active[index] = active
 
     def animate(self, now, playing=False):
+        self.improv.animate(now, playing)
         for index, dial in self.dials.items():
             dial.animate(now, playing=playing, enabled=self._active.get(index, False), motion=self.panel.motion.get())

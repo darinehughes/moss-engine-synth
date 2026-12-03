@@ -16,7 +16,12 @@ the game's worlds, saves or assets.
 
 **[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.30.0](MIDI-LANTERN-0.30.0.md)**
 
-Current development: [Take the lead / band handoffs, 0.50.0](BAND-HANDOFF-0.50.0.md).
+Current development: [Your improv pedalboard, 0.51.0](IMPROV-PEDALS-0.51.0.md).
+Three illustrated performance pedals now sit beneath the first FX row in Basic:
+**Moss & Muse** for your companion, **Night Lens Oracle** for note prediction,
+and **Angler's Instinct** for reactive and predictive effects.
+
+Previous development: [Take the lead / band handoffs, 0.50.0](BAND-HANDOFF-0.50.0.md).
 Play a phrase in a Song Garden, then ask the band to Take the lead for two bars.
 Play over its variation, or choose Follow me to take the lead back.
 

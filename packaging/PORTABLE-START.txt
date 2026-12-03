@@ -1,10 +1,15 @@
-MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.50.0
+MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.51.0
 Powered by MOSS!
 
 Return your audio system to its NORMAL listening level before playing.
 Listening level is unchanged from 0.36 (+12 dB compared with older presets).
 
 MAKE SOME MUSIC
+
+YOUR IMPROV PEDALS: scroll below the first FX row in Basic.
+Moss & Muse invites a companion. Night Lens Oracle predicts notes.
+Angler's Instinct lets effects React and Anticipate as you play.
+Turn their knobs, use their switches, then Save my sound to keep the setup.
 
 TAKE THE LEAD: play a short phrase in a Song Garden, then hand it to the band.
 It enters on the next bar and carries your theme for two bars. Play over it.

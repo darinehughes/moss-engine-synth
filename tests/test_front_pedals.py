@@ -16,6 +16,7 @@ class FrontPedalTests(TestCase):
         self.panel = EffectsPanel(self.root, self.changed, Mock())
         self.front = FrontPedals.__new__(FrontPedals)
         self.front.panel = self.panel
+        self.front.improv = Mock()
         self.front.rack_button = Mock()
         self.front.switches = {index: Mock() for index, *_ in PEDALS}
         self.front._active = {}

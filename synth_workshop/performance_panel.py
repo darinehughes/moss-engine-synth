@@ -200,6 +200,8 @@ class PerformancePanel:
     def refresh(self):
         app=self.app;duet=app.live.duet_settings
         self.journey.refresh()
+        if hasattr(self, 'pedals'):
+            self.pedals.improv.refresh()
         for key,value in macro_values(app.current(),app.effects.current(),duet).items():
             if key not in self._editing:
                 try:current=float(self.values[key].get())
