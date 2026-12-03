@@ -16,7 +16,12 @@ the game's worlds, saves or assets.
 
 **[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.30.0](MIDI-LANTERN-0.30.0.md)**
 
-Current development: [Illustrated Pantheon Pedalworks, 0.48.0](ILLUSTRATED-PEDALS-0.48.0.md).
+Current development: [Get MESI / the listening band, 0.49.0](LISTENING-BAND-0.49.0.md).
+Explore Hearth / Wander / Wild / Otherworldly beneath the preset browser.
+Back home restores your starting sound. Song Gardens now recognize repeated
+note shapes and use them in their harmony and replies, with a visible listening cue.
+
+[Illustrated Pantheon Pedalworks, 0.48.0](ILLUSTRATED-PEDALS-0.48.0.md):
 All twelve pedals now have original Pantheon / Loafian enclosure illustrations,
 raised controls and engraved names in Basic and the full rack. High contrast
 keeps a plain, clear control surface. All 72 performances and 13 instruments

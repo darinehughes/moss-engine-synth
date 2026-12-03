@@ -21,8 +21,10 @@ class Backing:
         from .song_garden import tick,release_figures
         from .garden_rhythm import GardenRhythm
         from .garden_invitation import GardenInvitation
+        from .riff_memory import RiffMemory
         self.rhythm=GardenRhythm()
         self.invitation=GardenInvitation()
+        self.riff=RiffMemory()
         self._song_tick,self._release_figures=tick,release_figures
         self.synth=synth;self.settings=settings;self.on_generated=on_generated
         self.bass=bass if bass is not None else RealtimeSynth(self._bass_preset(),max_voices=4)
@@ -39,6 +41,7 @@ class Backing:
     def panic(self,release=False):
         self.rhythm.panic()
         self.invitation.reset()
+        self.riff.reset()
         if release:self.bass.all_notes_off()
         else:self.bass.panic()
         self.phrase.clear();self._refresh=False;self.forecast=None
@@ -53,8 +56,11 @@ class Backing:
     def observe(self,note,velocity,frame):
         if self.invitation.start is not None:self._release_figures(self)
         self.invitation.interrupt()
-        if self._next is None:self.rhythm.performance.reset()
+        if self._next is None:
+            self.rhythm.performance.reset()
+            self.riff.reset()
         self.rhythm.performance.observe(frame,velocity)
+        self.riff.observe(note,frame)
         self._source_revision+=1
         self.phrase.append((note,velocity,frame));self._melody=note;self._velocity=velocity;self._last_input=frame
         if self._next is None:

@@ -28,10 +28,12 @@ def harmony(b,bar,held,plan,new_input):
     # The authored harmonic journey continues during gaps. New notes and held
     # chords steer it immediately, instead of replaying a fixed backing track.
     evidence=tuple(held) or ((b._melody,) if new_input else ())
+    motif=b.riff.notes if b.riff.following else ()
     def score(degree):
         pcs=triads[degree]
         return ((4 if degree==planned else 0)+sum(3 if n%12 in pcs else -2 for n in evidence)
                 +(b.settings.adventure if b.forecast is not None and b.forecast%12 in pcs else 0)
+                +sum(1.5 if n%12 in pcs else -.5 for n in motif)/max(1,len(motif))*5
                 -(3 if (pcs[2]-pcs[0])%12==6 else 0))
     b._degree=max(range(7),key=lambda d:(score(d),-d))
     pcs=triads[b._degree];root=pcs[0]
@@ -69,6 +71,7 @@ def tick(b,beat,held,plan):
     ticks=sum(groups);position=b._index%ticks;bar=b._index//ticks
     stage=stage_for(bar);b.song_stage=STAGES[stage]
     b.rhythm.tick(b,beat,held)
+    b.riff.update(b._clock,beat)
     performance=b.rhythm.performance;energy=performance.energy
     driving=performance.supporting or performance.engaged
     joining=driving and not b._band_joined
@@ -76,6 +79,10 @@ def tick(b,beat,held,plan):
     if joining:
         b._refresh=True;b._band_join_until=b._clock+round(2*beat)
     if driving and b._clock<b._band_join_until and not performance.returning:performance.label='Band: joining your theme'
+    elif b.riff.following:
+        performance.label='Band: lifting your riff' if energy>=.75 else 'Band: following your riff'
+    elif len(b.riff.gestures)>=2 and performance.active and not performance.supporting:
+        performance.label='Band: learning your riff'
     touch=performance.velocity if driving else b._velocity
     new_input=b._source_revision!=b._voiced_revision
     refresh=b._refresh or (position%2==0 and new_input)
@@ -116,6 +123,8 @@ def tick(b,beat,held,plan):
         if pool:
             shape=(0,2,1,3,2,0,4,1)[b._index%8]
             target=b._melody+7+shape*2
+            if b.riff.following:
+                target=b._melody+7+b.riff.shape[b._index%len(b.riff.shape)]
             if plan is not None and plan.use and plan.use[b._index%len(plan.use)]:
                 b.forecast=b._melody+plan.intervals[b._index%len(plan.intervals)]
                 target+=(b.forecast-b._melody)*b.settings.adventure

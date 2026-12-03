@@ -43,6 +43,13 @@ class GardenInvitation:
             self.anchor=max(62,min(79,gestures[-1][0]+5));self.last_note=None
             # Transform the player's contour and spacing, not canned melodies.
             fragment=gestures[-4:]
+            if b.riff.available(b._clock):
+                # Answer the recognized motif, rather than just the last four
+                # notes that happened to precede the silence.
+                chosen=list(zip(b.riff.notes,b.riff.spacing))[:4]
+                frame=0.;fragment=[]
+                for note,spacing in chosen:
+                    fragment.append((note,b._velocity,frame));frame+=spacing*beat
             intervals=[max(-4,min(4,round((note-fragment[0][0])/2))) for note,_,_ in fragment]
             if self.variant==1:intervals=list(reversed(intervals))
             elif self.variant==2:intervals=[-value for value in intervals]

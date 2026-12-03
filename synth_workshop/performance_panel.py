@@ -33,6 +33,9 @@ class PerformancePanel:
         self.values = {key: tk.DoubleVar(root, 0.) for key in MACROS}
         self.dials = []
         self._editing = set()
+        from .mesi_panel import MesiControl
+        self.journey = MesiControl(root,self.app)
+        self.app.mesi_journey = self.journey
 
     def build(self, parent, colors):
         self.frame=ttk.Frame(parent,style='Card.TFrame',padding=(0,8))
@@ -56,6 +59,7 @@ class PerformancePanel:
         self.combo.bind('<<ComboboxSelected>>',self.load)
         ttk.Button(top,text='Hear preset',command=self.hear).pack(side='left',padx=8)
         ttk.Label(self.preset_bar,textvariable=self.description,style='Hint.TLabel',wraplength=850).pack(anchor='w',pady=(5,0))
+        self.journey.build(self.preset_bar)
         board=ttk.Frame(self.frame,style='Card.TFrame');board.grid(row=6,column=0,sticky='ew')
         details=('Dark / clear','Dry / surrounding','Still / moving','Solo / together')
         for col,(name,detail) in enumerate(zip(MACROS,details)):
@@ -195,6 +199,7 @@ class PerformancePanel:
 
     def refresh(self):
         app=self.app;duet=app.live.duet_settings
+        self.journey.refresh()
         for key,value in macro_values(app.current(),app.effects.current(),duet).items():
             if key not in self._editing:
                 try:current=float(self.values[key].get())

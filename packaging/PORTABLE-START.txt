@@ -1,10 +1,16 @@
-MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.48.0
+MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.49.0
 Powered by MOSS!
 
 Return your audio system to its NORMAL listening level before playing.
 Listening level is unchanged from 0.36 (+12 dB compared with older presets).
 
 MAKE SOME MUSIC
+
+GET MESI sits below the preset browser: Hearth / Wander / Wild / Otherworldly.
+Back home restores the settings where your current journey began. Manual edits
+or loading a sound begin a new journey. Save my sound keeps the resulting sound;
+loading it makes that sound your new Hearth. No music starts when you turn it.
+Song Gardens now recognize repeated note shapes as well as your groove.
 
 New here? Press Make my first song at the top. The guide walks you through
 choosing a sound, playing, KEEP THAT!, arranging and exporting. Show me where

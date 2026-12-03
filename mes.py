@@ -68,6 +68,8 @@ def main():
                             'held_space': True, 'held_space_performance_only': True, 'midi_lantern_pedal': True, 'song_backup_export': True,
                            'retrospective_capture_seconds': 60, 'capture_audio_midi_sound': True, 'awesome_full_pedal_treatments': 4,
                            'performance_scenes': 12, 'first_light_presets': 6, 'song_garden_presets': 3, 'song_growth': True, 'growing_drums': True, 'groove_return': True, 'groove_development': True, 'band_exploration': True, 'band_invitations': True, 'musical_stop_fade': True, 'groove_confidence': True, 'predictive_drum_openings': True, 'post_effects_volume': True, 'musical_macros': 4, 'companion_roles': True, 'duet_continuation': True, 'code_license': 'MIT', 'asset_license': 'Separate Pantheon terms', 'text_parameter_editor': True, 'custom_app_icon': True,
+                          'riff_recognition': True, 'get_mesi_journey': True,
+                          'journey_restores_starting_sound': True,
                           'live_midi_backend': 'Windows WinMM; devices not opened',
                           'live_audio_backends': ['Windows WASAPI shared (default)', 'Windows WinMM compatibility'],
                           'arpeggiator': True, 'sequencer': True, 'duet': True, 'deep_sea_effects': True,

@@ -473,7 +473,10 @@ class Workshop:
             width=max(880,max(pair[0] for pair in sizes)+48)
             available=max(520,self.root.winfo_screenheight()-80)
             self.root.minsize(width,min(620,available))
-            self.root.geometry(f'{max(980,width)}x{min(850,available)}')
+            journey=getattr(self,'mesi_journey',None)
+            extra=journey.frame.winfo_reqheight()+6 if journey is not None and hasattr(journey,'frame') else 0
+            if type(extra) is not int:extra=0
+            self.root.geometry(f'{max(980,width)}x{min(850+extra,available)}')
             return
         requested = [(widget.winfo_reqwidth(), widget.winfo_reqheight()) for widget in
                      (self.navigation, self.pedal_content, self.transport, self.status_label)]
@@ -837,6 +840,7 @@ class Workshop:
         return self.base_preset.changed(**{key: round(var.get(), 4) for key, var in self.values.items()})
 
     def _mark_sound_edited(self):
+        if hasattr(self,'mesi_journey'):self.mesi_journey.reset()
         choice = getattr(self, 'sound_choice', None)
         if choice is not None:
             choice.set('Unsaved sound')
@@ -1120,6 +1124,7 @@ class Workshop:
         if getattr(self,'first_song',None) is not None:self.first_song.keep_finished(path,error)
 
     def pipeline_snapshot(self):
+        if hasattr(self,'mesi_journey'):self.mesi_journey.flush()
         self.live.generative.process_pending()
         return Pipeline(self.preset_name.get().strip() or 'My MES pipeline', self.current(),
                         self.effects.current(), self.live.settings(), self.generative_panel.current(),
@@ -1554,6 +1559,7 @@ class Workshop:
                 self.root.after(50, self.poll)
 
     def _poll_once(self):
+        if hasattr(self,'mesi_journey'):self.mesi_journey.flush()
         self._poll_keep()
         self.moments.poll()
         self.first_song.refresh()
