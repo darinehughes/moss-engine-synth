@@ -45,7 +45,7 @@ class AmbientTests(unittest.TestCase):
         scaled,_=scale_awesome((fx,GenerativeSettings()),.5)
         self.assertEqual((scaled.cathedral_mix,scaled.lantern_mix),(.4,.3))
         self.assertEqual((scaled.cathedral_seconds,scaled.lantern_ms),(fx.cathedral_seconds,fx.lantern_ms))
-        self.assertEqual(len(SOUNDSCAPES),12)
+        self.assertEqual(len(SOUNDSCAPES),20)
         for name,fx in AMBIENT_SCENES.items():self.assertEqual(SOUNDSCAPES[name],fx)
         old={k:v for k,v in asdict(FXSettings()).items() if k not in (DEFAULTS | LOAFIAN_DEFAULTS)}
         self.assertEqual(decode_effects(old,7),FXSettings())

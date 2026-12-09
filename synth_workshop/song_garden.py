@@ -5,6 +5,7 @@ prediction plan. No I/O, training, threads or timers. Old roles never enter here
 """
 from .backing import PARENT_SCALES, NAMES
 from .time_signatures import checked_meter
+from .jam_styles import style_for
 
 STAGES=('Seed','Roots','Bloom','Breathe')
 # These degrees form consonant triads in both major and natural minor.
@@ -21,6 +22,8 @@ def harmony(b,bar,held,plan,new_input):
     scale=PARENT_SCALES[b.settings.scale];key=b.settings.key
     progression=PROGRESSIONS[b.settings.seed%len(PROGRESSIONS)]
     planned=progression[bar%8]
+    style=style_for(b.settings.behavior)
+    if style is not None and style.vamp:planned=0
     triads=[tuple((key+scale[(d+j)%7])%12 for j in (0,2,4)) for d in range(7)]
     b.forecast=None
     if plan is not None and plan.use and plan.use[b._index%len(plan.use)]:
@@ -42,6 +45,9 @@ def harmony(b,bar,held,plan,new_input):
     pcs=triads[b._degree];root=pcs[0]
     color_note=(key+scale[(b._degree+1)%7])%12
     extension=' add9'
+    if style is not None and style.seventh:
+        color_note=(key+scale[(b._degree+6)%7])%12
+        extension=' maj7' if (color_note-root)%12==11 else '7'
     if (color_note-root)%12==1:
         # Keep the color in key without a close flat-nine against the root.
         color_note=(key+scale[(b._degree+3)%7])%12
@@ -74,6 +80,9 @@ def tick(b,beat,held,plan):
     groups=checked_meter(b._meter).bass_groups
     ticks=sum(groups);position=b._index%ticks;bar=b._index//ticks
     stage=stage_for(bar);b.song_stage=STAGES[stage]
+    style=style_for(b.settings.behavior)
+    chord_slots=style.slots('chords',ticks) if style is not None else ()
+    bass_slots=style.slots('bass',ticks) if style is not None else ()
     b.riff.update(b._clock,beat)
     b.handoff.tick(b,beat,ticks)
     b.rhythm.tick(b,beat,held)
@@ -92,15 +101,19 @@ def tick(b,beat,held,plan):
     new_input=b._source_revision!=b._voiced_revision
     if b.handoff.phase=='leading':new_input=False
     refresh=b._refresh or (position%2==0 and new_input)
-    if position==0 or refresh:
+    if position==0 or refresh or style is not None and position in chord_slots:
         b._refresh=False
         root,pcs,notes=harmony(b,bar,held,plan,new_input)
         changed=notes!=b._voicing
-        b._root,b._pcs=root,pcs;b._voiced_revision=b._source_revision
-        if position==0 or changed or joining:
-            release_figures(b);b._release_chord()
+        b._root,b._pcs=root,pcs
+        chord_due=(position==0 or changed or joining) if style is None else position in chord_slots
+        if style is None or chord_due:b._voiced_revision=b._source_revision
+        if chord_due:
+            if style is None or notes!=b._previous:release_figures(b)
+            b._release_chord()
             b._voicing=b._previous=notes
             duration=max(1,round((ticks-position)*.5*beat*.92))
+            if style is not None:duration=max(1,round(beat*style.chord_gate))
             b._chord_off=b._clock+duration
             strength=max((.58,.66,.76,.48)[stage],.66 if driving else 0.)
             velocity=max(32,min(88,round(touch*strength*(1+.18*energy))))
@@ -108,16 +121,22 @@ def tick(b,beat,held,plan):
     starts=tuple(sum(groups[:i]) for i in range(len(groups)))
     busy=sum(frame>b._clock-round(beat) for frame,_ in performance.onsets)>=3
     bass_due=joining or (stage>0 or driving) and (position in starts or (stage==2 and position%2 and (not busy or driving) and b._rand()<b.settings.density*(.45+.2*energy)))
+    if style is not None:bass_due=position in bass_slots
     if bass_due:
         b._release_bass()
         pc=b._root if position==0 or stage==3 or joining else b._pcs[2 if position in starts else 1]
+        if style is not None:pc=b._pcs[style.bass_degrees[bass_slots.index(position)%len(style.bass_degrees)]]
         pool=[n for n in range(36,53) if n%12==pc]
         target=40 if b._previous_bass is None else b._previous_bass
         note=min(pool,key=lambda n:(abs(n-target),n))
         duration=max(1,round(beat*(1.6 if stage==3 else .72)))
+        if style is not None:duration=max(1,round(beat*style.bass_gate))
         b._bass_note=b._previous_bass=note;b._bass_off=b._clock+duration
         b._emit(b.bass,note,max(35,min(96,round(touch*.82*(1+.18*energy)))),duration)
     slots=((ticks-2,),tuple(range(1,ticks,4)),tuple(range(1,ticks,2)),(ticks-1,))[stage]
+    if style is not None:
+        # Leave the groove's comping attacks clear. Replies belong in its gaps.
+        slots=tuple(n for n in slots if n not in chord_slots)
     handing=b.handoff.phase!='following'
     invited,steps=(True,None) if handing else b.invitation.update(b,beat,held,ticks)
     if b.invitation.label:performance.label=b.invitation.label

@@ -16,7 +16,7 @@ the game's worlds, saves or assets.
 
 **[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.30.0](MIDI-LANTERN-0.30.0.md)**
 
-Current patch: **0.51.2** gives **Spanish Moss** chorus its own silver-green moonlit oak artwork and **Moss & Muse** a warm firefly-conductor illustration. Fuzz and Cathedral retain their distinct designs. Sounds and saved presets are unchanged.
+Current development: **[Jam Circles, 0.52.0](JAM-CIRCLES-0.52.0.md)**. Eight complete genre-inspired ensembles with distinct chord/bass grooves, percussion and spaces: jazz waltz, dub, bossa, Afrobeat, rolling 6/8, 7/8 dance, desert blues and house. Choose **Jam Circles** in the Basic preset collection.
 
 Latest feature update: [Your improv pedalboard, 0.51.0](IMPROV-PEDALS-0.51.0.md).
 Three illustrated performance pedals now sit beneath the first FX row in Basic:

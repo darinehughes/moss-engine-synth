@@ -48,8 +48,9 @@ class OpeningCollectionTests(TestCase):
 
     def test_original_opener_stays_first_and_new_rhythms_use_all_new_kits(self):
         self.assertEqual(song_garden_presets()[0].name,DEFAULT_GARDEN)
-        patterns=drum_patterns();self.assertEqual(len(patterns),13)
-        self.assertEqual({p.kit for p in list(patterns.values())[-4:]},set(KITS[3:]))
+        patterns=drum_patterns();self.assertEqual(len(patterns),21)
+        kit_showcases=("Bram's Circle / 6/8",'Moss Velvet / 3/4','Unlit Procession / 5/4','Lens Machines / 4/4')
+        self.assertEqual({patterns[name].kit for name in kit_showcases},set(KITS[3:]))
         self.assertEqual(len(KITS),7)
 
     def test_new_kit_streams_are_block_invariant_and_switch_without_synthesis(self):

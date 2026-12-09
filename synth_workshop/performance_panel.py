@@ -1,5 +1,6 @@
 """The Playroom's musical controls. Uses existing controllers and shared state."""
 import tkinter as tk
+from .jam_styles import GROWING_BEHAVIORS
 from tkinter import ttk
 from dataclasses import replace
 import math
@@ -19,9 +20,10 @@ class PerformancePanel:
         from .character_presets import character_presets
         from .loafian_presets import loafian_presets
         from .new_instrument_presets import new_instrument_presets
-        self.scenes = song_garden_presets() + new_instrument_presets() + loafian_presets() + character_presets() + opening_presets() + far_out_presets() + ambient_presets() + first_light_presets() + performance_scenes()
+        from .jam_circles import jam_circle_presets
+        self.scenes = song_garden_presets() + jam_circle_presets() + new_instrument_presets() + loafian_presets() + character_presets() + opening_presets() + far_out_presets() + ambient_presets() + first_light_presets() + performance_scenes()
         self.collections = {
-            'All presets': self.scenes, 'New instruments': new_instrument_presets(), 'Loafian Bible': loafian_presets(), 'Song Gardens': song_garden_presets(),
+            'All presets': self.scenes, 'Jam Circles': jam_circle_presets(), 'New instruments': new_instrument_presets(), 'Loafian Bible': loafian_presets(), 'Song Gardens': song_garden_presets(),
             'Character voices': character_presets(), 'Opening collection': opening_presets(),
             'Far out': far_out_presets(), 'Ambient': ambient_presets(),
             'First Light': first_light_presets(), 'Performances': performance_scenes(),
@@ -175,7 +177,7 @@ class PerformancePanel:
     def hear(self):
         if self.choice.get()=='Choose a scene...':
             self.choice.set(self.scenes[0].name);self.load()
-        if self.app.live.duet_settings.behavior=='Grow a song':
+        if self.app.live.duet_settings.behavior in GROWING_BEHAVIORS:
             self.app.duet_changed(replace(self.app.live.duet_settings,follow='My playing'))
             self.app.shape.set('Single note');self.app.play();return
         self.app.duet_changed(replace(self.app.live.duet_settings,follow='Sequencer'))
@@ -212,11 +214,11 @@ class PerformancePanel:
         source=' / following the scene example' if duet.follow=='Sequencer' else ' / following your keys'
         activity='Ready for your phrase' if runtime.activity=='Companion off' else runtime.activity
         text=activity+source+' / '+duet.meter if duet.enabled else 'Solo. Turn Companion up to invite a partner.'
-        if duet.enabled and duet.behavior=='Grow a song' and runtime.snapshot[0]:
+        if duet.enabled and duet.behavior in GROWING_BEHAVIORS and runtime.snapshot[0]:
             text=activity+' / '+duet.meter+' / '+runtime.backing.rhythm.performance.label
         if self.status.get()!=text:self.status.set(text)
         if hasattr(self,'growth'):
-            growing=duet.enabled and duet.behavior=='Grow a song'
+            growing=duet.enabled and duet.behavior in GROWING_BEHAVIORS
             self.growth.grid() if growing else self.growth.grid_remove()
             for label in self.stage_labels:
                 active=growing and runtime.snapshot[0] and label.cget('text').casefold()==runtime.backing.song_stage.casefold()

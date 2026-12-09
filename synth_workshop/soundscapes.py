@@ -5,6 +5,7 @@ import math
 from .effects import FXSettings
 from .atmosphere_presets import SCENES, DESCRIPTIONS
 from .lore_ui import SCENE_NAMES
+from .jam_spaces import JAM_SPACES, JAM_TIPS
 
 
 DREAM_SCENES = MappingProxyType({
@@ -49,6 +50,7 @@ AMBIENT_TIPS = {
     'Broken Choir Aurora': 'Try a rising phrase. Reversed fragments and octave light drift into long echoes.',
 }
 TIPS = MappingProxyType({
+    **JAM_TIPS,
     **AMBIENT_TIPS,
     'Moss Dreamwalk': 'Play a short phrase, then pause: its reversed pieces swell into a warm garden of echoes.',
     'Night Lens Prism': 'Hold a few notes, then release: octave fragments and circling echoes open above and below you.',
@@ -56,7 +58,7 @@ TIPS = MappingProxyType({
     'Broken Choir Halo': 'Play a gentle chord and leave room: luminous octave fragments hang inside a blooming wash.',
     **{SCENE_NAMES[name]: text for name, text in DESCRIPTIONS.items()},
 })
-SOUNDSCAPES = MappingProxyType({**AMBIENT_SCENES, **DREAM_SCENES, **{SCENE_NAMES[name]: fx for name, fx in SCENES.items()}})
+SOUNDSCAPES = MappingProxyType({**JAM_SPACES, **AMBIENT_SCENES, **DREAM_SCENES, **{SCENE_NAMES[name]: fx for name, fx in SCENES.items()}})
 
 # Select only the ambience; preserve the player's compressor, fuzz and tremolo.
 SPACE_FIELDS = ('reverb', 'delay', 'delay_ms', 'feedback', 'tone_hz', 'noise_cut_db',

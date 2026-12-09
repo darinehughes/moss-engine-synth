@@ -8,6 +8,7 @@ from .drums import DrumBank,DrumPattern
 from .song_garden import stage_for
 from .time_signatures import checked_meter
 from .groove_memory import GrooveMemory
+from .jam_styles import style_for
 
 
 class GardenRhythm:
@@ -17,6 +18,7 @@ class GardenRhythm:
         self.performance=GrooveMemory();self.predictive=False
         self.motion=(0.,0.,0.,0,False)
         self.band_leading=False
+        self.style=None
 
     def configure(self,pattern):
         self.pattern=pattern;self.bank.configure_mix(pattern)
@@ -30,11 +32,13 @@ class GardenRhythm:
         self.performance.reset();self.predictive=False
         self.motion=(0.,0.,0.,0,False)
         self.band_leading=False
+        self.style=None
 
     def tempo(self,clock,old,new):
         if self.next is not None:self.next=clock+max(1,round((self.next-clock)*old/new))
 
     def tick(self,backing,beat,held=()):
+        self.style=style_for(backing.settings.behavior)
         self.band_leading=backing.handoff.phase=='leading'
         ticks=sum(checked_meter(backing._meter).bass_groups)
         self.performance.update(backing._clock,beat,ticks*.5,held)
@@ -71,19 +75,24 @@ class GardenRhythm:
         if support and stage!=2:
             allowed={0,1,3};level=max(level,.95)
             if self.performance.energy>=.65:allowed=set(range(7))
+        if self.style is not None:
+            # Enter an audible circle on the first played note. Its defining
+            # pattern survives quiet bars; secondary percussion grows around it.
+            allowed=set(range(7)) if stage==2 or support and self.performance.energy>=.65 else set(self.style.foundation)
+            level=max(level,.72 if stage==3 else .68)
         hits={lane:row[index%len(row)] for lane,row in enumerate(p.tracks) if lane in allowed}
         # Repetition is commitment even at a soft touch. Develop populated lanes
         # with real notes instead of enabling empty lanes or merely turning up.
         investment=self.performance.investment
         def add(lane,value):
             if any(p.tracks[lane]) and not p.muted[lane]:hits[lane]=max(hits.get(lane,0),value)
-        if support and self.performance.active and density>=.35:
+        if self.style is None and support and self.performance.active and density>=.35:
             if investment>.3 and position%4==3:add(3,45)
             if investment>.65 and position%4==1 and bar%2:add(3,55)
             if investment>.65 and position==steps-3 and bar%2:add(1,42)
             if investment>.8 and position==steps-2 and bar%2:add(0,62)
-        if stage==1 and not support and position%4:hits.pop(3,None)
-        if stage==3 and not support:
+        if self.style is None and stage==1 and not support and position%4:hits.pop(3,None)
+        if self.style is None and stage==3 and not support:
             if position!=0:hits.pop(0,None);hits.pop(6,None)
             if position%4:hits.pop(3,None)
         # Busy playing NEVER deletes programmed kick, backbeat or hat hits.

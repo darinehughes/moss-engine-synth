@@ -3,6 +3,7 @@
 Construction never accesses native devices. The GUI schedules auto_start when
 enabled; silent mode and a prior Stop suppress it. Native callbacks never call Tk.
 """
+from .jam_styles import GROWING_BEHAVIORS
 from collections import Counter
 from dataclasses import replace
 from .duet import DuetSettings
@@ -495,7 +496,7 @@ class LivePanel:
     def garden_drums_active(self):
         duet=self.runtime.duet
         return (duet.settings.enabled and duet.settings.mode=='Chords & bass'
-                and duet.settings.behavior=='Grow a song' and duet.backing.rhythm.pattern.grow
+                and duet.settings.behavior in GROWING_BEHAVIORS and duet.backing.rhythm.pattern.grow
                 and duet.snapshot[0])
 
     def hit_drum(self,lane):
@@ -650,7 +651,7 @@ class LivePanel:
             self.runtime.set_prediction(plan)
             self._prediction_plan = plan
         target = snapshot.effective_fx if (self.generative_settings.adaptive or self.generative_settings.predictive_fx) else self._effects_settings
-        if self.duet_settings.behavior=='Grow a song' and self.runtime.duet.snapshot[0]:
+        if self.duet_settings.behavior in GROWING_BEHAVIORS and self.runtime.duet.snapshot[0]:
             from .band_exploration import explore
             target=explore(target,self._effects_settings,self.generative_settings,self.runtime.duet.backing.rhythm.motion)
         if target != self._effective_fx:

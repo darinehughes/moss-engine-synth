@@ -1,10 +1,15 @@
-MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.51.2
+MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.52.0
 Powered by MOSS!
 
 Return your audio system to its NORMAL listening level before playing.
 Listening level is unchanged from 0.36 (+12 dB compared with older presets).
 
 MAKE SOME MUSIC
+
+NEW: JAM CIRCLES. In Basic, choose Jam Circles in the collection menu.
+Eight different bands: jazz waltz, dub, bossa, Afrobeat, rolling 6/8,
+7/8 dance, desert blues and house. Play a bright key to enter the jam.
+STOP fades it. Older presets and your saved sounds remain available.
 
 YOUR IMPROV PEDALS: scroll below the first FX row in Basic.
 Moss & Muse invites a companion. Night Lens Oracle predicts notes.

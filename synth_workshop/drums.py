@@ -69,7 +69,7 @@ def drum_patterns():
         for lane,steps in hits.items():
             for step in steps:rows[lane][step]=108 if step==0 else 84
         return DrumPattern(tuple(tuple(row) for row in rows),meter,swing,kit=kit)
-    return {
+    patterns = {
         'Hearth Footfall / 4/4':DrumPattern(),
         "Bram's Table / 3/4":make('3/4',{0:(0,),1:(4,8),2:(10,),3:(0,2,4,6,8,10)}),
         'Broken Choir / 6/8':make('6/8',{0:(0,6),1:(6,),3:(0,2,4,6,8,10),6:(0,8)}),
@@ -84,6 +84,9 @@ def drum_patterns():
         'Unlit Procession / 5/4':make('5/4',{0:(0,10),1:(4,12,16),3:tuple(range(0,20,2)),5:(8,18),6:(0,)},kit='Unlit Crown Ritual'),
         'Lens Machines / 4/4':make('4/4',{0:(0,6,8,14),1:(4,12),2:(12,),3:tuple(range(0,16,2)),4:(14,),6:(11,)},swing=.12,kit='Night Lens Circuit'),
     }
+    from .jam_circles import jam_patterns
+    patterns.update(jam_patterns())
+    return patterns
 
 
 @lru_cache(maxsize=1)

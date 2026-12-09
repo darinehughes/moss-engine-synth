@@ -3,6 +3,7 @@
 Seven diatonic triads, compact inversions, 32 human onsets; no I/O or training.
 This uses the desktop NumPy engine, not a hard realtime plugin callback.
 """
+from .jam_styles import GROWING_BEHAVIORS
 from collections import deque
 import numpy as np
 from .engine import SR
@@ -69,7 +70,7 @@ class Backing:
         self.phrase.append((note,velocity,frame));self._melody=note;self._velocity=velocity;self._last_input=frame
         if self._next is None:
             self._started=frame
-            self._index=0;self._next=frame+(0 if self.settings.behavior=='Grow a song' else round(SR*60/self._bpm*.25))
+            self._index=0;self._next=frame+(0 if self.settings.behavior in GROWING_BEHAVIORS else round(SR*60/self._bpm*.25))
 
     def _rand(self):
         self._random=(1664525*self._random+1013904223)&0xffffffff
@@ -122,7 +123,7 @@ class Backing:
         if self.on_generated is not None:self.on_generated(note,self._clock,duration,velocity)
 
     def _tick(self,beat,held,plan):
-        if self.settings.behavior=='Grow a song':
+        if self.settings.behavior in GROWING_BEHAVIORS:
             self._song_tick(self,beat,held,plan);return
         groups=checked_meter(self._meter).bass_groups
         starts=tuple(sum(groups[:i]) for i in range(len(groups)))
@@ -184,7 +185,7 @@ class Backing:
         if bpm!=self._bpm:
             self.rhythm.tempo(clock,self._bpm,bpm)
             if self._next is not None:
-                self._next=clock if self.settings.behavior=='Grow a song' and self._next<=clock else clock+max(1,round((self._next-clock)*self._bpm/bpm))
+                self._next=clock if self.settings.behavior in GROWING_BEHAVIORS and self._next<=clock else clock+max(1,round((self._next-clock)*self._bpm/bpm))
             self._bpm=bpm
         beat=SR*60/bpm;result=np.empty((frames,2),np.float32);offset=0
         if deadline is ...:

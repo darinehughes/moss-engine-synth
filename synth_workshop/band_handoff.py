@@ -3,6 +3,7 @@
 Only explicit requests arm a turn. Bounded source gestures become an immutable
 phrase; no new transport, voices, threads, I/O or generated-note observations.
 """
+from .jam_styles import GROWING_BEHAVIORS
 from .riff_memory import RiffMemory
 from .engine import SR
 from .time_signatures import checked_meter
@@ -28,7 +29,7 @@ class BandHandoff:
             if self.phase != 'following':
                 self.finish(b, 'Band: following you')
             return True
-        if (not b.settings.enabled or b.settings.behavior!='Grow a song'
+        if (not b.settings.enabled or b.settings.behavior not in GROWING_BEHAVIORS
                 or b.settings.mode!='Chords & bass' or not b.settings.density
                 or b._next is None or len(b.riff.gestures)<2):
             return False

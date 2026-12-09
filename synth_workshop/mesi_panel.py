@@ -1,6 +1,7 @@
 """A compact, reversible performance gesture; all methods run on Tk's thread."""
 import math
 import tkinter as tk
+from .jam_styles import GROWING_BEHAVIORS
 from tkinter import ttk
 from .mesi_journey import journey, stage
 
@@ -102,7 +103,7 @@ class MesiControl:
         runtime = self.app.live.runtime.duet
         if not duet.enabled:
             text = 'Solo / choose a Song Garden for the band'
-        elif duet.behavior!='Grow a song':
+        elif duet.behavior not in GROWING_BEHAVIORS:
             text = runtime.activity
         elif not runtime.snapshot[0]:
             text = 'Band: ready for your first note'
@@ -113,7 +114,7 @@ class MesiControl:
         if hasattr(self,'lead_button'):
             backing=runtime.backing
             phase,bars=backing.handoff.snapshot
-            garden=duet.enabled and duet.mode=='Chords & bass' and duet.behavior=='Grow a song'
+            garden=duet.enabled and duet.mode=='Chords & bass' and duet.behavior in GROWING_BEHAVIORS
             ready=garden and runtime.snapshot[0] and duet.density>0 and len(backing.riff.gestures)>=2
             self.lead_button.state(['!disabled'] if ready and phase=='following' else ['disabled'])
             self.follow_button.state(['!disabled'] if phase!='following' else ['disabled'])
