@@ -119,8 +119,8 @@ class CaptureTests(unittest.TestCase):
 
     def test_tiny_callbacks_and_event_flood_are_bounded(self):
         capture=RollingCapture()
-        for _ in range(4200):capture.finish(np.full((1,2),.01,np.float32))
-        self.assertLessEqual(len(capture._chunks),4096)
+        for _ in range(25000):capture.finish(np.full((1,2),.01,np.float32))
+        self.assertLessEqual(len(capture._chunks),24576)
         for _ in range(4100):capture.event(capture.clock,0,'on',0,60,90)
         self.assertEqual(len(capture._pending),4096)
         self.assertEqual(capture.dropped_events,4)

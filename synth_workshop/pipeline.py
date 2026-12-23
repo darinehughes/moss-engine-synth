@@ -13,6 +13,7 @@ from .sequencer import SequencePattern
 from .duet import DuetSettings
 from .drums import DrumPattern
 from .listening_output import checked_gain
+from .band_mix import BandSettings
 
 PIPELINE_FORMAT_VERSION = 18
 
@@ -73,9 +74,11 @@ class Pipeline:
     duet: DuetSettings = field(default_factory=DuetSettings)
     drums: DrumPattern = field(default_factory=DrumPattern)
     output_gain_db: float = 0.
+    band: BandSettings = field(default_factory=BandSettings)
 
     def __post_init__(self):
         checked_gain(self.output_gain_db)
+        if not isinstance(self.band,BandSettings):raise ValueError('Invalid band settings.')
         if not isinstance(self.name, str) or not 1 <= len(self.name.strip()) <= 64 or any(ord(c) < 32 for c in self.name):
             raise ValueError('Pipeline names need 1-64 characters without control characters.')
         for field, cls in (('instrument', Preset), ('effects', FXSettings),
@@ -89,7 +92,9 @@ class Pipeline:
         object.__setattr__(self, 'model', validate_model_state(self.model))
 
     def to_dict(self):
-        return {'kind': 'mes-pipeline', 'schema_version': PIPELINE_FORMAT_VERSION, 'name': self.name,
+        # Unmodified mixes retain the original wire format, including older exports.
+        extra = {} if self.band==BandSettings() else {'band':dict(levels=list(self.band.levels),follow_tempo=self.band.follow_tempo)}
+        return {'kind': 'mes-pipeline', 'schema_version': 19 if extra else PIPELINE_FORMAT_VERSION, **extra, 'name': self.name,
                 'routing': list(ROUTING), 'instrument': self.instrument.to_dict(),
                 'effects': asdict(self.effects), 'arp': asdict(self.arp),
                 'generative': asdict(self.generative), 'model': validate_model_state(self.model),
@@ -97,6 +102,11 @@ class Pipeline:
 
     @classmethod
     def from_dict(cls, data):
+        if isinstance(data,dict) and type(data.get('schema_version')) is int and data['schema_version']==19:
+            legacy=dict(data,schema_version=18)
+            band=BandSettings.decode(legacy.pop('band',None))
+            from dataclasses import replace
+            return replace(cls.from_dict(legacy),band=band)
         fields = {'kind', 'schema_version', 'name', 'routing', 'instrument', 'effects', 'arp', 'generative', 'model'}
         if isinstance(data,dict) and data.get('schema_version') in (16,17,18):fields.add('output_gain_db')
         if isinstance(data, dict) and data.get('schema_version') in (5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18):

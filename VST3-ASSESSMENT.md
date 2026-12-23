@@ -1,4 +1,32 @@
-# VST3 assessment — 30 November 2026
+# MES Native Preview 0.2.0 for Windows x64
+
+The 0.60 standalone distribution includes an optional Windows VST3 instrument.
+The native C++ audio engine uses the standalone's instrument definitions,
+recordings and translated DSP algorithms. Python and Tk remain outside the
+host callback. This is a separate implementation with a smaller editor.
+
+The new preview has 23 instruments, 19 starting sounds, eight band grooves,
+arpeggiation, tempo delay, a one-bar reply, sustain and pitch bend. There are
+20 automatable parameters, a stereo main output and optional stereo outputs
+for bass, chords and drums. It supports 32-bit and 64-bit host buffers from
+44.1 to 192 kHz, up to 16,384 frames, host tempo and beat position, and
+recall of previous native 0.1 project state. Active notes and tails are transient.
+
+Standalone **Band mixer** exports a compatible VST3 preset. All 18 band
+factory patches match the native control table. A test host loaded all 18
+presets through Steinberg's preset API, checked their instrument selections
+and all 20 parameters and restored the project state byte for byte.
+Steinberg's validator passed all 47 checks. At C4 the maximum absolute
+difference across 23 dry standalone and native voice probes was below 0.000004.
+These checks cover specific inputs and exclude full wet performance parity.
+
+The full adaptive accompaniment, learning, complete pedal chains, standalone
+mixer, retrospective capture and timeline remain standalone features. The
+portable build includes an optional admin installer. Program Files installation,
+Cakewalk and physical listening have not been verified for 0.2. See the
+[native guide](native/vst3/README.md) for building, installation and rollback.
+
+## Historical assessment for the first preview
 
 Checkpoint: `checkpoint/pre-vst3-0.6.0`, commit
 `73692ff7e7bfce3ee5ab2ac2e3546cf7b3198298`. A complete Git recovery bundle is

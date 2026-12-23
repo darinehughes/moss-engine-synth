@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.20)
 project(mes_native_core VERSION 0.1.0 LANGUAGES CXX)
 
 # Host-neutral DSP only. This target is not a VST plug-in or an installer.
-add_library(mes_native_core STATIC src/marimba.cpp)
+add_library(mes_native_core STATIC src/marimba.cpp src/session.cpp)
 target_include_directories(mes_native_core PUBLIC include)
 target_compile_features(mes_native_core PUBLIC cxx_std_17)
 if(MSVC)
@@ -13,6 +13,9 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(mes_session_tests tests/test_session.cpp)
+    target_link_libraries(mes_session_tests PRIVATE mes_native_core)
+    add_test(NAME mes_session COMMAND mes_session_tests)
     add_executable(mes_native_tests tests/test_marimba.cpp)
     target_link_libraries(mes_native_tests PRIVATE mes_native_core)
     add_test(NAME mes_native_core COMMAND mes_native_tests)

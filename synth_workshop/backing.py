@@ -3,7 +3,7 @@
 Seven diatonic triads, compact inversions, 32 human onsets; no I/O or training.
 This uses the desktop NumPy engine, not a hard realtime plugin callback.
 """
-from .jam_styles import GROWING_BEHAVIORS
+from .jam_styles import GROWING_BEHAVIORS, tick_frames
 from collections import deque
 import numpy as np
 from .engine import SR
@@ -24,10 +24,13 @@ class Backing:
         from .garden_invitation import GardenInvitation
         from .riff_memory import RiffMemory
         from .band_handoff import BandHandoff
+        from .song_form import SongForm
         self.rhythm=GardenRhythm()
         self.invitation=GardenInvitation()
         self.riff=RiffMemory()
         self.handoff=BandHandoff()
+        self.form=SongForm()
+        self.preferred_degrees=()
         self._song_tick,self._release_figures=tick,release_figures
         self.synth=synth;self.settings=settings;self.on_generated=on_generated
         self.bass=bass if bass is not None else RealtimeSynth(self._bass_preset(),max_voices=4)
@@ -42,6 +45,8 @@ class Backing:
         self.settings=settings;self.bass.set_preset(self._bass_preset())
 
     def panic(self,release=False):
+        self.form.reset()
+        self.last_bar_frame=None
         self.rhythm.panic()
         self.invitation.reset()
         self.riff.reset()
@@ -58,9 +63,12 @@ class Backing:
         self._band_joined=False;self._band_join_until=0
 
     def observe(self,note,velocity,frame):
+        self.form.interrupt(self)
         if self.invitation.start is not None:self._release_figures(self)
         self.invitation.interrupt()
         if self._next is None:
+            self.form.reset()
+            self.phrase.clear()
             self.rhythm.performance.reset()
             self.riff.reset()
         self.rhythm.performance.observe(frame,velocity)
@@ -71,6 +79,23 @@ class Backing:
         if self._next is None:
             self._started=frame
             self._index=0;self._next=frame+(0 if self.settings.behavior in GROWING_BEHAVIORS else round(SR*60/self._bpm*.25))
+
+    def request_ending(self):
+        """Render worker only. Finish the band without muting the player's keys."""
+        if (self._next is None or self.settings.behavior not in GROWING_BEHAVIORS
+                or not self.settings.enabled or not self.settings.density):
+            return False
+        self.form.request_ending()
+        return True
+
+    def next_bar_frame(self):
+        """Sample frame of the next downbeat at the current tempo, or None."""
+        if self._next is None:
+            return None
+        ticks=sum(checked_meter(self._meter).bass_groups)
+        beat=SR*60/self._bpm
+        return self._next+sum(tick_frames(self.settings.behavior,i,ticks,beat)
+                              for i in range(self._index,self._index+(-self._index)%ticks))
 
     def _rand(self):
         self._random=(1664525*self._random+1013904223)&0xffffffff
@@ -173,6 +198,8 @@ class Backing:
             if self.handoff.phase!='following':self.handoff.finish(self,'Band: following your new meter')
             self.rhythm.finish()
             self.invitation.interrupt()
+            self.form.reset()
+            self.last_bar_frame=None
             self._meter=meter;self._index=0
             if self._next is not None:self._next=clock
         if plan is not self._plan:
@@ -192,10 +219,15 @@ class Backing:
             deadline=None if held or self._last_input is None else self._last_input+round(2*beat)
         while offset<frames:
             for note,off in tuple(self._song_notes.items()):
-                if self._clock>=off:self.synth.note_off(note);del self._song_notes[note]
+                if self._clock>=off:
+                    if note==self.form.pickup:self.form.pickup=None
+                    self.synth.note_off(note);del self._song_notes[note]
             if self._chord_off is not None and self._clock>=self._chord_off:self._release_chord()
             if self._bass_off is not None and self._clock>=self._bass_off:self._release_bass()
             if (deadline is not None and self._clock>=deadline) or self.settings.density==0:
+                if self._next is not None:
+                    self.form.reset()
+                    self.last_bar_frame=None
                 self.handoff.reset()
                 self.rhythm.finish()
                 self.invitation.interrupt()

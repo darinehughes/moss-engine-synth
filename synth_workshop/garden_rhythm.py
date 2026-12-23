@@ -8,7 +8,7 @@ from .drums import DrumBank,DrumPattern
 from .song_garden import stage_for
 from .time_signatures import checked_meter
 from .groove_memory import GrooveMemory
-from .jam_styles import style_for
+from .jam_styles import PHRASING, style_for
 
 
 class GardenRhythm:
@@ -19,6 +19,8 @@ class GardenRhythm:
         self.motion=(0.,0.,0.,0,False)
         self.band_leading=False
         self.style=None
+        self.phrasing=None
+        self.section=''
 
     def configure(self,pattern):
         self.pattern=pattern;self.bank.configure_mix(pattern)
@@ -33,12 +35,19 @@ class GardenRhythm:
         self.motion=(0.,0.,0.,0,False)
         self.band_leading=False
         self.style=None
+        self.phrasing=None
+        self.section=''
 
     def tempo(self,clock,old,new):
-        if self.next is not None:self.next=clock+max(1,round((self.next-clock)*old/new))
+        if self.next is not None:
+            self.next=clock+max(0,round((self.next-clock)*old/new))
+            if self.pending is not None:
+                self.pending=(*self.pending[:-2],self.next,self.pending[-1]*old/new)
 
-    def tick(self,backing,beat,held=()):
+    def tick(self,backing,beat,held=(),step_frames=None):
         self.style=style_for(backing.settings.behavior)
+        self.phrasing=PHRASING.get(backing.settings.behavior)
+        self.section=backing.form.section
         self.band_leading=backing.handoff.phase=='leading'
         ticks=sum(checked_meter(backing._meter).bass_groups)
         self.performance.update(backing._clock,beat,ticks*.5,held)
@@ -52,7 +61,10 @@ class GardenRhythm:
         context=(bar,position*2,ticks*2,busy,velocity,backing.settings.density,backing._clock,beat)
         step=backing._index*2
         self.hit_step(step,*context)
-        self.next=backing._clock+max(1,round(.25*beat*(1+self.pattern.swing)))
+        # Keep the intervening sixteenth inside the actual long/short eighth.
+        # An unswung count retains the original fractional-beat rounding.
+        span=step_frames if step_frames and step_frames!=round(beat*.5) else .5*beat
+        self.next=backing._clock+max(1,round(.5*span*(1+self.pattern.swing)))
         self.pending=(step+1,bar,position*2+1,ticks*2,busy,velocity,backing.settings.density,self.next,beat)
 
     def due(self,clock):
@@ -61,8 +73,9 @@ class GardenRhythm:
             if self.pattern.grow:self.hit_step(*pending)
 
     def hit_step(self,index,bar,position,steps,busy,velocity,density,frame,beat):
-        stage=stage_for(bar);cycle=bar%8;p=self.pattern
+        stage=stage_for(bar,self.section);cycle=bar%8;p=self.pattern
         self.step=index%len(p.tracks[0])
+        if self.section=='Final chord' and position:return
         levels=(.34,.62,.95,.42)
         support=self.performance.supporting or self.performance.engaged or self.band_leading
         level=levels[stage]
@@ -86,6 +99,11 @@ class GardenRhythm:
         investment=self.performance.investment
         def add(lane,value):
             if any(p.tracks[lane]) and not p.muted[lane]:hits[lane]=max(hits.get(lane,0),value)
+        if (self.phrasing and bar%2 and density>=.35
+                and self.section not in ('Breakdown','Outro','Final chord')):
+            for lane,slot,velocity_hint in self.phrasing.ornaments:
+                if position==round(slot*steps/(2*self.style.ticks)):
+                    add(lane,velocity_hint)
         if self.style is None and support and self.performance.active and density>=.35:
             if investment>.3 and position%4==3:add(3,45)
             if investment>.65 and position%4==1 and bar%2:add(3,55)

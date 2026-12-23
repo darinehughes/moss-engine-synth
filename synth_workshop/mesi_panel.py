@@ -41,9 +41,16 @@ class MesiControl:
         self.follow_button.pack(side='left',padx=(0,8))
         self.lead_button=ttk.Button(turn,text='Take the lead',command=lambda:self.handoff(True))
         self.lead_button.pack(side='left')
+        self.finish_button=ttk.Button(turn,text='Finish song',command=self.finish_song)
+        self.finish_button.pack(side='left',padx=8)
         self.turn_hint=tk.StringVar(self.app.root,'Play a short phrase, then hand it over.')
         ttk.Label(self.frame,textvariable=self.turn_hint,style='Hint.TLabel').grid(
             row=2,column=2,columnspan=2,sticky='e',pady=(5,0))
+
+    def finish_song(self):
+        self.app.live.cancel_scene()
+        if self.app.live.runtime.finish_song():
+            self.app.status.set('Ending on the next bar. Let the last chord ring, then play to begin again.')
 
     def handoff(self, enabled):
         # Existing output only. Never open devices or change the chosen sound.
@@ -124,4 +131,9 @@ class MesiControl:
                   'Choose a Song Garden for the band.' if not garden else
                   'Play over it; repeat a riff to lead again.' if ready else
                   'Play a short phrase, then hand it over.')
+            if hasattr(self,'finish_button'):
+                self.finish_button.state(['!disabled'] if garden and runtime.snapshot[0] and not backing.form.ending else ['disabled'])
+                if garden and runtime.snapshot[0]:
+                    section,cue=backing.form.snapshot
+                    hint='  /  '.join(s for s in (section,cue or backing.harmony_label,f'{runtime._bpm:.0f} BPM') if s)
             if self.turn_hint.get()!=hint:self.turn_hint.set(hint)

@@ -71,7 +71,15 @@ class LivePanel:
         self.duet_settings = DuetSettings()
         self.on_duet_state = lambda settings: None
         self.preset = preset
+        from .band_mix import BandMix, BandSettings
+        from .player_memory import PlayerMemory
+        self.band = BandSettings()
+        self.mix = self.capture.mix = BandMix()
+        self.drums.bank.band_mix=self.runtime.duet.backing.rhythm.bank.band_mix=self.mix
+        self.memory = PlayerMemory(self)
+        self._queued_scene = self._applied_scene = None
         self._effects = StereoEffects()
+        self._effects.band_mix = self.mix
         self._effects_settings = FXSettings()
         self._effective_fx = self._effects_settings
         self._effects_pending = None
@@ -661,7 +669,8 @@ class LivePanel:
         return snapshot
 
     def forget_learning(self):
-        self.generative.forget()
+        if self.memory.index:self.memory.reset()
+        else:self.generative.forget()
         self.runtime.set_prediction(None)
         self._prediction_plan = None
         self.sync_generative()
@@ -677,9 +686,83 @@ class LivePanel:
     def _observe_input(self, note, velocity, frame):
         self._stop_fade.resume()
         self._input_serial += 1
+        self.memory.observe(note,velocity,frame)
         self.generative.observe(note, velocity, frame)
 
-    def _render_audio(self, frames):
+    def set_band(self, band):
+        from .band_mix import BandSettings
+        if not isinstance(band,BandSettings):raise ValueError('Expected band settings.')
+        if self.band.follow_tempo != band.follow_tempo:
+            if not self.runtime.follow_tempo(band.follow_tempo):raise RuntimeError('MIDI is busy. Try the tempo switch again.')
+        self.band=band
+        self.mix.target=band.levels
+
+    def queue_scene(self,scene):
+        def eligible(d):
+            return (d.enabled and d.follow=='My playing' and d.mode=='Chords & bass'
+                    and d.behavior in GROWING_BEHAVIORS and d.density>0)
+        if (not self.output or not self.runtime.duet.snapshot[0] or not eligible(self.duet_settings)
+                or self.sequencer.snapshot[0] or self.drums.snapshot[0] or self._stop_fade.stopping):
+            return False
+        with self._effects_lock:self._queued_scene=scene
+        return True
+
+    def cancel_scene(self):
+        with self._effects_lock:self._queued_scene=None
+
+    def changed_scene(self):
+        with self._effects_lock:
+            scene,self._applied_scene=self._applied_scene,None
+        return scene
+
+    def _enter_scene(self,scene):
+        # Audio owner only. Keep held lead voices, bend, sustain and the delay network.
+        # Duet.configure releases the old chord and starts the next phrase.
+        p=scene.pipeline
+        r=self.runtime
+        r.preset=p.instrument
+        r.synth.set_preset(p.instrument)
+        if p.arp.enabled:
+            r.synth.all_notes_off()
+            r._reset_arp()
+        r.arp=p.arp
+        if not r.pulse.enabled or not r.pulse.locked:r.pulse.reset(p.arp.bpm)
+        b=r.duet.backing
+        tails=list(b.rhythm.bank.voices)
+        r.duet.configure(p.duet)
+        r._prune_scale_input(legato=True)
+        if p.duet.enabled and p.duet.mode=='Chords & bass':b.rhythm.bank.voices=tails
+        b.rhythm.configure(p.drums)
+        if b._next is not None and p.duet.behavior in GROWING_BEHAVIORS:
+            b._next=b._started=r.duet._clock
+            b._index=0
+        self._effects.set_settings(p.effects)
+        self._listening_output.set_gain(p.output_gain_db)
+
+    def _render_audio(self,frames):
+        scene=self._queued_scene
+        if scene is not None:
+            backing=self.runtime.duet.backing
+            target=backing.next_bar_frame()
+            offset=None if target is None else max(0,target-self.runtime.duet._clock)
+            if offset is None:
+                self.cancel_scene()
+            elif offset<frames:
+                first=self._render_block(offset) if offset else None
+                with self._effects_lock:
+                    if scene is self._queued_scene and backing._next is not None:
+                        self._queued_scene=None
+                        self._effects_pending=None
+                        self._enter_scene(scene)
+                        self._applied_scene=scene
+                second=self._render_block(frames-offset)
+                return np.concatenate((first,second)) if offset else second
+        return self._render_block(frames)
+
+    def _render_block(self, frames):
+        self.mix.begin(frames)
+        self.runtime.pulse_allowed=not (self.sequencer.snapshot[0] or self.drums.snapshot[0] or self._rhythm_start)
+        origin=self.runtime.duet._clock
         for voice in self._captured_voices:
             voice.frame = self.capture.clock
         self.drums.bank.capture_frame = self.capture.clock
@@ -716,7 +799,11 @@ class LivePanel:
         replay = self.moment_replay.render(frames, self._input_serial)
         # Replay is already post-FX; the stop envelope covers both paths.
         audio,finished=self._stop_fade.process(replay if replay is not None else self._listening_output.process(audio))
-        if replay is None:self.capture.finish(audio)
+        self.mix.finish()
+        if replay is None:
+            mark=self.runtime.duet.backing.last_bar_frame
+            self.capture.bar=None if mark is None else self.capture.clock+mark-origin
+            self.capture.finish(audio)
         if finished:
             # Render-owner reset: preserve any incoming MIDI still in the queue.
             # A fresh note processed during the fade resumes instead of being lost.
@@ -944,6 +1031,7 @@ class LivePanel:
         for timer in self.preview_timers:self.root.after_cancel(timer)
         self.preview_timers.clear();self.preview_counts.clear()
         self.runtime.cancel_learn()
+        self.cancel_scene()
         with self._effects_lock:self._stop_fade_request='begin'
         self.midi_status.set('Fading out. Play a new note to continue; Esc silences immediately.')
         return True
@@ -956,6 +1044,7 @@ class LivePanel:
         effect reset clears tails on that same worker. Device callbacks retain
         their session generation and keep accepting later human note-ons.
         """
+        self.cancel_scene()
         self.moment_replay.stop()
         if self._cleanup_failed:
             return self.stop()
@@ -978,6 +1067,7 @@ class LivePanel:
         return True
 
     def stop(self, *, suppress_auto=True):
+        self.cancel_scene()
         self.moment_replay.stop()
         with self._effects_lock:
             self._hold_pending = None

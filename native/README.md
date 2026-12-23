@@ -1,9 +1,15 @@
-# MES native marimba foundation
+# MESI native DSP
 
-This C++17 library implements the approved wooden marimba. It builds a static
-library and quiet console tests. A validated x64 VST3 marimba preview now lives
-in `vst3/`; see its README for scope, build instructions and remaining gaps.
-The desktop MES application continues to use its existing Python renderer.
+The VST3 preview uses the 23-voice C++17 library, sample-clock session and
+project state in this folder. [Read the current scope, Cakewalk guide and
+build instructions](vst3/README.md). The standalone renders in Python. The
+same 35 harp and pizzicato samples supply both implementations, and tests
+compare the two dry outputs. See tests/compare_session.py.
+
+## Original marimba core
+
+The following describes the original six-parameter API retained in the
+library for compatibility and reference testing.
 
 ## Implemented
 

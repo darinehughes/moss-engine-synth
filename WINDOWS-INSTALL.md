@@ -1,35 +1,32 @@
 # Install and run MESI on Windows
 
 MESI is the **Moss Engine Synthetic Instrument**. Current Windows releases keep
-the filename **Moss Engine Synth.exe**. This is a standalone development preview.
+the filename **Moss Engine Synth.exe**. The 0.60.0 development build includes the standalone app. The optional Windows
+VST3 preview has its own installer. Published downloads can be older.
 
 ## Portable Windows x64 download
 
 1. Open [GitHub Releases](https://github.com/darinehughes/moss-engine-synth/releases).
-   Choose the Windows ZIP attached to the desired release, such as
-   `Moss-Engine-Synth-0.30.0-Windows.zip`. GitHub's automatically generated
-   “Source code” archives do **not** include the portable Python runtime.
+   Choose the attached Windows ZIP or use a supplied portable build such as
+   `Moss-Engine-Synth-0.60.0-Windows.zip`. The automatically generated source
+   archives omit the portable Python runtime.
 2. Extract the **entire ZIP** into a writable folder, for example
    `Documents\MESI`. Keep `app`, `runtime` and `user_presets` beside the EXE.
 3. Double-click **Moss Engine Synth.exe**. No separate Python installation,
    administrator access, account or internet connection is required to play.
 4. Press **Make my first song** at the top for a five-step walkthrough, or open
    **Basic**, choose a **Preset**, and play a piano key. **Hear preset** plays an
-   example. In 0.45.0, presets stay at the top while you scroll the nine pedals.
-   Choose a collection to browse fewer sounds. **Save my sound / Load sound**
-   are beside the presets; **All pedal controls** opens the full FX editor.
-   **Playing tools** below the board opens chords and guided tools;
-   **Advanced** opens every editor and allows all notes. In Basic, gray keys
-   stay silent on both the screen and USB MIDI keyboard. From 0.43.1, every
-   launch starts in Basic, regardless of the last-used view. In older versions,
-   these views are labeled **Play** and **Pedalboard** (or **More controls**).
-   Setup selection itself is silent. **STOP / fade** eases out; **Esc** silences immediately.
+   example. Choose **Travelling players** and try **Angler's Steel Lagoon**.
+   Play a short pattern twice, then pause. Open **Band mixer** to change levels
+   or turn tempo following on and off. [Try a jam](PLAY-WITH-THE-BAND.md).
+   Gray keys stay silent in Basic on screen and over MIDI. Advanced allows all
+   notes. **Finish song** cues an ending, **STOP / fade** eases out and **Esc**
+   silences immediately.
 
-The package is an unsigned Windows x64 development build. A SHA-256 file is
-provided alongside a published ZIP. In PowerShell you can compare it with:
+The package is an unsigned Windows x64 development build. If you received a SHA-256 file with your ZIP, compare the hash in PowerShell.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 '.\Moss-Engine-Synth-0.30.0-Windows.zip'
+Get-FileHash -Algorithm SHA256 '.\Moss-Engine-Synth-0.60.0-Windows.zip'
 ```
 
 ## USB MIDI and sound output
@@ -136,15 +133,23 @@ launcher itself also requires the MSVC/Windows SDK toolchain described under
 
 ## VST and validation limits
 
-The standalone EXE/ZIP cannot be loaded as a VST in Cakewalk. `native/vst3`
-contains a separate, limited native marimba preview; it does not yet include the
-full MESI UI, palette, effects, drums or generative features. See
-[VST3 assessment](VST3-ASSESSMENT.md) for its exact scope.
+For the optional Windows x64 plugin, open the supplied **Extras** folder and
+then **MES-VST3-Native-Preview-0.2.0**, or extract the separate preview ZIP.
+Close Cakewalk. In an administrator PowerShell window in the preview folder
+run `./Install-MES-Preview.ps1`. The script checks the binary hash, installs
+under `C:\Program Files\Common Files\VST3` and refuses to overwrite an existing
+bundle. Keep any older version outside the scan folders for rollback.
 
-Current verification uses silent tests and withdrawn UI layouts on the developer's
-Windows workstation. Another computer, hardware MIDI/audio, visible GUI and
-screen-reader acceptance still need checking. Bundled dependency notices are in
-the portable `THIRD-PARTY-NOTICES.txt` file.
+Scan in Cakewalk and add **MES Native Preview** as an instrument. Use its
+starting sounds or a compatible host's VST3 preset loader. For custom patches
+use **Band mixer** then **Export VST preset** in the standalone. Save a full
+MESI sound separately. The illustrated plugin has its own native engine and a
+smaller selection of controls. See [VST3 assessment](VST3-ASSESSMENT.md).
+
+Checks on the development machine used offline renders, simulated MIDI,
+an isolated desktop, Steinberg's validator and a separate test host.
+Installation, Cakewalk, physical MIDI, listening, screen readers and a second
+computer still need testing. Dependency notices are in THIRD-PARTY-NOTICES.txt.
 
 ## Licensing
 

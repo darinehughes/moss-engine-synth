@@ -461,13 +461,15 @@ class StereoEffects:
             wet = self._atmosphere.process(source, wet)
             if self._dreams.active:wet += self._dreams.process(source)
             if self._ambient.active:wet += self._ambient.process(source)
-            result = source+self._filter(wet)
+            spatial = self._filter(wet)
+            mix = getattr(self,'band_mix',None)
+            result = source+(mix.process(5,start,spatial) if mix is not None else spatial)
             # Record the existing mix before the held return is added. It can
             # never feed itself or the FX network. Skip addition while inactive
             # to preserve the exact historical source samples.
             held = self._hold.active
             bed = self._hold.process(result, dry=values[start:start+count])
-            if held:result += bed
+            if held:result += mix.process(5,start,bed) if mix is not None else bed
             self.last_peak_limited |= bool(np.any(np.abs(result) > _LIMIT))
             np.clip(result, -_LIMIT, _LIMIT, out=result)
             output[start:start+count] = result

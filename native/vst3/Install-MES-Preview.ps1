@@ -17,4 +17,4 @@ if ((Get-FileHash -LiteralPath (Join-Path $staging $binaryRelative) -Algorithm S
     throw "Staged binary verification failed; staging retained at $staging."
 }
 Move-Item -LiteralPath $staging -Destination $target
-Write-Output "Installed marimba-only MES Native Preview at $target. Cakewalk has not been opened or rescanned."
+Write-Output "Installed MES Native Preview 0.2.0 at $target. Cakewalk has not been opened or rescanned."

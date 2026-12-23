@@ -1,4 +1,5 @@
 #include "mes/marimba.hpp"
+#include "instruments.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -131,6 +132,11 @@ MarimbaEngine::Note MarimbaEngine::make_note(int note, int velocity, int channel
     result.serial = ++serial_;
     const double frequency = 440 * std::pow(2.0, (note - 69) / 12.0);
     result.frequency = static_cast<float>(frequency);
+    result.hz = frequency;
+    result.timbre = timbre_;
+    if (timbre_ == Timbre::Harp || timbre_ == Timbre::Pizz)
+        result.sample = strings_[timbre_ == Timbre::Pizz][note-36];
+    tone::prepare(result);
     result.attack = static_cast<float>(parameters_.attack_ms / 1000);
     result.decay = static_cast<float>(.78 * std::pow(261.6256 / frequency, .45) * parameters_.decay);
     const std::array<double, 5> ratios{{1, 4, 10.2, .53, 2}};
@@ -152,7 +158,10 @@ void MarimbaEngine::release(Voice& voice, bool steal) noexcept {
     if (voice.releasing && !steal) return;
     voice.release_level = release_gain(voice);
     voice.release_at = voice.age;
-    voice.release_frames = steal ? steal_frames_ : release_frames_;
+    const auto timbre = voice.note.timbre;
+    const double seconds = tone::releaseSeconds[unsigned(timbre)] *
+                           (timbre == Timbre::Pad ? voice.note.parameters.decay : 1.);
+    voice.release_frames = steal ? steal_frames_ : static_cast<std::uint32_t>(std::llround(seconds * sample_rate_));
     voice.releasing = true;
 }
 void MarimbaEngine::note_on(int note, int velocity, int channel) noexcept {
@@ -195,7 +204,12 @@ void MarimbaEngine::sustain(int channel, bool down) noexcept {
             voice.has_pending = false;
     }
 }
+void MarimbaEngine::bend(int channel, double semitones) noexcept {
+    if (channel >= 0 && channel < 16 && within(semitones,-2,2))
+        bend_[channel].set(std::exp2(semitones/12.),std::uint32_t(.005*sample_rate_));
+}
 void MarimbaEngine::panic() noexcept {
+    for (auto& wheel : bend_) wheel.reset(1.);
     for (auto& voice : voices_) voice = Voice{};
     pedals_.fill(false);
     std::fill(room_.begin(), room_.end(), 0.0f);
@@ -210,20 +224,26 @@ std::size_t MarimbaEngine::active_voice_count() const noexcept {
 }
 
 bool MarimbaEngine::finished(const Voice& voice) const noexcept {
-    return voice.age >= natural_frames_
+    return (!tone::held(voice.note.timbre) && voice.age >= natural_frames_)
         || (voice.releasing && voice.age >= voice.release_at + voice.release_frames);
 }
 float MarimbaEngine::voice_sample(Voice& voice) noexcept {
     const auto& note = voice.note;
     const float t = static_cast<float>(voice.age) / static_cast<float>(sample_rate_);
-    float y = std::sin(note.angular[0] * t) * std::exp(-t / note.decay);
-    y += static_cast<float>(.16 * note.parameters.brightness) * std::sin(note.angular[1] * t + .4f) * std::exp(-t / .045f);
-    y += static_cast<float>(.015 * note.parameters.brightness) * std::sin(note.angular[2] * t + .12f) * std::exp(-t / .014f);
-    y += static_cast<float>(.08 * note.parameters.mallet) * std::sin(note.angular[3] * t) * std::exp(-t / .022f);
-    y += static_cast<float>(.05 * note.parameters.brightness) * std::sin(note.angular[4] * t + .08f) * std::exp(-t / .055f);
-    y *= (1 - std::exp(-t / note.attack)) / 1.22f;
-    y *= trim;
-    if (voice.age > natural_frames_ - static_cast<std::uint64_t>(.25 * sample_rate_)) {
+    const double phaseTime = voice.phase_frames/sample_rate_;
+    voice.phase_frames += bend_[note.channel].value();
+    float y;
+    if (note.timbre == Timbre::Marimba) {
+        const float osc = static_cast<float>(phaseTime);
+        y = std::sin(note.angular[0] * osc) * std::exp(-t / note.decay);
+        y += static_cast<float>(.16 * note.parameters.brightness) * std::sin(note.angular[1] * osc + .4f) * std::exp(-t / .045f);
+        y += static_cast<float>(.015 * note.parameters.brightness) * std::sin(note.angular[2] * osc + .12f) * std::exp(-t / .014f);
+        y += static_cast<float>(.08 * note.parameters.mallet) * std::sin(note.angular[3] * osc) * std::exp(-t / .022f);
+        y += static_cast<float>(.05 * note.parameters.brightness) * std::sin(note.angular[4] * osc + .08f) * std::exp(-t / .055f);
+        y *= (1 - std::exp(-t / note.attack)) / 1.22f;
+        y *= trim;
+    } else y = tone::sample(note, voice.age/sample_rate_, phaseTime, sample_rate_);
+    if (!tone::held(note.timbre) && voice.age > natural_frames_ - static_cast<std::uint64_t>(.25 * sample_rate_)) {
         const double remaining = static_cast<double>(natural_frames_ - voice.age) / (.25 * sample_rate_);
         y *= static_cast<float>(.5 - .5 * std::cos(pi * remaining));
     }
@@ -239,6 +259,7 @@ float MarimbaEngine::voice_sample(Voice& voice) noexcept {
     return y;
 }
 float MarimbaEngine::next_sample() noexcept {
+    for (auto& wheel : bend_) wheel.next();
     std::array<float, 16> dry{};
     for (auto& voice : voices_) {
         if (!voice.active) continue;

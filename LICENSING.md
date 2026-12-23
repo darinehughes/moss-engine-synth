@@ -38,6 +38,8 @@ or stories open-source assets.
 
 ## Third-party components
 
+The 35 harp, cello and violin recordings in [the string bank](synth_workshop/samples/README.md) come from VSCO 2 Community Edition under [CC0 1.0](synth_workshop/samples/CC0-1.0.txt). The native preview embeds the same recordings.
+
 Dependencies and any third-party files retain their own licenses and notices.
 The portable runtime's inventory is in `THIRD-PARTY-NOTICES.txt`; the source copy
 is in `packaging/THIRD-PARTY-NOTICES.txt`. The external Steinberg VST3 SDK is

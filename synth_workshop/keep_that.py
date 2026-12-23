@@ -20,6 +20,7 @@ from .audio import write_wav, midi_track, vlq
 from .pipeline import save_pipeline
 from .pitch_bend import valid_bend
 
+MAX_CAPTURE_BLOCKS = 24576  # Full minute at 128-frame callbacks, with room for bar splits.
 GROUPS = ('Your playing + arp', 'Sequence', 'Companion', 'Companion bass', 'Drums')
 
 
@@ -56,6 +57,8 @@ class Capture:
     end: int
     dropped_blocks: int
     dropped_events: int
+    parts: tuple = ()
+    bars: tuple = ()
 
     @property
     def seconds(self):
@@ -95,6 +98,10 @@ class RollingCapture:
         self.frames = round(seconds*SR)
         self.clock = 0
         self._chunks = deque()
+        self._parts = deque()
+        self._bars = deque(maxlen=256)
+        self.mix = None
+        self.bar = None
         self._state = {}
         self._pending = []
         self._event_count = 0
@@ -109,6 +116,8 @@ class RollingCapture:
             self.dropped_events += 1
 
     def finish(self, audio):
+        parts=self.mix.stems if self.mix is not None else None
+        bar,self.bar=self.bar,None
         start = self.clock
         self.clock += len(audio)
         if not len(audio):
@@ -129,14 +138,17 @@ class RollingCapture:
                 block = np.array(audio, dtype=np.float32, copy=True)
                 block.flags.writeable = False
                 self._chunks.append((start, block, notes))
+                if parts:self._parts.append((start,parts))
+                if bar is not None and start<=bar<self.clock:self._bars.append(bar)
                 self._event_count += len(notes)
                 limit = self.clock-self.frames
-                while (len(self._chunks) > 4096 or self._event_count > 65536 or
+                while (len(self._chunks) > MAX_CAPTURE_BLOCKS or self._event_count > 65536 or
                        (self._chunks and self._chunks[0][0]+len(self._chunks[0][1]) <= limit)):
                     expired = self._chunks.popleft()[2]
                     self._event_count -= len(expired)
                     for event in expired:
                         _state_event(self._state, event)
+                while self._parts and self._parts[0][0] < self._chunks[0][0]:self._parts.popleft()
             elif not self._chunks:
                 for event in notes:
                     _state_event(self._state, event)
@@ -151,7 +163,7 @@ class RollingCapture:
             chunks = tuple(self._chunks)
             end = chunks[-1][0]+len(chunks[-1][1])
             return Capture(chunks, self._state.copy(), max(chunks[0][0], end-self.frames), end,
-                           self.dropped_blocks, self.dropped_events)
+                           self.dropped_blocks, self.dropped_events,tuple(self._parts),tuple(self._bars))
 
 
 class CapturedVoice:
@@ -201,6 +213,8 @@ class CapturedVoice:
 
     def render(self, frames):
         audio = self.synth.render(frames)
+        if self.recorder.mix is not None:
+            audio=self.recorder.mix.process(self.group,self.frame-self.recorder.clock,audio)
         self.frame += frames
         return audio
 
@@ -286,6 +300,8 @@ def save_capture(directory, capture, pipeline):
                   dropped_capture_events=capture.dropped_events, groups=GROUPS, events=events,
                   note='WAV captures heard post-FX output. MIDI includes all parts, even audition-muted parts; route each track separately. Fixed export tempo preserves real timing. sound.json is the settings/model at Keep time, not automation history.')
     (staging/'performance.json').write_text(json.dumps(report, indent=2)+'\n', encoding='utf-8')
+    from .highlights import save_parts
+    save_parts(staging,capture,events,pipeline)
     destination = directory/name
     staging.rename(destination)
     return destination

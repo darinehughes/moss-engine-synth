@@ -53,6 +53,8 @@ class Moment:
     frames: int
     has_sound: bool
     has_midi: bool
+    ideas: tuple = ()
+    stems: tuple = ()
 
     @property
     def seconds(self):
@@ -201,7 +203,23 @@ class MomentLibrary:
                 warning = identifier+': '+str(error)+' Rename to repair its display metadata.'
         sound = self._regular(path.parent/'sound.json', optional=True)
         midi = self._regular(path.parent/'performance.mid', optional=True)
-        return Moment(identifier, name, notes, recorded, info.frames, sound, midi), warning
+        ideas,stems=(),()
+        try:
+            path2=path.parent/'ideas.json'
+            if self._regular(path2,optional=True):
+                data=self._json(path2)
+                from .band_mix import STEMS
+                if type(data) is not dict or data.get('version')!=1:raise ValueError
+                ranges=data.get('sections')
+                if type(ranges) is not list or len(ranges)>2:raise ValueError
+                ideas=tuple(TimelineClip(identifier,a,b) for a,b in ranges)
+                for clip in ideas:clip.bounds(info.frames)
+                stems=tuple(label for label in STEMS if label+'.wav' in data['stems']
+                            and self._regular(path.parent/(label+'.wav'),optional=True))
+        except (ValueError,OSError,KeyError,TypeError):
+            ideas,stems=(),()
+            warning=identifier+' has unreadable suggestions. The recording is still available.'
+        return Moment(identifier, name, notes, recorded, info.frames, sound, midi,ideas,stems), warning
 
     def scan(self):
         rows, warnings = [], []

@@ -10,7 +10,9 @@ from .engine import SR
 
 
 class GrooveMemory:
-    def __init__(self):self.reset()
+    def __init__(self):
+        self.touch_reference=72.
+        self.reset()
 
     def reset(self):
         self.onsets=deque(maxlen=32);self.confidence=0.;self.energy=0.;self.investment=0.
@@ -78,7 +80,8 @@ class GrooveMemory:
         pace=min(1.,beat/(2.5*sum(intervals[-6:])/len(intervals[-6:]))) if intervals else 0.
         earlier=notes[:-6]
         lift=max(0.,min(1.,(self.velocity-sum(v for _,v in earlier)/len(earlier))/30)) if earlier else 0.
-        target=min(1.,.15+.4*pace+.35*self.velocity/127+.1*lift) if self.active and (self.supporting or self.engaged) else 0.
+        touch=max(1.,min(127.,self.velocity+.65*(72-self.touch_reference)))
+        target=min(1.,.15+.4*pace+.35*touch/127+.1*lift) if self.active and (self.supporting or self.engaged) else 0.
         elapsed=max(0.,(clock-self.updated)/beat) if self.updated is not None else 0.
         self.energy+=(target-self.energy)*(1-math.exp(-elapsed/(1.5 if target>self.energy else 4.)))
         commitment=self.confidence if self.active and self.supporting else .35 if self.engaged else 0.

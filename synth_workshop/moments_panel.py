@@ -153,7 +153,12 @@ class MomentsPanel:
         self.action_buttons={}
         for key,label,callback in (('replay','Replay moment',self.replay),('name','Save name + notes',self.rename),('sound','Use this sound',self.recall),('add','Add to song',self.add)):
             b=ttk.Button(actions,text=label,command=callback);b.pack(side='left',padx=(0,6));self.action_buttons[key]=b
-        ttk.Label(frame,textvariable=self.detail,style='Hint.TLabel',wraplength=710).grid(row=6,column=0,sticky='ew')
+        idea=ttk.Frame(frame,style='Card.TFrame')
+        idea.grid(row=6,column=0,sticky='ew')
+        for key,label,callback in (('hook','Add best phrase',self.add_hook),('form','Build A / B / A',self.build_form),('parts','Show WAV parts',self.open_parts)):
+            button=ttk.Button(idea,text=label,command=callback)
+            button.pack(side='left',padx=(0,6));self.action_buttons[key]=button
+        ttk.Label(idea,textvariable=self.detail,style='Hint.TLabel',wraplength=355).pack(side='left',padx=6)
         ttk.Separator(frame,orient='horizontal').grid(row=7,column=0,sticky='ew',pady=12)
         ttk.Label(frame,text="VOYAGER'S SONG",style='CardHeading.TLabel').grid(row=8,column=0,sticky='w')
         song=ttk.Frame(frame,style='Card.TFrame');song.grid(row=9,column=0,sticky='ew',pady=6);song.columnconfigure(1,weight=1)
@@ -232,6 +237,8 @@ class MomentsPanel:
         row=self.rows.get(self.selected_id())
         for key,button in self.action_buttons.items():
             enabled=not busy and row is not None and (key!='sound' or row.has_sound)
+            if enabled and key in ('hook','form','parts'):
+                enabled=bool(row.stems if key=='parts' else len(row.ideas)>=(2 if key=='form' else 1))
             button.state(['!disabled'] if enabled else ['disabled'])
         chosen=self.order.selection()
         index=int(chosen[0]) if chosen else -1
@@ -391,6 +398,28 @@ class MomentsPanel:
             self._history_action=history
             self._submit('sketch',self.library.save_sketch,sketch)
         except ValueError as error:self.status.set(str(error));self.timeline.update()
+
+    def add_hook(self):
+        self.add_suggestion(False)
+
+    def build_form(self):
+        self.add_suggestion(True)
+
+    def add_suggestion(self,form):
+        row=self.rows.get(self.selected_id())
+        if row is None or len(row.ideas)<(2 if form else 1):return
+        clips=(row.ideas[0],row.ideas[1],row.ideas[0]) if form else (row.ideas[0],)
+        try:
+            self._song_selection=len(self.sketch.clips)
+            self.save_timeline(self.sketch.with_clips((*self.sketch.clips,*clips)))
+        except ValueError as error:self.status.set(str(error))
+
+    def open_parts(self):
+        import os
+        try:
+            folder=self.library._folder(self.selected_id())
+            os.startfile(str(folder))
+        except (ValueError,OSError,AttributeError) as error:self.status.set('Could not open the parts folder. '+str(error))
 
     def add(self):
         identifier=self.selected_id()

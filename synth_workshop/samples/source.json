@@ -1,0 +1,323 @@
+{
+  "source": "https://github.com/sgossner/VSCO-2-CE",
+  "revision": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+  "license": "CC0-1.0",
+  "rate": 48000,
+  "recordings": [
+    {
+      "voice": "harp",
+      "midi": 38,
+      "tuning_semitones": -0.0123,
+      "source_path": "Strings/Harp/KSHarp_D2_mf.wav",
+      "source_sha256": "b9cbdc08e43fc0b28ac70246df991cb390f5cbd7f31519b3cc7f70d283b70566",
+      "sample": "harp-38.wav",
+      "sha256": "d72ec49d0a0b2f63e3c374c09f219fbbba41bf8098f457d6311744e798f19b9e"
+    },
+    {
+      "voice": "harp",
+      "midi": 41,
+      "tuning_semitones": -0.0781,
+      "source_path": "Strings/Harp/KSHarp_F2_mf.wav",
+      "source_sha256": "d5c0fb42c176af334fd6f6d1b97858556619c51e177efb5b0c6c23bc19ce6dad",
+      "sample": "harp-41.wav",
+      "sha256": "dd9e8b9ee7feb65cde74d45519f281a7e4d138d38443d14c5a5cbfb257a815d1"
+    },
+    {
+      "voice": "harp",
+      "midi": 45,
+      "tuning_semitones": -0.0793,
+      "source_path": "Strings/Harp/KSHarp_A2_mf.wav",
+      "source_sha256": "1df9f4d138ca3931fcb458bcdf01304cadf2e5f4eef67bbc17b0e42c0e60fce6",
+      "sample": "harp-45.wav",
+      "sha256": "ec5d9cf481b1fe966657bd3a21229243a36e8581f68ec8f63e36dc04aa122a89"
+    },
+    {
+      "voice": "harp",
+      "midi": 48,
+      "tuning_semitones": -0.0262,
+      "source_path": "Strings/Harp/KSHarp_C3_mf.wav",
+      "source_sha256": "e5d232771704e140959819de8cf2a3e0ba49d021ca77354c42664ce4fce6d9f3",
+      "sample": "harp-48.wav",
+      "sha256": "a752de4daeecfe02209d2beef30e121b1b767d1f9bfa569f14b0510a946019f5"
+    },
+    {
+      "voice": "harp",
+      "midi": 52,
+      "tuning_semitones": -0.0791,
+      "source_path": "Strings/Harp/KSHarp_E3_mf.wav",
+      "source_sha256": "aafa9d41ec0f77da8f2891055af8b3f9557e0ba1f1df93d53ae6e1fda07afae5",
+      "sample": "harp-52.wav",
+      "sha256": "c628e9c21bc1d2f80b37233d262adf475ae06949e30b6c9651c7e3a6882b8fae"
+    },
+    {
+      "voice": "harp",
+      "midi": 55,
+      "tuning_semitones": -0.104,
+      "source_path": "Strings/Harp/KSHarp_G3_mf.wav",
+      "source_sha256": "62600eb1b37bc2829ca65351f7ca7e506c9ae472abd5bea0765a8b8fa7df2772",
+      "sample": "harp-55.wav",
+      "sha256": "fc9388ec870d8ed373ac131bc108e360b53f8b81c314b5c3041f2e4fbefb5590"
+    },
+    {
+      "voice": "harp",
+      "midi": 59,
+      "tuning_semitones": -0.1111,
+      "source_path": "Strings/Harp/KSHarp_B3_mf.wav",
+      "source_sha256": "f6f71be8c640822ef48a448b245585659acdfcc7ed5774e10f37be2fc02fcab4",
+      "sample": "harp-59.wav",
+      "sha256": "c9ba8c7b54aa8994385bb2439d2fc9667a4fdb1a222deda61489fa540a81fb2c"
+    },
+    {
+      "voice": "harp",
+      "midi": 62,
+      "tuning_semitones": -0.1279,
+      "source_path": "Strings/Harp/KSHarp_D4_mf.wav",
+      "source_sha256": "ebfde8aab4411019e37e3426f4dd88d6a52a38c2d0261d7f10ec63d8ff584dc7",
+      "sample": "harp-62.wav",
+      "sha256": "0dd3406cf899e31b9abb9bb70bd7f71243eaa03f368a80541eb7388d9a5490fe"
+    },
+    {
+      "voice": "harp",
+      "midi": 65,
+      "tuning_semitones": -0.0114,
+      "source_path": "Strings/Harp/KSHarp_F4_mf.wav",
+      "source_sha256": "db27ebbb37334c10e06f2ae63f4d9ff555e4d11704fcc6f0bcf503863867e577",
+      "sample": "harp-65.wav",
+      "sha256": "471c4643259fd641dfe6cf2ed34e5c4ab26f4bb64f8e4976efe4dd3218d9082b"
+    },
+    {
+      "voice": "harp",
+      "midi": 69,
+      "tuning_semitones": -0.0938,
+      "source_path": "Strings/Harp/KSHarp_A4_mf.wav",
+      "source_sha256": "3665f3975cad4a33f46784aa4f896f4b4319ba2b7831e892d975bc38c9f09f23",
+      "sample": "harp-69.wav",
+      "sha256": "ba0e517f7b33e0608d43ede64e803b17e8682ba0cf766dad7391199342899911"
+    },
+    {
+      "voice": "harp",
+      "midi": 72,
+      "tuning_semitones": -0.1194,
+      "source_path": "Strings/Harp/KSHarp_C5_mf.wav",
+      "source_sha256": "7c8b862f6fd3f1442ed87537af976d84bda8c05a5b4900e8907d570b5202a517",
+      "sample": "harp-72.wav",
+      "sha256": "ca5939317bf73e4fa69036ccdbb3f062cf26cb90581cd978428742e0e6754685"
+    },
+    {
+      "voice": "harp",
+      "midi": 76,
+      "tuning_semitones": -0.1081,
+      "source_path": "Strings/Harp/KSHarp_E5_mf.wav",
+      "source_sha256": "95dd9ddb0bd15bee7687906e00f25aafcaa43020cc9501f0e8b6cabf0e9a53ec",
+      "sample": "harp-76.wav",
+      "sha256": "d6009d58feb6fc8a84cfff18f5ec0419947143974f1cbea443a60351d5d731e0"
+    },
+    {
+      "voice": "harp",
+      "midi": 79,
+      "tuning_semitones": -0.0552,
+      "source_path": "Strings/Harp/KSHarp_G5_mf.wav",
+      "source_sha256": "f2004dfc617997fbabc6f849add2af06f4f859361c44a8fca0f993dc7f999540",
+      "sample": "harp-79.wav",
+      "sha256": "cbc123b3122fbbdb9056832e26438755be00c6293d48a5ff551c8b3411e22ec6"
+    },
+    {
+      "voice": "harp",
+      "midi": 83,
+      "tuning_semitones": -0.0789,
+      "source_path": "Strings/Harp/KSHarp_B5_mf.wav",
+      "source_sha256": "f2757b674c6b7301bed52e17a1ae3e3d34d628b3f7edc5773ebb25798d2541f7",
+      "sample": "harp-83.wav",
+      "sha256": "8667e0df639c1fed96f1ef8f6625a1f2cbb59eb23caf412e6a675efb9b87f476"
+    },
+    {
+      "voice": "harp",
+      "midi": 86,
+      "tuning_semitones": -0.079,
+      "source_path": "Strings/Harp/KSHarp_D6_mf.wav",
+      "source_sha256": "b040b61fb279efa1a9b9c60dcbd8626a37f57ffb30f3b50747a2123ee4db5bd2",
+      "sample": "harp-86.wav",
+      "sha256": "58e0fea8abffb030f33fbf2ca4d37dc012a14ca2cfab071e3b3d4c78e28c2445"
+    },
+    {
+      "voice": "harp",
+      "midi": 89,
+      "tuning_semitones": -0.0568,
+      "source_path": "Strings/Harp/KSHarp_F6_mf.wav",
+      "source_sha256": "7cf4c012542df737be39900af262fdd980681956e734f43af106718184f34213",
+      "sample": "harp-89.wav",
+      "sha256": "b35de27e341818f041c7c2d8836b063106944b418585ec8dc65b0c567c19732e"
+    },
+    {
+      "voice": "harp",
+      "midi": 93,
+      "tuning_semitones": -0.1919,
+      "source_path": "Strings/Harp/KSHarp_A6_mf.wav",
+      "source_sha256": "4605355d22fae6f58190bf0d033d2ebdd745d63e2e43204d6f41ad27e4f09af0",
+      "sample": "harp-93.wav",
+      "sha256": "03f3e9eddbcd0adcae041a59e45e91240cb6929d2ab991ad6d8340294d896f9e"
+    },
+    {
+      "voice": "harp",
+      "midi": 95,
+      "tuning_semitones": -0.1111,
+      "source_path": "Strings/Harp/KSHarp_B6_mf.wav",
+      "source_sha256": "720e56b99f84d4ef1b9bc8cd3c217170320f523edb68488af3da76d2217e16f7",
+      "sample": "harp-95.wav",
+      "sha256": "aaa86ef392cb6293496080847e28f0efe6b888993d42ed1bcfe9b692e35824bb"
+    },
+    {
+      "voice": "pizz",
+      "midi": 36,
+      "tuning_semitones": -0.1073,
+      "source_path": "Strings/Cello Section/pizzT/pizzT_C1_v2_RR1.wav",
+      "source_sha256": "eb757d0688c447d609e9583c3943b9b51f5dee3c8b309ef6e03cac0c36910f15",
+      "sample": "pizz-36.wav",
+      "sha256": "a1c010ea8622a6ad6380fb762e45704569c131de6f3f377023f422e73542472e"
+    },
+    {
+      "voice": "pizz",
+      "midi": 40,
+      "tuning_semitones": -0.2344,
+      "source_path": "Strings/Cello Section/pizzT/pizzT_E1_v2_RR1.wav",
+      "source_sha256": "e5dc2a92063c0d2262336239a227e686c4977b6f8aaf65a2dda13c71ffe982df",
+      "sample": "pizz-40.wav",
+      "sha256": "9d449682c223d23595a18b283c5f9664842764cb5ff5c981ce641960ea399e84"
+    },
+    {
+      "voice": "pizz",
+      "midi": 43,
+      "tuning_semitones": 0.0257,
+      "source_path": "Strings/Cello Section/pizzT/pizzT_G1_v2_RR1.wav",
+      "source_sha256": "a12366cff3dd68c4a1622bd504161caa9ed18d23f9d03ed413936a0829188cf1",
+      "sample": "pizz-43.wav",
+      "sha256": "c7b51c661cdd3126697ea4eddddfda952e5f9bf27558523f4eac48f2a2f81ebb"
+    },
+    {
+      "voice": "pizz",
+      "midi": 47,
+      "tuning_semitones": -0.1629,
+      "source_path": "Strings/Cello Section/pizzT/pizzT_B1_v2_RR1.wav",
+      "source_sha256": "d5898f41739b4929530aa7d4a3f1660ee2bb6096b375c1f034eb6d26cbb10623",
+      "sample": "pizz-47.wav",
+      "sha256": "ced051bc8a7214a1d2ac1dc9f6f1af5d34e6aa8593c2e262cd95023d47cd669b"
+    },
+    {
+      "voice": "pizz",
+      "midi": 50,
+      "tuning_semitones": 0.0883,
+      "source_path": "Strings/Cello Section/pizzT/pizzT_D2_v2_RR1.wav",
+      "source_sha256": "5f80f5fd2f8f3f2cc33b8e7cdba1c5984b5a8158d6d34cd03fe48ae46b335461",
+      "sample": "pizz-50.wav",
+      "sha256": "e4898e93f155aa62d47f5d5c6a1cd9a9402d752c07af43d5157a7f3771523555"
+    },
+    {
+      "voice": "pizz",
+      "midi": 53,
+      "tuning_semitones": 0.0792,
+      "source_path": "Strings/Cello Section/pizzT/pizzT_F2_v2_RR1.wav",
+      "source_sha256": "eb5b95b1f7b22370ad00713db544f2eb3cae6b70a29fcaf673c54d485e73c8a3",
+      "sample": "pizz-53.wav",
+      "sha256": "99511d4cefbcee4089321e7e2e904f1ce7cf927486ef2f8f792be75604e76f11"
+    },
+    {
+      "voice": "pizz",
+      "midi": 57,
+      "tuning_semitones": 0.0935,
+      "source_path": "Strings/Cello Section/pizzT/pizzT_A2_v2_RR1.wav",
+      "source_sha256": "187df4d1d5621877d32cbfb3d174dcacb85aa59caf3359d9ce398bec4f7ccf56",
+      "sample": "pizz-57.wav",
+      "sha256": "fc8f0e6c7223e1064856be9bd528a7fa376c68898c4769118690f870fe10f50e"
+    },
+    {
+      "voice": "pizz",
+      "midi": 60,
+      "tuning_semitones": -0.0343,
+      "source_path": "Strings/Cello Section/pizzT/pizzT_C3_v2_RR1.wav",
+      "source_sha256": "fbc86686ef092e92e473dce4d1ff5f1e351dcc76ed2d94b0d336c1346f314e59",
+      "sample": "pizz-60.wav",
+      "sha256": "f6e291b82455d053842ff2c45284fd28ec15c751d492feab9f32585757beb598"
+    },
+    {
+      "voice": "pizz",
+      "midi": 64,
+      "tuning_semitones": 0.0364,
+      "source_path": "Strings/Cello Section/pizzT/pizzT_E3_v2_RR1.wav",
+      "source_sha256": "ad072009df18f24c4ae0b2fd4b8cbf803a1ba1d195fcae5ea8c882111e9555b3",
+      "sample": "pizz-64.wav",
+      "sha256": "cd1a8fec7a6f72f233a391c408e976364d0b5680992cb0d2eaa0c32e2b354a98"
+    },
+    {
+      "voice": "pizz",
+      "midi": 67,
+      "tuning_semitones": 0.0419,
+      "source_path": "Strings/Cello Section/pizzT/pizzT_G3_v2_RR1.wav",
+      "source_sha256": "6c2baf71b5fd733bc8c86e7eed625f3eefae85dedd7952f0d1e9fd812c75347a",
+      "sample": "pizz-67.wav",
+      "sha256": "937e0d848a8dd4c5e6369f5a332cc50499f67e4da2f1b0552cd3308d10b9b082"
+    },
+    {
+      "voice": "pizz",
+      "midi": 71,
+      "tuning_semitones": 0.0047,
+      "source_path": "Strings/Cello Section/pizzT/pizzT_B3_v2_RR1.wav",
+      "source_sha256": "016e6cc084ae4e60eb52b0a60ffada2314211f1eb5bcc95c6a73b64ac0afbde8",
+      "sample": "pizz-71.wav",
+      "sha256": "830d2b1806ae9c94a71a972bb2f6128e05e99cff0ea2c510de1371ad7ab6ce98"
+    },
+    {
+      "voice": "pizz",
+      "midi": 74,
+      "tuning_semitones": 0.0453,
+      "source_path": "Strings/Cello Section/pizzT/pizzT_D4_v2_RR1.wav",
+      "source_sha256": "286d0e59972bb575c54a7be68865874908e93ed3e928637905308f5b6d0a531f",
+      "sample": "pizz-74.wav",
+      "sha256": "6d2fdbd33d0fcde2db316f0da5392c658483f029a8b714287674d18026aeaf85"
+    },
+    {
+      "voice": "pizz",
+      "midi": 77,
+      "tuning_semitones": 0.043,
+      "source_path": "Strings/Cello Section/pizzT/pizzT_F4_v2_RR1.wav",
+      "source_sha256": "a0d172b71a6f33890ba5212485e9a23dcc8982bf8ba78b1031c97f3cd419c2a3",
+      "sample": "pizz-77.wav",
+      "sha256": "f232c9c2f11cde4df19547606feb4f473d5a3597cbcc4889069de44eecfa25c4"
+    },
+    {
+      "voice": "pizz",
+      "midi": 79,
+      "tuning_semitones": 0.0176,
+      "source_path": "Strings/Solo Violin/Pizz/LLVln_Pizz_G5_f_RR1.wav",
+      "source_sha256": "855b7dfd084573bd84189a539ffd08ce05d701d7a2fcf7df7a87ce81e90af738",
+      "sample": "pizz-79.wav",
+      "sha256": "08b40146c5631cc651f4d1d3f9902c035b8864c5ee2a267caca686725ca952a2"
+    },
+    {
+      "voice": "pizz",
+      "midi": 81,
+      "tuning_semitones": -0.1011,
+      "source_path": "Strings/Solo Violin/Pizz/LLVln_Pizz_A5_f_RR1.wav",
+      "source_sha256": "3eba1cba37e7bb60a879474b070a4d2bf0af03d65bee9f5f45d013c67fe0e5ae",
+      "sample": "pizz-81.wav",
+      "sha256": "2490f22653cd101471f4399cafe674c201e97f788be700c7f78712f81809d52b"
+    },
+    {
+      "voice": "pizz",
+      "midi": 88,
+      "tuning_semitones": -0.002,
+      "source_path": "Strings/Solo Violin/Pizz/LLVln_Pizz_E6_f_RR1.wav",
+      "source_sha256": "37a372a0a56301179b2dfc3e25ccf7b3b392617d512da57214ab8b85e66d264a",
+      "sample": "pizz-88.wav",
+      "sha256": "53186aa2b029cd461237acfb6b39e21300d81f9445b48778edb9b0104b95cd2b"
+    },
+    {
+      "voice": "pizz",
+      "midi": 93,
+      "tuning_semitones": -0.0324,
+      "source_path": "Strings/Solo Violin/Pizz/LLVln_Pizz_A6_f_RR1.wav",
+      "source_sha256": "667b41d61ec54a033ff1f7024cff95ba6162f4d4bdb8b595740f306fd8588460",
+      "sample": "pizz-93.wav",
+      "sha256": "14b448427cf1ac49b50d21d55ffd43dcc93865609c206478b7acc7e02ec92590"
+    }
+  ]
+}

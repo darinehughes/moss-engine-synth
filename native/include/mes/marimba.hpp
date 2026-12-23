@@ -40,6 +40,11 @@ struct Event {
     double value = 7.0;
 };
 
+enum class Timbre { Marimba, Keys, Glass, Pad, Pluck, Bass, Reed, Tine, Organ, Choir, Bowed, Brass, Pulse,
+    Nylon, Electric, Sitar, Handpan, Kalimba, Sax, Flute, Harmonica, Harp, Pizz };
+struct StringZone { const unsigned char* data=nullptr; int length=0, root=0; double hz=0; };
+using StringBank = std::array<std::array<StringZone,61>,2>;
+
 class MarimbaEngine {
 public:
     static constexpr std::size_t voice_capacity = 16;
@@ -57,10 +62,17 @@ public:
 
     // All calls on an instance are serialized by its owner. These operations
     // allocate no memory and perform no locking, file, GUI, or device access.
+    void set_timbre(Timbre value) noexcept {
+        if (value >= Timbre::Marimba && value <= Timbre::Pizz) timbre_ = value;
+    }
+    void strings(const StringBank& bank) noexcept { strings_ = bank; }
+    void bend(int channel, double semitones) noexcept;
     void note_on(int note, int velocity, int channel = 0) noexcept;
     void note_off(int note, int channel = 0) noexcept;
     void sustain(int channel, bool down) noexcept;
     void panic() noexcept;
+    // Advance exactly one frame for the host-synced arrangement engine.
+    float tick() noexcept { return maximum_block_ ? next_sample() : 0.f; }
 
     // Planar float32 stereo. Events are already ordered by sample offset.
     // Offset==frames applies after the last sample; frames==0 can flush events.
@@ -72,6 +84,11 @@ public:
 private:
     struct Note {
         Parameters parameters{};
+        Timbre timbre{};
+        double hz = 0;
+        std::array<double,28> weights{},ratios{};
+        double length=0;
+        StringZone sample{};
         int pitch = 60, velocity = 72, channel = 0;
         std::uint64_t serial = 0;
         bool key_down = true;
@@ -80,6 +97,7 @@ private:
     };
     struct Voice {
         Note note{}, pending{};
+        double phase_frames = 0;
         bool active = false, has_pending = false, releasing = false;
         std::uint64_t age = 0, release_at = 0;
         std::uint32_t release_frames = 1;
@@ -105,6 +123,9 @@ private:
     float next_sample() noexcept;
 
     Parameters parameters_{};
+    StringBank strings_{};
+    Timbre timbre_{};
+    std::array<Smooth, 16> bend_{};
     std::array<Voice, voice_capacity> voices_{};
     std::array<bool, 16> pedals_{};
     std::vector<float> room_;

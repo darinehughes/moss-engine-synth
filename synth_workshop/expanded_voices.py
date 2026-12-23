@@ -1,11 +1,12 @@
-"""Six original synthesis models shared by live notes and offline export.
+"""Expanded instruments shared by live notes and offline export.
 
-No samples, I/O, random state, or block-relative phase. Harmonic oscillators are
+No I/O, random state, or block-relative phase during rendering. Harmonic oscillators are
 limited below Nyquist with headroom for the existing two-semitone pitch wheel.
 Time and integrated pitch time are separate: bending never restarts articulation.
-These are expressive synthetic instruments, not acoustic sample emulations.
+The travelling players include two preloaded acoustic string multisamples.
 """
 import numpy as np
+from .travelling_voices import PLAYERS, HELD, player_voice
 
 VOICES = {
     'tine': ("Bram's electric tines", 4.),
@@ -15,9 +16,11 @@ VOICES = {
     'brass': ('Utgrad brass', 38.),
     'pulse': ('Night Lens pulse', 8.),
 }
-SUSTAINED = frozenset(('pad', 'organ', 'choir', 'bowed', 'brass', 'pulse'))
+VOICES.update({kind: (name,attack) for kind,(name,attack,_,_) in PLAYERS.items()})
+SUSTAINED = frozenset(('pad', 'organ', 'choir', 'bowed', 'brass', 'pulse')) | HELD
 RELEASES = {'tine': .38, 'organ': .16, 'choir': .85, 'bowed': .65,
             'brass': .24, 'pulse': .28}
+RELEASES.update({kind: spec[2] for kind,spec in PLAYERS.items()})
 _TOP = 21000. / 2**(2/12)
 
 
@@ -28,6 +31,8 @@ def expanded_voice(p, t, frequency, phase=.4, *, phase_time=None, velocity=72):
     changes tine bite, drawbars, vowels, bow ensemble, brass bite or pulse width.
     Decay controls tine decay or the movement/articulation of sustained voices.
     """
+    if p.instrument in PLAYERS:
+        return player_voice(p, t, frequency, phase, phase_time=phase_time, velocity=velocity)
     t = np.asarray(t, dtype=np.float64)
     clock = t if phase_time is None else np.asarray(phase_time, dtype=np.float64)
     theta = 2*np.pi*frequency*clock + phase

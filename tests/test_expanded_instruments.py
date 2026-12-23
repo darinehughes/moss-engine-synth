@@ -9,6 +9,7 @@ from synth_workshop.realtime import RealtimeSynth
 from synth_workshop.pipeline import Pipeline
 from synth_workshop.audio import write_midi
 from synth_workshop.new_instrument_presets import new_instrument_presets
+from synth_workshop.travelling_voices import PLAYERS
 
 
 def take(synth, frames, block=480):
@@ -49,20 +50,28 @@ class ExpandedInstrumentTests(unittest.TestCase):
         hard=expanded_voice(p,t,261.6256,velocity=127)
         self.assertGreater(float(np.linalg.norm(hard-quiet)),.5)
 
-    def test_six_models_are_distinct_before_any_effects(self):
+    def test_expanded_models_are_distinct_before_any_effects(self):
         t=np.arange(SR)/SR
         waves=[expanded_voice(factory(k),t,261.6256) for k in VOICES]
         fingerprints=[]
         for wave in waves:
-            spectrum=abs(np.fft.rfft(wave*np.hanning(len(wave))))
-            # Broad spectral bands distinguish sources, not only phase or gain.
-            bands=np.array([np.sum(spectrum[lo:hi]**2) for lo,hi in
-                            ((50,200),(200,400),(400,800),(800,1600),(1600,3200),(3200,8000))])
-            fingerprints.append(bands/np.linalg.norm(bands))
+            # Include the attack of pizzicato strings and struck metal. A
+            # one-second Hann window alone suppresses their defining transient.
+            windows=[]
+            for segment in (wave,wave[:4800],wave[4800:14400]):
+                spectrum=abs(np.fft.rfft(segment*np.hanning(len(segment)),n=SR))
+                bands=np.array([np.sum(spectrum[lo:hi]**2) for lo,hi in
+                                ((50,200),(200,400),(400,800),(800,1600),(1600,3200),(3200,8000))])
+                if segment is not wave:
+                    bands=np.sqrt(bands)
+                windows.append(bands/np.linalg.norm(bands))
+            envelope=np.sqrt(np.mean(wave.reshape(10,-1)**2,axis=1))
+            fingerprints.append(np.concatenate([*windows,envelope/np.linalg.norm(envelope)]))
         for i in range(len(waves)):
             for j in range(i):
                 self.assertLess(abs(float(np.corrcoef(waves[i],waves[j])[0,1])),.98)
-                self.assertGreater(float(np.linalg.norm(fingerprints[i]-fingerprints[j])),.035)
+                self.assertGreater(float(np.linalg.norm(fingerprints[i]-fingerprints[j])),.035,
+                                   (tuple(VOICES)[i],tuple(VOICES)[j]))
 
     def test_hold_sustain_release_and_panic(self):
         for kind in VOICES:
@@ -104,8 +113,8 @@ class ExpandedInstrumentTests(unittest.TestCase):
         scenes=new_instrument_presets()
         self.assertEqual(len(scenes),12)
         self.assertEqual(len({s.name for s in scenes}),12)
-        self.assertEqual({s.pipeline.instrument.instrument for s in scenes},set(VOICES))
-        self.assertEqual(len(INSTRUMENTS),13)
+        self.assertEqual({s.pipeline.instrument.instrument for s in scenes},set(VOICES)-set(PLAYERS))
+        self.assertEqual(len(INSTRUMENTS),23)
         for scene in scenes:
             p=scene.pipeline
             self.assertIn(p.duet.instrument,VOICES)

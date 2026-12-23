@@ -24,6 +24,8 @@ from .song_projects import _song_data
 from .sound_library import SoundLibrary, _linked
 
 
+from .band_mix import STEMS
+EXTRAS = {'ideas.json':16384, **{name+'.wav':20*1024*1024 for name in STEMS}}
 FILE_LIMITS = {
     'performance.wav': 20 * 1024 * 1024,
     'performance.mid': 4 * 1024 * 1024,
@@ -233,13 +235,13 @@ def plan_song_bundle(library, sketch):
     for identifier in dict.fromkeys(sketch.moments):
         folder = library._folder(identifier)
         files = []
-        for name, limit in FILE_LIMITS.items():
+        for name, limit in {**FILE_LIMITS,**EXTRAS}.items():
             try:
                 info = _regular_info(folder / name)
             except FileNotFoundError:
                 if name == 'performance.wav':
                     raise ValueError('A recording is missing. Restore this moment before backing up: ' + identifier) from None
-                if name != 'moment.json':
+                if name != 'moment.json' and name not in EXTRAS:
                     warnings.append(identifier + ' has no ' + name + '; its audio is included.')
                 continue
             if info.st_size > limit:

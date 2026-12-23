@@ -21,9 +21,12 @@ class PerformancePanel:
         from .loafian_presets import loafian_presets
         from .new_instrument_presets import new_instrument_presets
         from .jam_circles import jam_circle_presets
-        self.scenes = song_garden_presets() + jam_circle_presets() + new_instrument_presets() + loafian_presets() + character_presets() + opening_presets() + far_out_presets() + ambient_presets() + first_light_presets() + performance_scenes()
+        from .travelling_presets import travelling_presets
+        self.waiting=False
+        self.current_name='Choose a scene...'
+        self.scenes = song_garden_presets() + travelling_presets() + jam_circle_presets() + new_instrument_presets() + loafian_presets() + character_presets() + opening_presets() + far_out_presets() + ambient_presets() + first_light_presets() + performance_scenes()
         self.collections = {
-            'All presets': self.scenes, 'Jam Circles': jam_circle_presets(), 'New instruments': new_instrument_presets(), 'Loafian Bible': loafian_presets(), 'Song Gardens': song_garden_presets(),
+            'All presets': self.scenes, 'Travelling players': travelling_presets(), 'Jam Circles': jam_circle_presets(), 'New instruments': new_instrument_presets(), 'Loafian Bible': loafian_presets(), 'Song Gardens': song_garden_presets(),
             'Character voices': character_presets(), 'Opening collection': opening_presets(),
             'Far out': far_out_presets(), 'Ambient': ambient_presets(),
             'First Light': first_light_presets(), 'Performances': performance_scenes(),
@@ -62,6 +65,8 @@ class PerformancePanel:
         ttk.Button(top,text='Hear preset',command=self.hear).pack(side='left',padx=8)
         ttk.Label(self.preset_bar,textvariable=self.description,style='Hint.TLabel',wraplength=850).pack(anchor='w',pady=(5,0))
         self.journey.build(self.preset_bar)
+        from .band_panel import BandPanel
+        self.mixer=BandPanel(self,heading)
         board=ttk.Frame(self.frame,style='Card.TFrame');board.grid(row=6,column=0,sticky='ew')
         details=('Dark / clear','Dry / surrounding','Still / moving','Solo / together')
         for col,(name,detail) in enumerate(zip(MACROS,details)):
@@ -155,11 +160,31 @@ class PerformancePanel:
         panel.change(replace(panel.current(),grow=not panel.current().grow))
         self.refresh()
 
-    def load(self,event=None):
-        scene=next((s for s in self.scenes if s.name==self.choice.get()),None)
+    def show_queued(self,scene):
+        self.waiting=True
+        self.choice.set(scene.name)
+        self.description.set('Next bar  /  '+scene.name+'  /  Keep playing to carry the groove across.')
+
+    def load(self,event=None,*,seamless=False,scene=None):
+        scene=scene or next((s for s in self.scenes if s.name==self.choice.get()),None)
         if scene is None:return
         try:
-            self.app.apply_pipeline(scene.pipeline)
+            if not seamless and self.app.live.queue_scene(scene):
+                self.show_queued(scene)
+                return
+            self.waiting=False
+            self.choice.set(scene.name)
+            self.current_name=scene.name
+            live=self.app.live
+            if seamless:self.app.apply_pipeline(scene.pipeline,seamless=True)
+            elif (live.output is not None and not live.sequencer.snapshot[0] and not live.drums.snapshot[0]
+                  and not live._cleanup_failed and not live._stop_fade.stopping):
+                live.cancel_scene()
+                live.changed_scene()
+                live.set_band(scene.pipeline.band)
+                self.app.apply_pipeline(scene.pipeline,seamless=True)
+                if hasattr(self,'mixer'):self.mixer.recall()
+            else:self.app.apply_pipeline(scene.pipeline)
             self.room.mode='scene';self.room.describe()
             self.app.shape.set('Single note')
             from .ui import note_name
@@ -171,10 +196,14 @@ class PerformancePanel:
             self.app.draw_keyboard()
             self.description.set(scene.mood+'. Play a key, or Hear preset.')
             self.app.status.set(scene.name+' ready. Play a key, or Hear preset for an example. Undo setup change restores your sound.')
+            if seamless:self.app.status.set('Now playing '+scene.name+'. Your band mix stays with you.')
             self.refresh()
         except (ValueError,RuntimeError,OSError,tk.TclError) as error:self.app.show_error(error)
 
     def hear(self):
+        if self.waiting:
+            self.app.status.set('The next preset is queued. Keep playing or wait for the next bar.')
+            return
         if self.choice.get()=='Choose a scene...':
             self.choice.set(self.scenes[0].name);self.load()
         if self.app.live.duet_settings.behavior in GROWING_BEHAVIORS:
@@ -229,3 +258,5 @@ class PerformancePanel:
     def set_theme(self,colors):
         for dial in self.dials:dial.set_theme(colors)
         self.pedals.set_theme(colors)
+        if hasattr(self,'mixer'):
+            for art in self.mixer.art:art.set_contrast(colors['bg']=='#000000')

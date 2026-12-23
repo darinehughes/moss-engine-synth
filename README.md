@@ -14,48 +14,35 @@ melodies, build drum grooves and improvise with a generative partner, all on one
 scrolling stomp-pedal board. MESI runs independently of Pantheon and never edits
 the game's worlds, saves or assets.
 
-**[Windows setup](WINDOWS-INSTALL.md)** | **[Download releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[What's new in 0.30.0](MIDI-LANTERN-0.30.0.md)**
+**[Windows setup](WINDOWS-INSTALL.md)** | **[Published releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[Play with the band](PLAY-WITH-THE-BAND.md)**
 
-Current development: **[Jam Circles, 0.52.0](JAM-CIRCLES-0.52.0.md)**. Eight complete genre-inspired ensembles with distinct chord/bass grooves, percussion and spaces: jazz waltz, dub, bossa, Afrobeat, rolling 6/8, 7/8 dance, desert blues and house. Choose **Jam Circles** in the Basic preset collection.
+## The Listening Band, 0.60.0
 
-Latest feature update: [Your improv pedalboard, 0.51.0](IMPROV-PEDALS-0.51.0.md).
-Three illustrated performance pedals now sit beneath the first FX row in Basic:
-**Moss & Muse** for your companion, **Night Lens Oracle** for note prediction,
-and **Angler's Instinct** for reactive and predictive effects.
+Choose **Travelling players** in Basic and try **Angler's Steel Lagoon**.
+Play three notes on the handpan, repeat them, then leave a gap for the harp.
+The band follows a steady pulse, develops your theme and hands the lead back
+when you play again. Choose **Finish song** to bring everyone home.
 
-Previous development: [Take the lead / band handoffs, 0.50.0](BAND-HANDOFF-0.50.0.md).
-Play a phrase in a Song Garden, then ask the band to Take the lead for two bars.
-Play over its variation, or choose Follow me to take the lead back.
+![The Band mixer with Angler's Steel Lagoon](art/share/mesi-band-mixer-ui.png)
 
-[Get MESI / the listening band, 0.49.0](LISTENING-BAND-0.49.0.md):
-Explore Hearth / Wander / Wild / Otherworldly beneath the preset browser.
-Back home restores your starting sound. Song Gardens now recognize repeated
-note shapes and use them in their harmony and replies, with a visible listening cue.
+* **90 performances and 23 instruments.** Ten new leads join eight different
+  backing styles. Switch between live bands on the next downbeat.
+* **Band mixer** controls your lead, sequence, harmony, bass, drums and space.
+  Save a mix with a sound. Enable a local player profile if you want the band
+  to remember how you play across sessions.
+* **Keep That!** saves the mix and individual dry parts. Pick a suggested
+  phrase or build an A / B / A timeline from a performance.
+* **MES Native Preview 0.2** brings the 23 instruments to Windows VST3.
+  [Read the plugin guide](native/vst3/README.md) for its controls and limits.
 
-[Illustrated Pantheon Pedalworks, 0.48.0](ILLUSTRATED-PEDALS-0.48.0.md):
-All twelve pedals now have original Pantheon / Loafian enclosure illustrations,
-raised controls and engraved names in Basic and the full rack. High contrast
-keeps a plain, clear control surface. All 72 performances and 13 instruments
-retain their sound. [Explore the expanded instruments](INSTRUMENTS-0.47.0.md).
-Presets stay visible while you scroll; choose a collection to narrow the list.
-Save/load sound is always at the top, and deeper controls remain in Advanced.
-Startup fix **0.43.1** always opens in Basic with safe keys enabled, including after using Advanced.
-**0.44.1** adds automatic MIDI pitch-wheel support: smooth bends up/down two
-semitones, including in Basic, with gestures preserved by Keep That!.
-Play one note and let an arrangement grow: open chords, a bassline, melodic
-figures and deep effects. Three new complete presets lead the Play page, with
-a visible growth stage, developing drums and a final listening Volume beside the keyboard. The Pantheon artwork,
-raised pedals and safe scrolling remain. The latest published release remains 0.30.
+Start with your usual system listening level and turn MESI down before your
+first note. The performance sounds include +12 dB of final listening gain and
+a stereo peak guard. MESI leaves your system settings alone.
 
-The 48 performance presets now include +12 dB of final listening gain. Return
-your audio system to its normal listening level before trying the new build.
-Volume works after the effects, with a stereo-linked peak guard.
-
-A steady riff now brings the band in: it keeps the beat under busy playing,
-increases its accents with your energy, and predicts openings for optional replies.
-When you leave a phrase, it offers a new motif and space to answer. A steady theme
-brings in bass and chords; loose playing keeps the backbeat too. STOP / fade
-eases out over 1.2 seconds. Esc silences immediately.
+Earlier guides cover [Jam Circles](JAM-CIRCLES-0.52.0.md),
+[improv pedals](IMPROV-PEDALS-0.51.0.md),
+[band handoffs](BAND-HANDOFF-0.50.0.md) and
+[illustrated pedals](ILLUSTRATED-PEDALS-0.48.0.md).
 
 ## Start making music
 
@@ -67,7 +54,7 @@ in the same session. Existing sounds and song parts stay safe.
 Start on **Basic**. Choose a **Preset** or use the previous/next arrows, play a key,
 and turn the front pedal knobs or tap their footswitches. **Shape sound** below
 the board opens **Tone, Space, Motion and Companion**. Three Song Gardens lead
-forty-eight complete musical starting points, including nine character performances and six deliberately far-out performances.
+ninety complete musical starting points.
 The default **Hearth Unfolding** grows from a single note through **Seed, Roots,
 Bloom and Breathe**. Play in C major, then add notes to steer it. **Moss Moon
 Waltz** dances in 3/4; **Lanterns Below** explores C minor in 6/8.
@@ -177,9 +164,10 @@ Windows MIDI/audio adapters. Presets, DSP, performance logic and UI are separate
 The audio engine uses bounded voices/blocks, but Python allocations and locks
 mean it is not a native hard-real-time plugin callback.
 
-The full MESI VST3 is unfinished. A separate native marimba-only preview lives
-under `native/vst3`; the standalone download is not a DAW plugin. See the
-[VST3 assessment](VST3-ASSESSMENT.md).
+MES Native Preview 0.2 is a separate native Windows instrument with 20
+automatable controls and its own editor. **Band mixer** can export compatible
+controls as a VST3 preset. Full pedal chains, song tools and the adaptive
+model remain in the standalone. See the [VST3 assessment](VST3-ASSESSMENT.md).
 
 Run the silent test suite with `python -B -m unittest discover -s tests -v`.
 Release verification reports document their limits; hardware listening, other

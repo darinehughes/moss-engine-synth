@@ -123,6 +123,7 @@ class DrumBank:
         self.pattern=self.pending=DrumPattern();self.level=self.target=10**(-18/20)
         self.muted=self.pattern.muted;self.gain_remaining=0;self.gain_step=0.
         self.capture=None;self.capture_frame=0
+        self.band_mix=None
 
     def configure_mix(self,pattern):
         if pattern.kit!=self.kit:
@@ -168,6 +169,8 @@ class DrumBank:
             self.gain_remaining-=count;self.level=self.target if not self.gain_remaining else float(gain[count-1])
         out*=gain[:,None]
         np.clip(out,-PEAK_CEILING,PEAK_CEILING,out=out)
+        if self.band_mix is not None:
+            return self.band_mix.process(4,self.capture_frame-frames-self.capture.clock,out)
         return out
 
 

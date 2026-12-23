@@ -1,4 +1,4 @@
-MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.52.0
+MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.60.0
 Powered by MOSS!
 
 Return your audio system to its NORMAL listening level before playing.
@@ -6,7 +6,15 @@ Listening level is unchanged from 0.36 (+12 dB compared with older presets).
 
 MAKE SOME MUSIC
 
-NEW: JAM CIRCLES. In Basic, choose Jam Circles in the collection menu.
+NEW IN 0.60 / THE LISTENING BAND
+Choose Travelling players for ten new leads and live arrangements.
+Try Angler's Steel Lagoon. Play a few notes and leave a gap for a reply.
+Open Band mixer to balance the players or let the tempo follow your riff.
+While a band is playing, choose another band to change on the next bar.
+Finish song gives you a musical ending. STOP fades and Esc clears everything.
+Use KEEP THAT! then Songs & moments for dry tracks and suggested phrases.
+
+JAM CIRCLES. In Basic, choose Jam Circles in the collection menu.
 Eight different bands: jazz waltz, dub, bossa, Afrobeat, rolling 6/8,
 7/8 dance, desert blues and house. Play a bright key to enter the jam.
 STOP fades it. Older presets and your saved sounds remain available.
@@ -155,10 +163,12 @@ This is a Windows x64 standalone preview. No separate Python, account or
 internet connection is needed to play. Audio/export is stereo 48 kHz. Your
 sound settings and recordings stay local. The public ZIP has no personal takes.
 
-The EXE is not a VST plugin. A separate, limited VST3 marimba preview exists;
-full MESI integration remains unfinished. See VST3-ASSESSMENT.md.
-Silent tests and withdrawn UI checks passed; live MIDI/audio, visible desktop,
-clean-machine and screen-reader acceptance remain unverified for this release.
+For Cakewalk, use the optional MES Native Preview 0.2 in Extras if supplied.
+Read its README for install and rollback. The plugin has a smaller feature set.
+Band mixer > Export VST preset transfers compatible controls. Save my sound
+keeps your complete standalone sound. See PLAY-WITH-THE-BAND.md.
+Checks used simulated input and offline renders. Hardware, listening,
+Cakewalk and a second Windows machine still need testing.
 
 Code: MIT. Pantheon artwork/branding: separate terms. See LICENSE, LICENSING.md
 and PANTHEON-ASSETS.md. Bundled runtime notices: THIRD-PARTY-NOTICES.txt.

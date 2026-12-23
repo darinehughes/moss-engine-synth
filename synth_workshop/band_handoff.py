@@ -31,7 +31,7 @@ class BandHandoff:
             return True
         if (not b.settings.enabled or b.settings.behavior not in GROWING_BEHAVIORS
                 or b.settings.mode!='Chords & bass' or not b.settings.density
-                or b._next is None or len(b.riff.gestures)<2):
+                or b._next is None or b.form.ending or len(b.riff.gestures)<2):
             return False
         if self.phase != 'following':
             return True  # Repeated clicks never postpone or extend the turn.

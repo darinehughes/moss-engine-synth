@@ -18,7 +18,7 @@ DIRECTIONS = ('Up', 'Down', 'Up & down', 'As played')
 PARAMETERS = tuple(BOUNDS)
 HOLD_TARGET = 'hold_space'
 MAPPING_TARGETS = (*PARAMETERS, HOLD_TARGET)
-CONFIG_COMMANDS = frozenset(('preset', 'arp', 'prediction', 'duet', 'scale_guard', 'garden_pattern', 'audition', 'channel', 'mappings', 'clear_mapping'))
+CONFIG_COMMANDS = frozenset(('preset', 'pulse', 'arp', 'prediction', 'duet', 'scale_guard', 'garden_pattern', 'audition', 'channel', 'mappings', 'clear_mapping'))
 MAX_BLOCK_FRAMES = 16384
 
 
@@ -187,6 +187,9 @@ class MidiRuntime:
         self._sequence = 0
         self._clock = 0
         self.arp = ArpSettings()
+        from .pulse import Pulse
+        self.pulse = Pulse()
+        self.pulse_allowed = True
         self.prediction = None
         self.audition='Together'
         self._listen_gain=np.ones(2)
@@ -289,8 +292,24 @@ class MidiRuntime:
         return self._enqueue('band_lead',enabled)
 
     def _human_onset(self, note, velocity):
+        if self.following_pulse:
+            self.pulse.observe(self._clock)
         if self.duet.settings.follow=='My playing':self.duet.observe(note, velocity, self._clock)
         self._observe(self._on_note, note, velocity, self._clock)
+
+    @property
+    def following_pulse(self):
+        from .jam_styles import GROWING_BEHAVIORS
+        d=self.duet.settings
+        return (self.pulse_allowed and self.pulse.enabled and d.enabled and d.follow=='My playing'
+                and d.mode=='Chords & bass' and d.behavior in GROWING_BEHAVIORS)
+
+    def follow_tempo(self,enabled):
+        if type(enabled) is not bool:raise ValueError('Choose a tempo mode.')
+        return self._enqueue('pulse',enabled)
+
+    def finish_song(self):
+        return self._enqueue('finish_song')
 
     def set_audition(self,mode):
         if mode not in ('Together','Lead only','Partner only'):raise ValueError('Unknown listening mode.')
@@ -376,6 +395,7 @@ class MidiRuntime:
             self._emergency = True
 
     def _panic_now(self):
+        self.pulse.reset(self.arp.bpm)
         self.synth.panic()
         self.duet.panic()
         self._physical.clear()
@@ -413,7 +433,7 @@ class MidiRuntime:
         self._sequence += 1
         return self._sequence
 
-    def _prune_scale_input(self):
+    def _prune_scale_input(self, *, legato=False):
         if not self.scale_guard:
             return
         removed = set()
@@ -425,6 +445,9 @@ class MidiRuntime:
             return
         if self.arp.enabled:
             self._reset_arp()
+        elif legato:
+            for channel,note in removed:
+                self.synth.note_off(note,0 if channel==16 else channel)
         else:
             channels = {0 if ch == 16 else ch for ch, note in removed}
             for channel in channels:
@@ -645,6 +668,11 @@ class MidiRuntime:
                         self.duet.observe(note,velocity,self._clock)
             elif kind == 'garden_pattern':
                 self.duet.backing.rhythm.configure(values[0])
+            elif kind == 'finish_song':
+                self.duet.backing.request_ending()
+            elif kind == 'pulse':
+                self.pulse.enabled=values[0]
+                self.pulse.reset(self.arp.bpm)
             elif kind == 'band_lead':
                 self.duet.backing.handoff.request(self.duet.backing,values[0])
             elif kind == 'channel':
@@ -655,6 +683,9 @@ class MidiRuntime:
                 settings = values[0]
                 if settings.enabled and self.duet.settings.enabled:
                     self.duet.configure(replace(self.duet.settings, enabled=False))
+                if settings.bpm != self.arp.bpm:self.pulse.reset(settings.bpm)
+                if settings != self.arp and not settings.enabled and not self.arp.enabled:
+                    self.arp=settings  # Timing edits must not retrigger held lead notes.
                 if settings != self.arp:
                     # Restart the arp's voices, preserving the musician's
                     # current wheel position across tempo/mode changes.
@@ -720,7 +751,8 @@ class MidiRuntime:
             companion=self._sequence_partner(frames,sequencer)
         else:
             held = frozenset(note for channel,note in (*self._physical, *self._sustained, *self._preview)) if self.duet.settings.follow=='My playing' else ()
-            companion = self.duet.render(frames, bpm=self.arp.bpm, held=held, prediction=self.prediction,
+            tempo = self.pulse.tempo(self._clock-frames,self.duet.backing) if self.following_pulse else self.arp.bpm
+            companion = self.duet.render(frames, bpm=tempo, held=held, prediction=self.prediction,
                                          master_db=self.preset.output_db)
         if sequence is not None:audio=audio+sequence
         if audition=='Lead only':return np.clip(audio,-PEAK_CEILING,PEAK_CEILING)

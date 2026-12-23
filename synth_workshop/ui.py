@@ -869,10 +869,10 @@ class Workshop:
         self.status.set('Sound updated. Room and output are live; tone changes apply to new notes.')
         self._sync_pedal()
 
-    def apply_preset(self, preset):
+    def apply_preset(self, preset, *, seamless=False):
         self._mark_sound_edited()
         self._stop_preview()
-        self.live.set_preset(preset, reset_notes=True)
+        self.live.set_preset(preset, reset_notes=not seamless)
         self.loading = True
         self.base_preset = preset
         self.instrument.set(INSTRUMENTS[preset.instrument])
@@ -1128,7 +1128,7 @@ class Workshop:
         self.live.generative.process_pending()
         return Pipeline(self.preset_name.get().strip() or 'My MES pipeline', self.current(),
                         self.effects.current(), self.live.settings(), self.generative_panel.current(),
-                        self.live.generative.export_model(), self.sequence_panel.current(), self.live.duet_settings,self.drum_panel.current(),self.listening_level.get())
+                        self.live.generative.export_model(), self.sequence_panel.current(), self.live.duet_settings,self.drum_panel.current(),self.listening_level.get(),self.live.band)
 
     def save_pipeline(self):
         treatment = self._awesome_description.split(':', 1)[0] if self._awesome_undo else ''
@@ -1150,17 +1150,21 @@ class Workshop:
             except (OSError, ValueError, tk.TclError) as error:
                 self.show_error(error)
 
-    def apply_pipeline(self, pipeline):
+    def apply_pipeline(self, pipeline, *, seamless=False):
         if not isinstance(pipeline, Pipeline):
             raise ValueError('Expected a validated MES pipeline.')
         previous=self._capture_sound()
         reconnect = self.live.input is not None and self.live.auto_connect_enabled.get() == 'On'
-        self.stop(announce=False, disconnect=True)
+        if not seamless:
+            self.stop(announce=False, disconnect=True)
+            self.live.changed_scene()
         if self.live._cleanup_failed:
             raise RuntimeError('Device cleanup must finish before loading a pipeline. Press Stop and try again.')
         self.live.set_generative(GenerativeSettings())
-        self.live.generative.import_model(pipeline.model)
-        self.apply_preset(pipeline.instrument)
+        self.live.memory.load_sound(pipeline.model)
+        self.apply_preset(pipeline.instrument,seamless=seamless)
+        if not seamless:self.live.set_band(pipeline.band)
+        if hasattr(self,'band_panel'):self.band_panel.recall(clear=not seamless)
         self.listening_level.set(pipeline.output_gain_db)
         self.live.set_output_gain(pipeline.output_gain_db)
         self.preset_name.set(pipeline.name)
@@ -1185,7 +1189,7 @@ class Workshop:
         self.live.sync_generative()
         self._awesome_undo = None
         self.generative_panel.set_undo_available(False)
-        if reconnect:
+        if reconnect and not seamless:
             self.live.schedule_auto_connect(resume=True)
         if previous is not None:self._remember_sound(previous)
         self.status.set(f'Loaded sound: {pipeline.name}. Held notes and old effect tails cleared.')
@@ -1561,6 +1565,8 @@ class Workshop:
     def _poll_once(self):
         if hasattr(self,'mesi_journey'):self.mesi_journey.flush()
         self._poll_keep()
+        if hasattr(self,'band_panel'):
+            self.band_panel.poll()
         self.moments.poll()
         self.first_song.refresh()
         changed=self.live.poll()
@@ -1701,6 +1707,10 @@ class Workshop:
         # No drawing or editable-value parsing belongs on the shutdown path.
         # Attempt every cleanup even if an earlier component raises an error.
         try:
+            memory=getattr(self.live,'memory',None)
+            if memory is not None and memory.index:
+                try:memory.save()
+                except Exception:self._log_error(*sys.exc_info())
             for action in (self._stop_preview, self.live.stop,
                            self.live.generative.close, self.controller.close):
                 try:
