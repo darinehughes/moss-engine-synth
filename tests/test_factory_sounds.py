@@ -25,7 +25,9 @@ class FactorySoundTests(unittest.TestCase):
         expanded = {e.pipeline.instrument.instrument for e in new_instrument_presets()}
         from synth_workshop.travelling_presets import travelling_presets
         players={e.pipeline.instrument.instrument for e in travelling_presets()}
-        self.assertEqual(legacy | expanded | players, set(INSTRUMENTS))
+        from synth_workshop.horizon_presets import horizon_presets
+        hybrids={e.pipeline.instrument.instrument for e in horizon_presets()}
+        self.assertEqual(legacy | expanded | players | hybrids, set(INSTRUMENTS))
         original = entries[0].pipeline
         self.assertEqual(original.instrument, factory())
         self.assertFalse(original.effects.enabled or original.arp.enabled)

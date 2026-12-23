@@ -8,10 +8,12 @@ import re
 import os
 import tempfile
 from .expanded_voices import VOICES, SUSTAINED
+from .horizon_voice import HORIZONS
 
 INSTRUMENTS = {'marimba': 'Hearth marimba', 'key': "Bram's soft keys",
                'glass': 'Fallen Chime glass', 'pad': 'Mamalosa pad', 'pluck': 'Moss strings', 'bass': 'PitGoat bass', 'reed': 'Voyager reed'}
 INSTRUMENTS.update({key: value[0] for key,value in VOICES.items()})
+INSTRUMENTS.update({key: value[0] for key,value in HORIZONS.items()})
 BOUNDS = {'attack_ms': (1, 5000), 'decay': (.25, 2.5),
           'brightness': (0, 2), 'mallet': (0, 2), 'room': (0, 2),
           'output_db': (-48, -6)}
@@ -74,6 +76,7 @@ def factory(instrument='marimba'):
         'reed': ('Breathing reed', 65.0),
     }
     defaults.update(VOICES)
+    defaults.update({key: value[:2] for key,value in HORIZONS.items()})
     if instrument not in defaults:
         raise ValueError('Unknown instrument.')
     name, attack = defaults[instrument]

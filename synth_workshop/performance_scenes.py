@@ -6,6 +6,7 @@ or hidden macro state: saving a sound keeps the actual editable parameters.
 from dataclasses import dataclass, replace
 import math
 from .presets import factory
+from .horizon_voice import HORIZONS
 from .effects import FXSettings
 from .duet import DuetSettings, SCALES
 from .generative import GenerativeSettings
@@ -47,7 +48,8 @@ Companion zero disables its separate voices without releasing the lead.
     value = _unit(value)
     if control not in MACROS: raise ValueError('Unknown musical control.')
     if control == 'Tone':
-        voice = replace(voice, brightness=round(.35+1.25*value,4), mallet=round(.45+1.05*value,4))
+        character = voice.mallet if voice.instrument in HORIZONS else round(.45+1.05*value,4)
+        voice = replace(voice, brightness=round(.35+1.25*value,4), mallet=character)
         fx = replace(fx, tone_hz=round(1200*5**value,2), fuzz_tone_hz=round(1200*4**value,2))
     elif control == 'Space':
         fx = replace(fx, enabled=True, reverb=.5*value, delay=.28*value,

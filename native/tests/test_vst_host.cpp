@@ -22,8 +22,9 @@ using namespace Steinberg::Vst;
 using namespace mes::session;
 #define CHECK(x) do {if(!(x)) {std::cerr<<"Failed at "<<__LINE__<<": "<<#x<<'\n';return 1;}} while(0)
 // Optional command line: plugin binary, hidden editor PNG, standalone
-// .vstpreset, expected zero-based lead voice (16 for Angler's Steel Lagoon).
-int test(IPluginFactory* factory,const wchar_t* image,const wchar_t* preset,int expectedVoice) {
+// .vstpreset, expected zero-based voice (16 for Angler's Steel Lagoon),
+// and expected hybrid mode (default 0 for legacy presets).
+int test(IPluginFactory* factory,const wchar_t* image,const wchar_t* preset,int expectedVoice,int expectedHybrid) {
     HostApplication host;
     PClassInfo info{};
     CHECK(factory->getClassInfo(0,&info)==kResultOk);
@@ -79,12 +80,13 @@ int test(IPluginFactory* factory,const wchar_t* image,const wchar_t* preset,int 
     }
     for(double e:energy) CHECK(e>.01);
     MemoryStream saved;
-    CHECK(component->getState(&saved)==kResultOk && saved.getSize()==Bytes{}.size());
+    CHECK(component->getState(&saved)==kResultOk && saved.getSize()==stateBytes(2));
     CHECK(saved.seek(0,IBStream::kIBSeekSet,nullptr)==kResultOk);
     CHECK(ui->setComponentState(&saved)==kResultOk);
     CHECK(ui->getParamNormalized(Circle)==1 && ui->getParamNormalized(Voice)==7./22);
     CHECK(saved.seek(0,IBStream::kIBSeekSet,nullptr)==kResultOk);
     CHECK(component->setState(&saved)==kResultOk);
+    Values preview{};
     if(preset) {
         std::ifstream input(std::filesystem::path(preset),std::ios::binary|std::ios::ate);
         CHECK(input && input.tellg()>0 && input.tellg()<1024*1024);
@@ -101,12 +103,30 @@ int test(IPluginFactory* factory,const wchar_t* image,const wchar_t* preset,int 
         };
         CHECK(flush());
         MemoryStream applied;
-        CHECK(component->getState(&applied)==kResultOk && applied.getSize()==Bytes{}.size());
+        CHECK(component->getState(&applied)==kResultOk && applied.getSize()==stateBytes(expectedHybrid?3:2));
         Values values{};
         CHECK(decode(reinterpret_cast<unsigned char*>(applied.getData()),applied.getSize(),values));
-        CHECK(values[Voice]==expectedVoice);
+        CHECK(values[Voice]==expectedVoice && values[Hybrid]==expectedHybrid);
+        preview=values;
+        CHECK(ui->getParamNormalized(Hybrid)==expectedHybrid/4.);
         for(int id=0;id<Count;++id)
             CHECK(std::abs(ui->getParamNormalized(id)-normalized(id,values[id]))<1.e-12);
+        if(expectedHybrid) {
+            // Exercise the actual embedded stereo bank. Each exported preset
+            // must produce side information even before the first echo tap.
+            CHECK(proc->setProcessing(false)==kResultOk && proc->setProcessing(true)==kResultOk);
+            events.addEvent(note);
+            double side=0,signal=0;
+            for(int i=0;i<18;++i) {
+                CHECK(flush());
+                events.clear();
+                for(int j=0;j<512;++j) {
+                    side+=std::abs(samples[0][j]-samples[1][j]);
+                    signal+=std::abs(samples[0][j]);
+                }
+            }
+            CHECK(std::isfinite(signal+side) && signal>.1 && side>.001);
+        }
         // Save using the SDK, switch back to the original project, reload the
         // SDK's file and compare every byte of the processor's current state.
         MemoryStream sdkFile;
@@ -116,7 +136,7 @@ int test(IPluginFactory* factory,const wchar_t* image,const wchar_t* preset,int 
                    component->setState(&saved)==kResultOk &&
                    saved.seek(0,IBStream::kIBSeekSet,nullptr)==kResultOk &&
                    ui->setComponentState(&saved)==kResultOk && flush() &&
-                   ui->getParamNormalized(Voice)==7./22;
+                   ui->getParamNormalized(Voice)==7./22 && ui->getParamNormalized(Hybrid)==0;
         };
         CHECK(restoreProject());
         CHECK(sdkFile.seek(0,IBStream::kIBSeekSet,nullptr)==kResultOk);
@@ -128,11 +148,13 @@ int test(IPluginFactory* factory,const wchar_t* image,const wchar_t* preset,int 
         MemoryStream original;
         CHECK(component->getState(&original)==kResultOk && original.getSize()==saved.getSize());
         CHECK(std::memcmp(saved.getData(),original.getData(),saved.getSize())==0);
-        std::cout<<"Steinberg PresetFile: external voice "<<expectedVoice<<"/22, "
+        std::cout<<"Steinberg PresetFile: external voice "<<expectedVoice<<"/22, hybrid "<<expectedHybrid<<"/4, "
                  <<Count<<" controls, SDK save/load, byte-identical processor and prior project recall passed.\n";
     }
     CHECK(proc->setProcessing(false)==kResultOk);
     CHECK(component->setActive(false)==kResultOk);
+    if(expectedHybrid) for(unsigned id=0;id<Count;++id)
+        CHECK(ui->setParamNormalized(id,normalized(id,preview[id]))==kResultOk);
     auto parent=CreateWindowExW(0,L"STATIC",L"Offline host",WS_POPUP,0,0,1000,600,nullptr,nullptr,nullptr,nullptr);
     CHECK(parent && !IsWindowVisible(parent));
     for(int pass=0;pass<2;++pass) {
@@ -163,7 +185,7 @@ int test(IPluginFactory* factory,const wchar_t* image,const wchar_t* preset,int 
     return 0;
 }
 int wmain(int argc,wchar_t** argv) {
-    CHECK(argc>=2 && argc<=5);
+    CHECK(argc>=2 && argc<=6);
     SetErrorMode(SEM_FAILCRITICALERRORS|SEM_NOGPFAULTERRORBOX);
     auto orig=GetThreadDesktop(GetCurrentThreadId());
     const auto name=std::wstring(L"MESI_test_")+std::to_wstring(GetCurrentProcessId());
@@ -175,9 +197,11 @@ int wmain(int argc,wchar_t** argv) {
     auto get=reinterpret_cast<IPluginFactory*(PLUGIN_API*)()>(GetProcAddress(dll,"GetPluginFactory"));
     CHECK(get && (!init || init()));
     auto* factory=get(); CHECK(factory);
-    const int expectedVoice=argc==5?_wtoi(argv[4]):16;
+    const int expectedVoice=argc>=5?_wtoi(argv[4]):16;
     CHECK(expectedVoice>=0 && expectedVoice<=22);
-    int result=test(factory,argc>=3?argv[2]:nullptr,argc>=4?argv[3]:nullptr,expectedVoice);
+    const int expectedHybrid=argc>=6?_wtoi(argv[5]):0;
+    CHECK(expectedHybrid>=0 && expectedHybrid<=4);
+    int result=test(factory,argc>=3?argv[2]:nullptr,argc>=4?argv[3]:nullptr,expectedVoice,expectedHybrid);
     factory->release();CHECK(!exitDll || exitDll());FreeLibrary(dll);
     SetThreadDesktop(orig);CloseDesktop(desk);
     return result;

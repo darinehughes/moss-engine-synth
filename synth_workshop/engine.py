@@ -10,6 +10,7 @@ import numpy as np
 from .presets import Preset
 from .palette import palette_voice
 from .expanded_voices import VOICES, expanded_voice
+from .horizon_voice import HORIZONS, horizon_voice
 
 SR = 48000
 MAX_SECONDS = 30
@@ -17,6 +18,7 @@ PEAK_CEILING = 10 ** (-6 / 20)
 MARIMBA_TRIM_DB = -3.0
 DURATIONS = {'marimba': 2.5, 'key': 4.0, 'glass': 4.0, 'pad': 6.0, 'pluck': 3.0, 'bass': 3.0, 'reed': 5.0}
 DURATIONS.update({key: 4. if key=='tine' else 6. for key in VOICES})
+DURATIONS.update({kind: 8. for kind in HORIZONS})
 ROOM_TAPS = ((.113, .11, False), (.191, .09, True), (.307, .075, True),
              (.449, .055, False), (.683, .04, True), (.997, .027, False), (1.413, .018, True))
 
@@ -69,7 +71,17 @@ def envelope(t, duration, attack, release):
     return (.5 - .5 * np.cos(np.pi * a)) * (.5 - .5 * np.cos(np.pi * r))
 
 
+def _horizon_note(preset, event):
+    t = np.arange(round(event.duration*SR), dtype=np.float64)/SR
+    mid, side = horizon_voice(preset, t, event.note, t, event.velocity)
+    release = np.clip((event.duration-t)/min(1.3, event.duration*.35), 0, 1)
+    window = .5-.5*np.cos(np.pi*release)
+    return (mid*window).astype(np.float32), (side*window).astype(np.float32)
+
+
 def render_voice(preset: Preset, event: NoteEvent):
+    if preset.instrument in HORIZONS:
+        return _horizon_note(preset, event)[0]
     dtype = np.float64 if preset.instrument in VOICES else np.float32
     t = np.arange(round(event.duration * SR), dtype=dtype) / SR
     f, phase, duration = hz(event.note), event.phase, event.duration
@@ -130,7 +142,14 @@ def render(preset, events, cancel: threading.Event | None = None):
     trim = 10 ** (MARIMBA_TRIM_DB/20) if preset.instrument == 'marimba' else 1.0
     for event in events:
         cancel_check(cancel)
-        mono = render_voice(preset, event) * (event.velocity/127) * trim
+        if preset.instrument in HORIZONS:
+            mid, side = _horizon_note(preset, event)
+            mono = mid * (event.velocity/127)
+            side *= event.velocity/127
+            left, right = mono+side, mono-side
+        else:
+            mono = render_voice(preset, event) * (event.velocity/127) * trim
+            left = right = mono
         if preset.instrument == 'marimba':
             taps = ((0, 1, event.pan), (.071, .055*preset.room, -event.pan),
                     (.139, .035*preset.room, event.pan*.4), (.251, .015*preset.room, -event.pan))
@@ -143,8 +162,8 @@ def render(preset, events, cancel: threading.Event | None = None):
             start = round((event.start + delay)*SR)
             end = min(len(audio), start + len(mono))
             angle = (pan+1)*np.pi/4
-            audio[start:end, 0] += mono[:end-start] * (gain*np.cos(angle))
-            audio[start:end, 1] += mono[:end-start] * (gain*np.sin(angle))
+            audio[start:end, 0] += (mono if delay else left)[:end-start] * (gain*np.cos(angle))
+            audio[start:end, 1] += (mono if delay else right)[:end-start] * (gain*np.sin(angle))
     cancel_check(cancel)
     audio *= 10 ** (preset.output_db/20)
     if not np.isfinite(audio).all():

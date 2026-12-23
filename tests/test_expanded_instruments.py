@@ -114,7 +114,7 @@ class ExpandedInstrumentTests(unittest.TestCase):
         self.assertEqual(len(scenes),12)
         self.assertEqual(len({s.name for s in scenes}),12)
         self.assertEqual({s.pipeline.instrument.instrument for s in scenes},set(VOICES)-set(PLAYERS))
-        self.assertEqual(len(INSTRUMENTS),23)
+        self.assertEqual(len(INSTRUMENTS),27)
         for scene in scenes:
             p=scene.pipeline
             self.assertIn(p.duet.instrument,VOICES)

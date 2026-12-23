@@ -7,6 +7,7 @@ The travelling players include two preloaded acoustic string multisamples.
 """
 import numpy as np
 from .travelling_voices import PLAYERS, HELD, player_voice
+from .horizon_voice import HORIZONS
 
 VOICES = {
     'tine': ("Bram's electric tines", 4.),
@@ -17,10 +18,11 @@ VOICES = {
     'pulse': ('Night Lens pulse', 8.),
 }
 VOICES.update({kind: (name,attack) for kind,(name,attack,_,_) in PLAYERS.items()})
-SUSTAINED = frozenset(('pad', 'organ', 'choir', 'bowed', 'brass', 'pulse')) | HELD
+SUSTAINED = frozenset(('pad', 'organ', 'choir', 'bowed', 'brass', 'pulse')) | HELD | frozenset(HORIZONS)
 RELEASES = {'tine': .38, 'organ': .16, 'choir': .85, 'bowed': .65,
             'brass': .24, 'pulse': .28}
 RELEASES.update({kind: spec[2] for kind,spec in PLAYERS.items()})
+RELEASES.update({kind: spec[2] for kind,spec in HORIZONS.items()})
 _TOP = 21000. / 2**(2/12)
 
 

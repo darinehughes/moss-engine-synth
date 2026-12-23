@@ -1,6 +1,7 @@
 #include "mes/session.hpp"
 #ifdef MES_STRING_RESOURCES
 #include "../vst3/strings.hpp"
+#include "../vst3/horizon_resources.hpp"
 #endif
 #include <cmath>
 #include <fstream>
@@ -16,11 +17,12 @@ int main(int argc,char** argv) {
     CHECK(s.prepare(48000,512));
     struct Program {const wchar_t* name;Values values;};
     constexpr Program programs[]={
+#include "../vst3/horizon_programs.inc"
 #include "../vst3/programs.inc"
     };
     for(auto patch:programs) {
         auto data=encode(patch.values);Values restored;
-        CHECK(decode(data.data(),data.size(),restored) && restored==patch.values);
+        CHECK(decode(data.data(),stateBytes(data[4]),restored) && restored==patch.values);
     }
     auto old=mes::encode_parameters({8,1.2,.9,.7,.5,-21});
     Values v{};
@@ -29,7 +31,19 @@ int main(int argc,char** argv) {
     v[Circle]=8;v[Voice]=11;v[Arp]=2;v[Echo]=.56;
     auto bytes=encode(v);
     Values recovered{};
+    CHECK(bytes[4]==2 && bytes[5]==20 && stateBytes(bytes[4])==168);
+    CHECK(decode(bytes.data(),168,recovered) && recovered==v && recovered[Hybrid]==0);
+    CHECK(!decode(bytes.data(),176,recovered));
+    v[Hybrid]=2;bytes=encode(v);
+    CHECK(bytes[4]==3 && bytes[5]==21 && stateBytes(bytes[4])==176);
     CHECK(decode(bytes.data(),bytes.size(),recovered) && recovered==v);
+    auto badCount=bytes;badCount[5]=20;
+    CHECK(!decode(badCount.data(),badCount.size(),recovered));
+    auto badVersion=bytes;badVersion[4]=255;
+    CHECK(!decode(badVersion.data(),badVersion.size(),recovered));
+    Values malformed=v;malformed[Hybrid]=4.1;
+    auto invalid=encode(malformed);
+    CHECK(!decode(invalid.data(),invalid.size(),recovered));
     CHECK(!decode(bytes.data(),bytes.size()-1,recovered));
     v[Gate]=std::numeric_limits<double>::quiet_NaN();
     auto bad=encode(v);
@@ -40,7 +54,66 @@ int main(int argc,char** argv) {
     if(argc==2) fixtures.open(argv[1],std::ios::binary);
 #ifdef MES_STRING_RESOURCES
     CHECK(mes::resources::load(s));
+    CHECK(mes::resources::loadHorizons(s));
     constexpr int voices=23;
+    // Dry stereo probes span the complete sustain loop, live morph updates,
+    // both keyboard edges, expression, preset changes and natural key-up tails.
+    const bool writeHybrid=argc==3 && std::strcmp(argv[1],"--horizons")==0;
+    std::ofstream hybridAudio;
+    if(writeHybrid) {hybridAudio.open(argv[2],std::ios::binary);CHECK(hybridAudio);}
+    for(int mode=1;mode<=4;++mode) {
+        auto patch=programs[mode-1].values;
+        CHECK(patch[Hybrid]==mode);
+        patch[Room]=patch[Echo]=0;
+        for(unsigned id=0;id<Count;++id) s.set(id,patch[id]);
+        CHECK(s.prepare(48000,512));
+        for(int pitch:{60,36,96,53,54,90,91}) {
+            s.panic();
+            s.set(Character,patch[Character]);
+            s.set(Hybrid,mode);
+            const int duration=pitch==60?384000:24000;
+            s.note(pitch,pitch==60?72:pitch==36?35:117,3);
+            double sum=0,side=0,sustain=0;
+            for(int n=0;n<duration;++n) {
+                if(n==96000) s.set(Character,0.);
+                if(n==144000) s.set(Character,2.);
+                if(n==192000) s.set(Character,patch[Character]);
+                if(n==264000) {s.set(Hybrid,0);s.set(Character,0);}
+                const auto f=s.tick();
+                CHECK(std::isfinite(f.left+f.right));
+                sum+=std::abs(f.left);
+                side+=std::abs(f.left-f.right);
+                if(n>=360000) sustain+=std::abs(f.right);
+                if(writeHybrid) {
+                    hybridAudio.write(reinterpret_cast<const char*>(&f.left),sizeof(float));
+                    hybridAudio.write(reinterpret_cast<const char*>(&f.right),sizeof(float));
+                }
+            }
+            CHECK(sum>.01 && side>.001 && (pitch!=60 || sustain>1.));
+            s.note(pitch,0,3);
+            for(int n=0;n<85000;++n) s.tick();
+            const auto after=s.tick();
+            CHECK(after.left==0 && after.right==0);
+        }
+    }
+    if(writeHybrid) {CHECK(hybridAudio.good());return 0;}
+    // Verify wheels, channel sustain, seek/transport panic and off-grid
+    // restarts at non-default rates, with the packed acoustic bank active.
+    for(unsigned rate:{44100,96000,192000}) {
+        CHECK(s.prepare(rate,511));
+        s.set(Hybrid,2);s.clock(110,true,true,2);
+        s.note(60,77,5);s.pedal(5,true);s.note(60,0,5);s.bend(5,2);
+        double peak=0.;
+        for(unsigned i=0;i<rate/2;++i) {
+            auto f=s.tick(); peak=std::max(peak,std::abs(double(f.left)));
+            CHECK(std::isfinite(f.left+f.right));
+        }
+        CHECK(peak>.001);
+        s.clock(110,false,true,3);
+        auto stopped=s.tick();CHECK(stopped.left==0 && stopped.right==0);
+    }
+    for(unsigned id=0;id<Count;++id) s.set(id,defaults[id]);
+    CHECK(s.prepare(48000,512));
 #else
     constexpr int voices=21;
 #endif
@@ -121,5 +194,5 @@ int main(int argc,char** argv) {
     s.bend(3,2);crossings();int raised=crossings();
     CHECK(center>=219 && center<=221 && raised>=246 && raised<=248);
     s.pedal(3,false);crossings();CHECK(crossings()==0);
-    std::cout<<voices<<" voices, 8 circles, state v1/v2, tempo, PPQ, expression, sustain and stop passed\n";
+    std::cout<<voices<<" voices, 8 circles, state v1/v2/v3, tempo, PPQ, expression, sustain and stop passed\n";
 }

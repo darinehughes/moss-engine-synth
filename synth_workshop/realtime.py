@@ -15,6 +15,7 @@ from .presets import Preset, factory
 from .palette import palette_voice
 from .expanded_voices import VOICES, SUSTAINED, RELEASES, expanded_voice
 from .pitch_bend import PitchWheel,valid_bend
+from .horizon_voice import HORIZONS, horizon_voice
 
 _BLOCK = 1024
 _MAX_RENDER = 16384
@@ -42,6 +43,7 @@ class _Voice:
     release_level: float = 1.0
     pending: '_Voice | None' = None
     pitch_origin: float | None = None
+    morph: float | None = None
 
     @property
     def family(self):
@@ -210,17 +212,38 @@ class RealtimeSynth:
         self._room_position = 0
         self.last_peak_limited = False
 
+    def _horizon(self, voice, ages, t, clock):
+        p = voice.preset
+        # Move only matching voices with the fader. A held note carried across
+        # a preset change retains its own articulation and stereo image.
+        now = p.mallet if voice.morph is None else voice.morph
+        target = self.preset.mallet if self.preset.instrument == p.instrument else now
+        if now == target:
+            morph = now
+        else:
+            delta = (ages-voice.age+1)*(2./(.04*SR))
+            morph = now+math.copysign(1., target-now)*np.minimum(delta, abs(target-now))
+            voice.morph = float(morph[-1])
+        mid, side = horizon_voice(p, t, voice.note, clock, voice.velocity, morph)
+        gain = voice.velocity/127.
+        if voice.release_at is not None:
+            remaining = np.clip((ages-voice.release_at)/voice.release_frames, 0, 1)
+            gain = gain * voice.release_level*(.5+.5*np.cos(np.pi*remaining))
+        return (mid*gain).astype(np.float32), (side*gain).astype(np.float32)
+
     def _voice_audio(self, voice, frames, pitch=None):
         p = voice.preset
         # Percussive voices have a bounded age and retain the original float32
         # arithmetic. Sustained pads use float64 time to avoid long-hold precision loss.
-        dtype = np.float64 if p.instrument == 'pad' or p.instrument in VOICES else np.float32
+        dtype = np.float64 if p.instrument == 'pad' or p.instrument in VOICES or p.instrument in HORIZONS else np.float32
         ages = np.arange(voice.age, voice.age+frames, dtype=dtype)
         t = ages/SR
         osc_t=t
         if pitch is not None:
             if voice.pitch_origin is None:voice.pitch_origin=float(pitch[0])-voice.age
             osc_t=(pitch-voice.pitch_origin)/SR
+        if p.instrument in HORIZONS:
+            return self._horizon(voice, ages, t, osc_t)
         f, phase = hz(voice.note), .4
         attack = p.attack_ms/1000
         if p.instrument == 'marimba':
@@ -279,6 +302,7 @@ class RealtimeSynth:
     def _render_block(self, frames):
         pitch = [wheel.curve(frames) for wheel in self._pitch]
         dry = {}
+        side = None
         retained = []
         for voice in self._voices:
             offset = 0
@@ -290,7 +314,13 @@ class RealtimeSynth:
                     if bus not in dry:
                         dry[bus] = np.zeros(frames, dtype=np.float32)
                     curve=pitch[voice.channel]
-                    dry[bus][offset:offset+count] += self._voice_audio(voice, count, None if curve is None else curve[offset:offset+count])
+                    samples = self._voice_audio(voice, count, None if curve is None else curve[offset:offset+count])
+                    if isinstance(samples, tuple):
+                        samples, width = samples
+                        if side is None:
+                            side = np.zeros(frames, dtype=np.float32)
+                        side[offset:offset+count] += width
+                    dry[bus][offset:offset+count] += samples
                     voice.age += count
                     offset += count
                 if end is not None and voice.age >= end:
@@ -327,7 +357,15 @@ class RealtimeSynth:
                 history.fill(0)
         self._room_position = (self._room_position+frames) % _ROOM_FRAMES
         output += wet*self._smooth('wet', frames)
-        output *= self._smooth('gain', frames)*_CENTER
+        gain = self._smooth('gain', frames)*_CENTER
+        if side is not None:
+            stereo = np.column_stack(((output+side)*gain, (output-side)*gain))
+            if not np.isfinite(stereo).all():
+                self.panic()
+                stereo.fill(0)
+            self.last_peak_limited |= bool(np.any(np.abs(stereo) > _LIMIT))
+            return np.clip(stereo, -_LIMIT, _LIMIT)
+        output *= gain
         if not np.isfinite(output).all():
             self.panic()
             output.fill(0)

@@ -12,6 +12,7 @@ from .controller import RenderController
 from .engine import make_preview
 from .presets import factory, INSTRUMENTS, PresetStore, load_preset
 from .expanded_voices import VOICES, SUSTAINED
+from .horizon_voice import HORIZONS
 from .live_panel import LivePanel
 from .performance import ArpPerformance, EffectPerformance, SequencePerformance, DuetPerformance, render_performance
 from .sequencer import SequencePattern, DIVISIONS, checked_tempo
@@ -63,7 +64,7 @@ CONTROL_ROWS = (
     ('attack_ms', 'Attack', 'How gently the sound begins', 1, 120),
     ('decay', 'Decay / tail', 'Short and damped to long and rounded', .25, 2.5),
     ('brightness', 'Overtone brightness', 'Dark wood to brighter upper modes', 0, 2),
-    ('mallet', 'Character', 'Mallet, bite, vowel or movement, depending on the voice', 0, 2),
+    ('mallet', 'Character', 'Mallet, tone or movement. Horizons blends from Acoustic to Dream.', 0, 2),
     ('room', 'Room amount', '100% recalls the original room taps', 0, 2),
     ('output_db', 'Output level', 'Conservative master level', -48, -6),
 )
@@ -851,12 +852,16 @@ class Workshop:
     def update_controls(self):
         instrument = self.base_preset.instrument
         self.sliders['attack_ms'].configure(to=5000 if instrument in SUSTAINED else 120)
-        self.sliders['mallet'].state(['!disabled'] if instrument in ('marimba', 'pluck', 'bass', 'reed') or instrument in VOICES else ['disabled'])
+        self.sliders['mallet'].state(['!disabled'] if instrument in ('marimba', 'pluck', 'bass', 'reed') or instrument in VOICES or instrument in HORIZONS else ['disabled'])
         for field, var in self.values.items():
             value = var.get()
             text = f'{value:.1f} ms' if field == 'attack_ms' else f'{value:.1f} dB' if field == 'output_db' else f'{value*100:.0f}%' if field == 'room' else f'{value:.2f}×'
             self.value_labels[field].configure(text=text)
         self.trim_label.set('Approved wooden tone · fixed −3 dB performance trim' if instrument == 'marimba' else 'Original coastal synthesis · 48 kHz')
+
+        if instrument in HORIZONS:
+            self.trim_label.set('Stereo recordings + synthesis / Character sets the live Dream blend')
+            self.value_labels['mallet'].configure(text=f"{self.values['mallet'].get()*50:.0f}%")
 
     def control_changed(self, field):
         if self.loading:

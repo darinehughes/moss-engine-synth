@@ -120,7 +120,9 @@ def write_midi(path, events, instrument, bpm=96, *, end_beats=None, meter='4/4')
     programs = {'marimba': 12, 'key': 4, 'glass': 8, 'pad': 89, 'pluck': 24, 'bass': 38, 'reed': 71,
                 'tine': 4, 'organ': 16, 'choir': 52, 'bowed': 48, 'brass': 62, 'pulse': 80}
     from .travelling_voices import PLAYERS
+    from .horizon_voice import HORIZONS
     programs.update({kind: spec[3] for kind,spec in PLAYERS.items()})
+    programs.update({kind: spec[3] for kind,spec in HORIZONS.items()})
     if instrument not in programs:
         raise ValueError('Unknown MIDI instrument.')
     events = sorted(events, key=lambda e: e.start)

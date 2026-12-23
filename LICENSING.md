@@ -38,6 +38,13 @@ or stories open-source assets.
 
 ## Third-party components
 
+The 75 stereo WAVs in [Horizons](synth_workshop/horizons/README.md) use
+[CC0 1.0](synth_workshop/horizons/CC0-1.0.txt) recordings of an upright
+piano, bowed string sections, flute and pipe organ from VS Chamber Orchestra
+Community Edition. The [recording manifest](synth_workshop/horizons/source.json)
+lists source paths, hashes and preparation details. The native preview embeds
+the same set. The original synthesis and processing code remains MIT licensed.
+
 The 35 harp, cello and violin recordings in [the string bank](synth_workshop/samples/README.md) come from VSCO 2 Community Edition under [CC0 1.0](synth_workshop/samples/CC0-1.0.txt). The native preview embeds the same recordings.
 
 Dependencies and any third-party files retain their own licenses and notices.

@@ -6,6 +6,7 @@
 #include "pluginterfaces/vst/ivstparameterchanges.h"
 #include "controls.hpp"
 #include "strings.hpp"
+#include "horizon_resources.hpp"
 #include "pluginterfaces/vst/ivstprocesscontext.h"
 #include "pluginterfaces/vst/ivstmidicontrollers.h"
 #include "mes/state_exchange.hpp"
@@ -26,8 +27,8 @@ bool readState(IBStream* s,Values& p) {
         return s && s->read(bytes.data()+start,count,&n)==kResultOk && n==count;
     };
     if(!read(0,8)) return false;
-    const int32 size=bytes[4]==1?56:int32(bytes.size());
-    return read(8,size-8) && decode(bytes.data(),size,p);
+    const int32 size=int32(stateBytes(bytes[4]));
+    return size>8 && read(8,size-8) && decode(bytes.data(),size,p);
 }
 struct Change {
     int32 offset;
@@ -112,7 +113,8 @@ public:
     }
     tresult PLUGIN_API setupProcessing(ProcessSetup& s) override {
         if(canProcessSampleSize(s.symbolicSampleSize)!=kResultOk || s.maxSamplesPerBlock<0 ||
-           s.maxSamplesPerBlock>16384 || !mes::resources::load(engine) || !engine.prepare(s.sampleRate,std::max(1,s.maxSamplesPerBlock)))
+           s.maxSamplesPerBlock>16384 || !mes::resources::load(engine) ||
+           !mes::resources::loadHorizons(engine) || !engine.prepare(s.sampleRate,std::max(1,s.maxSamplesPerBlock)))
             return kResultFalse;
         return AudioEffect::setupProcessing(s);
     }
@@ -128,7 +130,8 @@ public:
     tresult PLUGIN_API getState(IBStream* s) override {
         if(!s) return kInvalidArgument;
         auto bytes=encode(state.snapshot());int32 written=0;
-        return s->write(bytes.data(),int32(bytes.size()),&written)==kResultOk && written==bytes.size()?kResultOk:kResultFalse;
+        const int32 length=int32(stateBytes(bytes[4]));
+        return s->write(bytes.data(),length,&written)==kResultOk && written==length?kResultOk:kResultFalse;
     }
     tresult PLUGIN_API process(ProcessData& d) override {
         if(d.numSamples<0 || d.numSamples>16384 || canProcessSampleSize(d.symbolicSampleSize)!=kResultOk ||
@@ -230,6 +233,6 @@ public:
 };
 }
 BEGIN_FACTORY_DEF("Moss Engine", "https://github.com/darinehughes/moss-engine-synth", "")
-DEF_CLASS2(INLINE_UID_FROM_FUID(processorId),PClassInfo::kManyInstances,kVstAudioEffectClass,"MES Native Preview",Vst::kDistributable,"Instrument|Synth","0.2.0",kVstVersionString,Processor::create)
-DEF_CLASS2(INLINE_UID_FROM_FUID(controllerId),PClassInfo::kManyInstances,kVstComponentControllerClass,"MES Native Preview Controller",0,"","0.2.0",kVstVersionString,Controller::create)
+DEF_CLASS2(INLINE_UID_FROM_FUID(processorId),PClassInfo::kManyInstances,kVstAudioEffectClass,"MES Native Preview",Vst::kDistributable,"Instrument|Synth","0.3.0",kVstVersionString,Processor::create)
+DEF_CLASS2(INLINE_UID_FROM_FUID(controllerId),PClassInfo::kManyInstances,kVstComponentControllerClass,"MES Native Preview Controller",0,"","0.3.0",kVstVersionString,Controller::create)
 END_FACTORY

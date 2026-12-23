@@ -20,6 +20,7 @@ constexpr int origin(int column) {return 16+column*286;}
 constexpr int rowY(int row) {return 182+row*47;}
 struct Program { const wchar_t* name; Values p; };
 constexpr Program programs[]={
+#include "horizon_programs.inc"
 #include "programs.inc"
 };
 const wchar_t* wide(const TChar* text) {return reinterpret_cast<const wchar_t*>(text);}
@@ -104,16 +105,34 @@ class Board final : public EditorView {
         int c=(x-16)/286,row=(y-rowY(0))/47;
         if(!preset && !partner && !reply && (x<16 || c>=3 || x>=origin(c)+272 || y<rowY(0) || row>=6)) return;
         int id=preset?-1:partner?Partner:reply?Reply:layout[c*6+row];
-        if(!preset && reset) {edit(id,defaults[id]);return;}
+        if(!preset && reset) {
+            if(id==Voice) edit(Hybrid,0);
+            edit(id,defaults[id]);return;
+        }
         if(preset || list(id)) {
             auto menu=CreatePopupMenu();
             const int count=preset?int(std::size(programs)):int(maximum[id])+1;
-            for(int i=0;i<count;++i)
+            if(id==Voice) {
+                for(int i=1;i<=4;++i) AppendMenuW(menu,MF_STRING,100+i,wide(option(Hybrid,i)));
+                AppendMenuW(menu,MF_SEPARATOR,0,nullptr);
+            }
+            for(int i=0;i<count;++i) {
+                if(preset && i==4) AppendMenuW(menu,MF_SEPARATOR,0,nullptr);
                 AppendMenuW(menu,MF_STRING,i+1,preset?programs[i].name:wide(option(id,i)));
+            }
             POINT at{x,y};ClientToScreen(window,&at);
             const int choice=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_NONOTIFY,at.x,at.y,0,window,nullptr)-1;
             DestroyMenu(menu);
             if(choice<0) return;
+            if(id==Voice) {
+                const int hybrid=choice>=100?choice-99:0;
+                constexpr int fallback[]={1,10,8,19};
+                controller->startGroupEdit();
+                edit(Voice,hybrid?fallback[hybrid-1]:choice);
+                edit(Hybrid,hybrid);
+                controller->finishGroupEdit();
+                return;
+            }
             if(!preset) {edit(id,choice);return;}
             const auto& patch=programs[choice].p;
             controller->startGroupEdit();
@@ -140,6 +159,7 @@ class Board final : public EditorView {
         label(dc,414,14,157,42,wide(option(Partner,int(plain(Partner,seen[Partner])))),gold,16,DT_RIGHT,true);
         fill(dc,602,14,258,42,RGB(228,188,118));
         label(dc,605,14,252,42,L"Choose a starting sound    +",RGB(16,28,35),16,DT_CENTER,true);
+        const int hybrid=int(plain(Hybrid,seen[Hybrid]=controller->getParamNormalized(Hybrid)));
         const wchar_t* brand[]={L"Moss Cathedral",L"Moss & Muse",L"Angler's Delay"};
         const COLORREF ink[]={RGB(163,220,181),RGB(244,196,141),RGB(122,216,213)};
         for(int c=0;c<3;++c) {
@@ -158,10 +178,12 @@ class Board final : public EditorView {
                 int id=layout[c*6+row],y=rowY(row);
                 double v=seen[id]=controller->getParamNormalized(id);
                 fill(dc,x+9,y,254,39,RGB(22,46,60));
-                label(dc,x+18,y,102,38,wide(titles[id]),paper,15);
+                const wchar_t* title=hybrid && id==Character?L"Morph":wide(titles[id]);
+                label(dc,x+18,y,102,38,title,paper,15);
                 wchar_t text[64]{};
                 const double value=plain(id,v);
-                if(list(id)) swprintf_s(text,L"%s  +",wide(option(id,int(value))));
+                if(id==Voice && hybrid) swprintf_s(text,L"%s  +",wide(option(Hybrid,hybrid)));
+                else if(list(id)) swprintf_s(text,L"%s  +",wide(option(id,int(value))));
                 else if(id==Attack) swprintf_s(text,L"%.1f ms",value);
                 else if(id==Level) swprintf_s(text,L"%.1f dB",value);
                 else if(id==Tempo) swprintf_s(text,L"%.1f BPM",value);

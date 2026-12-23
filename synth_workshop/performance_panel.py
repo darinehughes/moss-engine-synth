@@ -1,6 +1,7 @@
 """The Playroom's musical controls. Uses existing controllers and shared state."""
 import tkinter as tk
 from .jam_styles import GROWING_BEHAVIORS
+from .horizon_voice import HORIZONS
 from tkinter import ttk
 from dataclasses import replace
 import math
@@ -22,11 +23,13 @@ class PerformancePanel:
         from .new_instrument_presets import new_instrument_presets
         from .jam_circles import jam_circle_presets
         from .travelling_presets import travelling_presets
+        from .horizon_presets import horizon_presets
+        skies = horizon_presets()
         self.waiting=False
         self.current_name='Choose a scene...'
-        self.scenes = song_garden_presets() + travelling_presets() + jam_circle_presets() + new_instrument_presets() + loafian_presets() + character_presets() + opening_presets() + far_out_presets() + ambient_presets() + first_light_presets() + performance_scenes()
+        self.scenes = song_garden_presets() + skies + travelling_presets() + jam_circle_presets() + new_instrument_presets() + loafian_presets() + character_presets() + opening_presets() + far_out_presets() + ambient_presets() + first_light_presets() + performance_scenes()
         self.collections = {
-            'All presets': self.scenes, 'Travelling players': travelling_presets(), 'Jam Circles': jam_circle_presets(), 'New instruments': new_instrument_presets(), 'Loafian Bible': loafian_presets(), 'Song Gardens': song_garden_presets(),
+            'All presets': self.scenes, 'Horizons': skies, 'Travelling players': travelling_presets(), 'Jam Circles': jam_circle_presets(), 'New instruments': new_instrument_presets(), 'Loafian Bible': loafian_presets(), 'Song Gardens': song_garden_presets(),
             'Character voices': character_presets(), 'Opening collection': opening_presets(),
             'Far out': far_out_presets(), 'Ambient': ambient_presets(),
             'First Light': first_light_presets(), 'Performances': performance_scenes(),
@@ -64,9 +67,20 @@ class PerformancePanel:
         self.combo.bind('<<ComboboxSelected>>',self.load)
         ttk.Button(top,text='Hear preset',command=self.hear).pack(side='left',padx=8)
         ttk.Label(self.preset_bar,textvariable=self.description,style='Hint.TLabel',wraplength=850).pack(anchor='w',pady=(5,0))
+        self.blend = ttk.Frame(self.preset_bar,style='Card.TFrame')
+        ttk.Button(self.blend,text='Acoustic',command=lambda:self.set_blend(0)).pack(side='left')
+        self.blend_scale = ttk.Scale(self.blend,from_=0,to=2,variable=self.app.values['mallet'],
+            command=self.set_blend,takefocus=True)
+        self.blend_scale.pack(side='left',fill='x',expand=True,padx=10)
+        ttk.Button(self.blend,text='Dream',command=lambda:self.set_blend(2)).pack(side='left')
+        self.blend_text=tk.StringVar(self.preset_bar,'')
+        ttk.Label(self.blend,textvariable=self.blend_text,style='CardAccent.TLabel',width=12).pack(side='left',padx=10)
+        ttk.Button(self.blend,text='Reset blend',command=lambda:self.set_blend(self.app.base_preset.mallet)).pack(side='right')
         self.journey.build(self.preset_bar)
         from .band_panel import BandPanel
         self.mixer=BandPanel(self,heading)
+        self.horizons=ttk.Button(heading,text='Try Horizons',command=self.try_horizons,style='Nav.TButton')
+        self.horizons.pack(side='left')
         board=ttk.Frame(self.frame,style='Card.TFrame');board.grid(row=6,column=0,sticky='ew')
         details=('Dark / clear','Dry / surrounding','Still / moving','Solo / together')
         for col,(name,detail) in enumerate(zip(MACROS,details)):
@@ -138,6 +152,29 @@ class PerformancePanel:
         self.macro_button.configure(text='Shape sound -' if self.macros_visible else 'Shape sound +')
         self.app._fit_window()
 
+    def try_horizons(self):
+        self.collection.set('Horizons')
+        self.filter_collection()
+        self.choice.set(self.collections['Horizons'][0].name)
+        self.load()
+
+    def set_blend(self,value):
+        if self.app.loading or self.app.base_preset.instrument not in HORIZONS:
+            return
+        self.app.values['mallet'].set(float(value))
+        self.app.control_changed('mallet')
+        self.refresh_blend()
+        self.app.status.set('Hold a chord and slide from the recorded instrument into the dream layer.')
+
+    def refresh_blend(self):
+        if not hasattr(self,'blend'):return
+        if self.app.base_preset.instrument in HORIZONS:
+            if not self.blend.winfo_manager():
+                self.blend.pack(fill='x',pady=(6,0),before=self.journey.frame)
+            self.blend_text.set(f"{self.app.values['mallet'].get()*50:.0f}% dream")
+        elif self.blend.winfo_manager():
+            self.blend.pack_forget()
+
     def filter_collection(self,event=None):
         names=tuple(scene.name for scene in self.collections[self.collection.get()])
         self.combo.configure(values=names)
@@ -206,6 +243,10 @@ class PerformancePanel:
             return
         if self.choice.get()=='Choose a scene...':
             self.choice.set(self.scenes[0].name);self.load()
+        if self.app.base_preset.instrument in HORIZONS:
+            self.app.shape.set('Single note')
+            self.app.play()
+            return
         if self.app.live.duet_settings.behavior in GROWING_BEHAVIORS:
             self.app.duet_changed(replace(self.app.live.duet_settings,follow='My playing'))
             self.app.shape.set('Single note');self.app.play();return
@@ -230,6 +271,7 @@ class PerformancePanel:
 
     def refresh(self):
         app=self.app;duet=app.live.duet_settings
+        self.refresh_blend()
         self.journey.refresh()
         if hasattr(self, 'pedals'):
             self.pedals.improv.refresh()

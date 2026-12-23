@@ -1,5 +1,6 @@
 #pragma once
 
+#include "mes/horizons.hpp"
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -41,7 +42,7 @@ struct Event {
 };
 
 enum class Timbre { Marimba, Keys, Glass, Pad, Pluck, Bass, Reed, Tine, Organ, Choir, Bowed, Brass, Pulse,
-    Nylon, Electric, Sitar, Handpan, Kalimba, Sax, Flute, Harmonica, Harp, Pizz };
+    Nylon, Electric, Sitar, Handpan, Kalimba, Sax, Flute, Harmonica, Harp, Pizz, Tideglass, Velvet, Sanctuary, Undertow };
 struct StringZone { const unsigned char* data=nullptr; int length=0, root=0; double hz=0; };
 using StringBank = std::array<std::array<StringZone,61>,2>;
 
@@ -63,8 +64,9 @@ public:
     // All calls on an instance are serialized by its owner. These operations
     // allocate no memory and perform no locking, file, GUI, or device access.
     void set_timbre(Timbre value) noexcept {
-        if (value >= Timbre::Marimba && value <= Timbre::Pizz) timbre_ = value;
+        if (value >= Timbre::Marimba && value <= Timbre::Undertow) timbre_ = value;
     }
+    void horizons(const HorizonBank& bank) noexcept { horizons_=bank; }
     void strings(const StringBank& bank) noexcept { strings_ = bank; }
     void bend(int channel, double semitones) noexcept;
     void note_on(int note, int velocity, int channel = 0) noexcept;
@@ -74,6 +76,8 @@ public:
     // Advance exactly one frame for the host-synced arrangement engine.
     float tick() noexcept { return maximum_block_ ? next_sample() : 0.f; }
 
+    // Side for the frame just rendered by tick(). Legacy instruments are mono.
+    float side() const noexcept {return side_;}
     // Planar float32 stereo. Events are already ordered by sample offset.
     // Offset==frames applies after the last sample; frames==0 can flush events.
     // Structural invalidity rejects the block before state changes; valid
@@ -97,7 +101,7 @@ private:
     };
     struct Voice {
         Note note{}, pending{};
-        double phase_frames = 0;
+        double phase_frames = 0, morph = 1;
         bool active = false, has_pending = false, releasing = false;
         std::uint64_t age = 0, release_at = 0;
         std::uint32_t release_frames = 1;
@@ -124,6 +128,8 @@ private:
 
     Parameters parameters_{};
     StringBank strings_{};
+    HorizonBank horizons_{};
+    float side_=0;
     Timbre timbre_{};
     std::array<Smooth, 16> bend_{};
     std::array<Voice, voice_capacity> voices_{};

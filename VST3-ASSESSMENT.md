@@ -1,4 +1,24 @@
-# MES Native Preview 0.2.0 for Windows x64
+# MES Native Preview 0.3.0 for Windows x64
+
+The standalone 0.61 package includes a separate Windows VST3 preview in Extras.
+The plugin adds 75 stereo recordings to the existing 35 string samples.
+Four hybrid leads bring the totals to 27 lead instruments, 23 partner voices,
+23 starting sounds and 21 automatable parameters. Morph changes the balance
+while a note is held. Previous native project states and automation IDs remain
+supported. A new hybrid preset requires the 0.3 plugin.
+
+All 47 Steinberg checks and three native test executables passed. Four
+hybrid instruments at seven pitches each were compared to the standalone
+with a maximum dry absolute error below 0.000000008. The release DLL and
+Steinberg SDK host round-tripped 26 exported VST3 presets, including all
+eight Horizons patches. The host ran on a hidden desktop with no devices.
+
+The native implementation uses the same recordings and translated DSP.
+The complete standalone effects, player model and song workspace remain
+separate. Installation, actual Cakewalk projects, hardware and listening
+still need testing. See the [native guide](native/vst3/README.md).
+
+## Previous preview 0.2.0
 
 The 0.60 standalone distribution includes an optional Windows VST3 instrument.
 The native C++ audio engine uses the standalone's instrument definitions,

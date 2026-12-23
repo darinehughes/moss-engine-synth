@@ -1,4 +1,4 @@
-MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.60.0
+MOSS ENGINE SYNTHETIC INSTRUMENT / MESI 0.61.0
 Powered by MOSS!
 
 Return your audio system to its NORMAL listening level before playing.
@@ -6,7 +6,15 @@ Listening level is unchanged from 0.36 (+12 dB compared with older presets).
 
 MAKE SOME MUSIC
 
-NEW IN 0.60 / THE LISTENING BAND
+NEW IN 0.61 / HORIZONS
+Click Try Horizons. Play a low C, add G and a higher D. Hold the notes.
+Move Acoustic toward Dream as the piano gives way to strings and synth.
+Reset blend returns to the saved setting. Save my sound keeps your blend.
+The first five Horizons sounds are solo. Look in Listening examples/Horizons
+for a dry demonstration and eight performances. Read WHAT IS NEW.md.
+Keep the stereo WAVs in app/synth_workshop/horizons with the app.
+
+THE LISTENING BAND
 Choose Travelling players for ten new leads and live arrangements.
 Try Angler's Steel Lagoon. Play a few notes and leave a gap for a reply.
 Open Band mixer to balance the players or let the tempo follow your riff.
@@ -163,7 +171,7 @@ This is a Windows x64 standalone preview. No separate Python, account or
 internet connection is needed to play. Audio/export is stereo 48 kHz. Your
 sound settings and recordings stay local. The public ZIP has no personal takes.
 
-For Cakewalk, use the optional MES Native Preview 0.2 in Extras if supplied.
+For Cakewalk, use the optional MES Native Preview 0.3 in Extras if supplied.
 Read its README for install and rollback. The plugin has a smaller feature set.
 Band mixer > Export VST preset transfers compatible controls. Save my sound
 keeps your complete standalone sound. See PLAY-WITH-THE-BAND.md.

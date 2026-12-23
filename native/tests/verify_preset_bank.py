@@ -10,7 +10,8 @@ from tempfile import TemporaryDirectory
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from synth_workshop.jam_circles import jam_circle_presets
 from synth_workshop.travelling_presets import travelling_presets
-from synth_workshop.vst_preset import VOICES, export_vst_preset
+from synth_workshop.horizon_presets import horizon_presets
+from synth_workshop.vst_preset import native_controls, export_vst_preset
 
 
 def main():
@@ -22,16 +23,18 @@ def main():
     args.output.mkdir(parents=True, exist_ok=False)
     report = {}
     with TemporaryDirectory() as tmp:
-        for scene in (*jam_circle_presets(), *travelling_presets()):
+        for scene in (*jam_circle_presets(), *travelling_presets(), *horizon_presets()):
             path = args.output / (scene.name + '.vstpreset')
-            voice = VOICES.index(scene.pipeline.instrument.instrument)
+            values = native_controls(scene.pipeline)
+            voice = values[6]
+            hybrid = values[20] if len(values) == 21 else 0
             export_vst_preset(path, scene.pipeline)
             result = subprocess.run([args.host.resolve(), args.binary.resolve(), Path(tmp) / 'editor.png',
-                                     path.resolve(), str(voice)], timeout=25, capture_output=True,
+                                     path.resolve(), str(voice), str(hybrid)], timeout=25, capture_output=True,
                                     creationflags=subprocess.CREATE_NO_WINDOW)
             if result.returncode or b'byte-identical' not in result.stdout:
                 raise RuntimeError(f'Host verification failed for {scene.name}: {result.stdout} {result.stderr}')
-            report[path.name] = {'voice': voice, 'sdk_roundtrip': True,
+            report[path.name] = {'voice': voice, 'hybrid': hybrid, 'sdk_roundtrip': True,
                                  'sha256': hashlib.sha256(path.read_bytes()).hexdigest()}
     (args.output / 'verification.json').write_text(json.dumps(report, indent=2)+'\n', encoding='utf8')
     print(f'{len(report)} VST3 presets exported and verified in the SDK host.')

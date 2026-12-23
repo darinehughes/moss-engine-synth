@@ -1,5 +1,10 @@
 MES PORTABLE PREVIEW - BUNDLED THIRD-PARTY COMPONENTS
 
+Horizons / VSCO 2 Community Edition (CC0 1.0 Universal)
+75 stereo recordings of upright piano, bowed strings, flute and pipe organ.
+See app/synth_workshop/horizons/README.md, source.json and CC0-1.0.txt for
+credits, original and processed checksums, tuning and sustain loops.
+
 Travelling strings / VSCO 2 Community Edition (CC0 1.0 Universal)
 See app/synth_workshop/samples/README.md, source.json and CC0-1.0.txt for
 credits, source revision, recording details, conversion and license.

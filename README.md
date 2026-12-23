@@ -16,6 +16,21 @@ the game's worlds, saves or assets.
 
 **[Windows setup](WINDOWS-INSTALL.md)** | **[Published releases](https://github.com/darinehughes/moss-engine-synth/releases)** | **[Play with the band](PLAY-WITH-THE-BAND.md)**
 
+## Horizons, 0.61.0
+
+Click **Try Horizons** in Basic, play a chord and move **Acoustic** toward
+**Dream** while the keys are still down. In **The Sea Remembers**, the attack
+of a real upright piano gives way to bowed strings and an evolving stereo
+synth. Try **Nella's Midnight Current** for breath, low strings and a submerged
+octave. The first five sounds play solo.
+
+[Explore all eight sounds](HORIZONS-0.61.0.md) and the
+[75 new stereo recordings](synth_workshop/horizons/README.md). MESI now has
+**98 performances and 27 instruments**. The Windows VST3 preview adds four
+hybrid leads, a live blend control and native patch recall.
+
+![The Horizons player](art/share/mesi-horizons-ui.png)
+
 ## The Listening Band, 0.60.0
 
 Choose **Travelling players** in Basic and try **Angler's Steel Lagoon**.
@@ -164,7 +179,7 @@ Windows MIDI/audio adapters. Presets, DSP, performance logic and UI are separate
 The audio engine uses bounded voices/blocks, but Python allocations and locks
 mean it is not a native hard-real-time plugin callback.
 
-MES Native Preview 0.2 is a separate native Windows instrument with 20
+MES Native Preview 0.3 is a separate native Windows instrument with 21
 automatable controls and its own editor. **Band mixer** can export compatible
 controls as a VST3 preset. Full pedal chains, song tools and the adaptive
 model remain in the standalone. See the [VST3 assessment](VST3-ASSESSMENT.md).

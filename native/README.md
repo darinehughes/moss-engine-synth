@@ -1,10 +1,11 @@
 # MESI native DSP
 
-The VST3 preview uses the 23-voice C++17 library, sample-clock session and
+The VST3 preview uses the 27-voice C++17 library, sample-clock session and
 project state in this folder. [Read the current scope, Cakewalk guide and
 build instructions](vst3/README.md). The standalone renders in Python. The
-same 35 harp and pizzicato samples supply both implementations, and tests
-compare the two dry outputs. See tests/compare_session.py.
+same 110 stereo recordings supply both implementations, including the 75
+Horizons zones. See tests/compare_session.py and tests/compare_horizons.py
+for dry comparisons, including live Morph changes on held notes.
 
 ## Original marimba core
 

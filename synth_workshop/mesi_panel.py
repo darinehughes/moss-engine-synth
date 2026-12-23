@@ -2,6 +2,7 @@
 import math
 import tkinter as tk
 from .jam_styles import GROWING_BEHAVIORS
+from .horizon_voice import HORIZONS
 from tkinter import ttk
 from .mesi_journey import journey, stage
 
@@ -35,7 +36,7 @@ class MesiControl:
                   style='Hint.TLabel').grid(row=1,column=0,columnspan=2,sticky='w')
         self.status_label = ttk.Label(self.frame,textvariable=self.listening,style='CardAccent.TLabel')
         self.status_label.grid(row=1,column=2,columnspan=2,sticky='e')
-        turn=ttk.Frame(self.frame,style='Card.TFrame')
+        self.turn = turn = ttk.Frame(self.frame,style='Card.TFrame')
         turn.grid(row=2,column=0,columnspan=2,sticky='w',pady=(5,0))
         self.follow_button=ttk.Button(turn,text='Follow me',command=lambda:self.handoff(False))
         self.follow_button.pack(side='left',padx=(0,8))
@@ -44,7 +45,8 @@ class MesiControl:
         self.finish_button=ttk.Button(turn,text='Finish song',command=self.finish_song)
         self.finish_button.pack(side='left',padx=8)
         self.turn_hint=tk.StringVar(self.app.root,'Play a short phrase, then hand it over.')
-        ttk.Label(self.frame,textvariable=self.turn_hint,style='Hint.TLabel').grid(
+        self.turn_label=ttk.Label(self.frame,textvariable=self.turn_hint,style='Hint.TLabel')
+        self.turn_label.grid(
             row=2,column=2,columnspan=2,sticky='e',pady=(5,0))
 
     def finish_song(self):
@@ -108,8 +110,14 @@ class MesiControl:
             self.reset()
         duet = self.app.live.duet_settings
         runtime = self.app.live.runtime.duet
+        solo_horizon = (not duet.enabled and
+            getattr(getattr(self.app, 'base_preset', None),'instrument',None) in HORIZONS)
+        if hasattr(self, 'turn') and solo_horizon != getattr(self, '_solo_horizon', False):
+            self._solo_horizon = solo_horizon
+            for control in (self.turn, self.turn_label):
+                control.grid_remove() if solo_horizon else control.grid()
         if not duet.enabled:
-            text = 'Solo / choose a Song Garden for the band'
+            text = 'Solo / hold a chord and move the blend' if solo_horizon else 'Solo / choose a Song Garden for the band'
         elif duet.behavior not in GROWING_BEHAVIORS:
             text = runtime.activity
         elif not runtime.snapshot[0]:

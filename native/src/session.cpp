@@ -78,7 +78,10 @@ void Session::set(unsigned id,double value) noexcept {
     }
     p_[id]=value;
     if(id<=Level) lead_.set_parameter(mes::Parameter(id),value);
-    if(id==Voice) lead_.set_timbre(Timbre(int(value)));
+    if(id==Voice || id==Hybrid) {
+        const int selected=p_[Hybrid]?int(Timbre::Tideglass)+int(p_[Hybrid])-1:int(p_[Voice]);
+        lead_.set_timbre(Timbre(selected));
+    }
     if(id==Tempo && !hostBpm_) bpm_=value;
 }
 void Session::note(int pitch,int velocity,int channel) noexcept {
@@ -236,7 +239,7 @@ Frame Session::tick() noexcept {
     ppq_+=delta;gateLeft_-=delta;chordLeft_-=delta;bassLeft_-=delta;
     for(int i=Echo;i<=Drums;++i) gain_[i]+=smooth_*(p_[i]-gain_[i]);
     const float lead=lead_.tick();
-    Frame frame{lead,lead,float(bass_.tick()*gain_[Bass]),float(chords_.tick()*gain_[Harmony]),float(drumAudio()*gain_[Drums])};
+    Frame frame{lead+lead_.side(),lead-lead_.side(),float(bass_.tick()*gain_[Bass]),float(chords_.tick()*gain_[Harmony]),float(drumAudio()*gain_[Drums])};
     // Fractional stereo taps with time smoothing for host tempo automation.
     const double target=std::min(.75/delta, double(delay_.size()-2));
     delayFrames_+=smooth_*(target-delayFrames_);

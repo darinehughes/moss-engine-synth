@@ -9,9 +9,9 @@
 namespace mes::tone {
 constexpr double tau = 6.283185307179586;
 constexpr double releaseSeconds[]{.2,.35,.4,1.2,.25,.25,.4,.38,.16,.85,.65,.24,.28,
-                                  .34,.29,.52,.60,.26,.15,.25,.12,.65,.20};
+                                  .34,.29,.52,.60,.26,.15,.25,.12,.65,.20,1.15,1.48,1.32,1.65};
 inline bool held(Timbre t) noexcept {
-    return t == Timbre::Pad || (t >= Timbre::Organ && t <= Timbre::Pulse)
+    return t >= Timbre::Tideglass || t == Timbre::Pad || (t >= Timbre::Organ && t <= Timbre::Pulse)
         || (t >= Timbre::Sax && t <= Timbre::Harmonica);
 }
 

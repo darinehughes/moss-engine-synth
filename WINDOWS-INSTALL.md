@@ -1,14 +1,14 @@
 # Install and run MESI on Windows
 
 MESI is the **Moss Engine Synthetic Instrument**. Current Windows releases keep
-the filename **Moss Engine Synth.exe**. The 0.60.0 development build includes the standalone app. The optional Windows
+the filename **Moss Engine Synth.exe**. The 0.61.0 development build includes the standalone app. The optional Windows
 VST3 preview has its own installer. Published downloads can be older.
 
 ## Portable Windows x64 download
 
 1. Open [GitHub Releases](https://github.com/darinehughes/moss-engine-synth/releases).
    Choose the attached Windows ZIP or use a supplied portable build such as
-   `Moss-Engine-Synth-0.60.0-Windows.zip`. The automatically generated source
+   `Moss-Engine-Synth-0.61.0-Windows.zip`. The automatically generated source
    archives omit the portable Python runtime.
 2. Extract the **entire ZIP** into a writable folder, for example
    `Documents\MESI`. Keep `app`, `runtime` and `user_presets` beside the EXE.
@@ -16,7 +16,9 @@ VST3 preview has its own installer. Published downloads can be older.
    administrator access, account or internet connection is required to play.
 4. Press **Make my first song** at the top for a five-step walkthrough, or open
    **Basic**, choose a **Preset**, and play a piano key. **Hear preset** plays an
-   example. Choose **Travelling players** and try **Angler's Steel Lagoon**.
+   example. Choose **Try Horizons** to play a real upright blended with strings.
+   Move from **Acoustic** to **Dream** as you hold a chord.
+   For a backing band, choose **Travelling players** and try **Angler's Steel Lagoon**.
    Play a short pattern twice, then pause. Open **Band mixer** to change levels
    or turn tempo following on and off. [Try a jam](PLAY-WITH-THE-BAND.md).
    Gray keys stay silent in Basic on screen and over MIDI. Advanced allows all
@@ -26,7 +28,7 @@ VST3 preview has its own installer. Published downloads can be older.
 The package is an unsigned Windows x64 development build. If you received a SHA-256 file with your ZIP, compare the hash in PowerShell.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 '.\Moss-Engine-Synth-0.60.0-Windows.zip'
+Get-FileHash -Algorithm SHA256 '.\Moss-Engine-Synth-0.61.0-Windows.zip'
 ```
 
 ## USB MIDI and sound output
@@ -134,7 +136,7 @@ launcher itself also requires the MSVC/Windows SDK toolchain described under
 ## VST and validation limits
 
 For the optional Windows x64 plugin, open the supplied **Extras** folder and
-then **MES-VST3-Native-Preview-0.2.0**, or extract the separate preview ZIP.
+then **MES-VST3-Native-Preview-0.3.0**, or extract the separate preview ZIP.
 Close Cakewalk. In an administrator PowerShell window in the preview folder
 run `./Install-MES-Preview.ps1`. The script checks the binary hash, installs
 under `C:\Program Files\Common Files\VST3` and refuses to overwrite an existing

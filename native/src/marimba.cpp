@@ -1,5 +1,6 @@
 #include "mes/marimba.hpp"
 #include "instruments.hpp"
+#include "horizons.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -136,7 +137,11 @@ MarimbaEngine::Note MarimbaEngine::make_note(int note, int velocity, int channel
     result.timbre = timbre_;
     if (timbre_ == Timbre::Harp || timbre_ == Timbre::Pizz)
         result.sample = strings_[timbre_ == Timbre::Pizz][note-36];
-    tone::prepare(result);
+    if (timbre_ == Timbre::Tideglass) {
+        const double blend = std::clamp((velocity-45.)/62.+.12*(parameters_.brightness-1),0.,1.);
+        result.weights[0]=std::cos(blend*pi/2);
+        result.weights[1]=std::sin(blend*pi/2);
+    } else if (timbre_ < Timbre::Tideglass) tone::prepare(result);
     result.attack = static_cast<float>(parameters_.attack_ms / 1000);
     result.decay = static_cast<float>(.78 * std::pow(261.6256 / frequency, .45) * parameters_.decay);
     const std::array<double, 5> ratios{{1, 4, 10.2, .53, 2}};
@@ -147,6 +152,7 @@ MarimbaEngine::Note MarimbaEngine::make_note(int note, int velocity, int channel
 void MarimbaEngine::start(Voice& voice, const Note& note) noexcept {
     voice = Voice{};
     voice.note = note;
+    voice.morph = note.parameters.mallet;
     voice.active = true;
 }
 float MarimbaEngine::release_gain(const Voice& voice) const noexcept {
@@ -209,6 +215,7 @@ void MarimbaEngine::bend(int channel, double semitones) noexcept {
         bend_[channel].set(std::exp2(semitones/12.),std::uint32_t(.005*sample_rate_));
 }
 void MarimbaEngine::panic() noexcept {
+    side_=0;
     for (auto& wheel : bend_) wheel.reset(1.);
     for (auto& voice : voices_) voice = Voice{};
     pedals_.fill(false);
@@ -242,6 +249,15 @@ float MarimbaEngine::voice_sample(Voice& voice) noexcept {
         y += static_cast<float>(.05 * note.parameters.brightness) * std::sin(note.angular[4] * osc + .08f) * std::exp(-t / .055f);
         y *= (1 - std::exp(-t / note.attack)) / 1.22f;
         y *= trim;
+    } else if (note.timbre >= Timbre::Tideglass) {
+        // Retain articulation when switching to another lead while notes ring.
+        if(timbre_==note.timbre) {
+            const double step=2./(.04*sample_rate_);
+            voice.morph+=std::clamp(parameters_.mallet-voice.morph,-step,step);
+        }
+        const auto field=horizons::sample(note,horizons_,voice.age/sample_rate_,phaseTime,voice.morph);
+        y=static_cast<float>(field.mid);
+        side_+=static_cast<float>(field.side*release_gain(voice)*(note.velocity/127.));
     } else y = tone::sample(note, voice.age/sample_rate_, phaseTime, sample_rate_);
     if (!tone::held(note.timbre) && voice.age > natural_frames_ - static_cast<std::uint64_t>(.25 * sample_rate_)) {
         const double remaining = static_cast<double>(natural_frames_ - voice.age) / (.25 * sample_rate_);
@@ -259,6 +275,7 @@ float MarimbaEngine::voice_sample(Voice& voice) noexcept {
     return y;
 }
 float MarimbaEngine::next_sample() noexcept {
+    side_=0;
     for (auto& wheel : bend_) wheel.next();
     std::array<float, 16> dry{};
     for (auto& voice : voices_) {
@@ -279,9 +296,11 @@ float MarimbaEngine::next_sample() noexcept {
     }
     room_position_ = (room_position_ + 1) % room_frames_;
     mono += room * static_cast<float>(wet_.next());
-    mono *= static_cast<float>(gain_.next() * center);
-    if (!std::isfinite(mono)) { panic(); return 0; }
-    if (std::abs(mono) > limit_) peak_limited_ = true;
+    const auto level = static_cast<float>(gain_.next() * center);
+    mono *= level;
+    side_ *= level;
+    if (!std::isfinite(mono) || !std::isfinite(side_)) { panic(); return 0; }
+    if (std::abs(mono) + std::abs(side_) > limit_) peak_limited_ = true;
     return std::clamp(mono, -limit_, limit_);
 }
 
@@ -319,7 +338,9 @@ bool MarimbaEngine::process(float* left, float* right, std::uint32_t frames,
     std::size_t index = 0;
     for (std::uint32_t frame = 0; frame < frames; ++frame) {
         while (index < event_count && events[index].offset == frame) apply(events[index++]);
-        left[frame] = right[frame] = next_sample();
+        const float mid = next_sample();
+        left[frame] = std::clamp(mid+side_, -limit_, limit_);
+        right[frame] = std::clamp(mid-side_, -limit_, limit_);
     }
     while (index < event_count) apply(events[index++]);
     return true;

@@ -109,7 +109,7 @@ the new files.
 ## Take a sound into a DAW
 
 **Band mixer** then **Export VST preset** writes a `.vstpreset` for **MES
-Native Preview 0.2**. Use your host's VST3 preset loader if available. In the
+Native Preview 0.3**. Use your host's VST3 preset loader if available. In the
 plugin, the eight Jam Circles and ten Travelling players are also available
 directly in the starting sound menu.
 
